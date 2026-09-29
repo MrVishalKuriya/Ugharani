@@ -6,12 +6,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -24,11 +26,14 @@ import androidx.compose.material.icons.filled.CloudSync
 import androidx.compose.material.icons.filled.FactCheck
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CenterAlignedTopAppBar
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -39,6 +44,7 @@ import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -56,11 +62,13 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
+import com.example.auth.AuthManager
 import com.example.data.AppDatabase
 import com.example.data.entities.DueEntity
 import com.example.data.repository.UgharaniRepository
 import com.example.ui.components.AddCustomerDialog
 import com.example.ui.components.AddDueDialog
+import com.example.ui.components.GoogleAuthModal
 import com.example.ui.components.PaymentCheckDialog
 import com.example.ui.components.SendReminderDialog
 import com.example.ui.components.SupabaseSyncDialog
@@ -74,6 +82,15 @@ import com.example.ui.strings.LocaleStrings
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.UgharaniViewModel
 
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.filled.LightMode
+import com.example.ui.theme.LocalIsDarkTheme
+import com.example.ui.theme.LocalThemeController
+import com.example.ui.theme.ThemeManager
+import com.example.ui.theme.ThemeMode
+import com.example.ui.theme.ThemeProvider
+
 class MainActivity : ComponentActivity() {
 
     private val viewModel: UgharaniViewModel by viewModels {
@@ -85,9 +102,12 @@ class MainActivity : ComponentActivity() {
                     db.profileDao(),
                     db.customerDao(),
                     db.dueDao(),
-                    db.paymentRecordDao()
+                    db.paymentRecordDao(),
+                    db.appPreferenceDao()
                 )
-                return UgharaniViewModel(repo) as T
+                val authManager = AuthManager(applicationContext)
+                val themeManager = ThemeManager(applicationContext, repo)
+                return UgharaniViewModel(repo, authManager, themeManager) as T
             }
         }
     }
@@ -96,7 +116,7 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MyApplicationTheme {
+            ThemeProvider(viewModel = viewModel) {
                 UgharaniApp(viewModel = viewModel)
             }
         }
@@ -109,6 +129,7 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
     val profile by viewModel.profile.collectAsState()
     val metrics by viewModel.metrics.collectAsState()
     val customers by viewModel.customers.collectAsState()
+    val currentUser by viewModel.currentUser.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
 
@@ -119,12 +140,32 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
     var showAddDueDialog by remember { mutableStateOf(false) }
     var showAddCustomerDialog by remember { mutableStateOf(false) }
     var showSupabaseDialog by remember { mutableStateOf(false) }
+    var showGoogleAuthModal by remember { mutableStateOf(false) }
 
     var languageDropdownExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
         topBar = {
             CenterAlignedTopAppBar(
+                navigationIcon = {
+                    IconButton(onClick = { showGoogleAuthModal = true }) {
+                        Box(
+                            modifier = Modifier
+                                .size(34.dp)
+                                .background(Color(0xFF1E293B), CircleShape)
+                                .border(1.5.dp, Color(0xFF38BDF8), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            val initial = currentUser?.displayName?.take(1)?.uppercase() ?: "G"
+                            Text(
+                                text = initial,
+                                color = Color(0xFF38BDF8),
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 14.sp
+                            )
+                        }
+                    }
+                },
                 title = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Box(
@@ -158,12 +199,31 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     }
                 },
                 actions = {
+                    // Switch Client / Google Account Button
+                    IconButton(onClick = { showGoogleAuthModal = true }) {
+                        Icon(
+                            imageVector = Icons.Default.People,
+                            contentDescription = "Switch Client Account",
+                            tint = Color.White
+                        )
+                    }
+
                     // Supabase Cloud Sync button
                     IconButton(onClick = { showSupabaseDialog = true }) {
                         Icon(
                             imageVector = Icons.Default.CloudSync,
                             contentDescription = "Supabase Cloud Sync",
                             tint = Color(0xFF38BDF8)
+                        )
+                    }
+
+                    // Theme Toggle Button (Light / Dark)
+                    val isDark = LocalIsDarkTheme.current
+                    IconButton(onClick = { viewModel.toggleLightDark(isDark) }) {
+                        Icon(
+                            imageVector = if (isDark) Icons.Default.LightMode else Icons.Default.DarkMode,
+                            contentDescription = if (isDark) "Switch to Light Mode" else "Switch to Dark Mode",
+                            tint = if (isDark) Color(0xFFFBBF24) else Color(0xFFE2E8F0)
                         )
                     }
 
@@ -207,7 +267,7 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
         },
         bottomBar = {
             NavigationBar(
-                containerColor = Color.White,
+                containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp
             ) {
                 // Tab 0: Dues Ledger
@@ -217,8 +277,11 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     icon = { Icon(Icons.Default.Assignment, contentDescription = null) },
                     label = { Text(LocaleStrings.get("tab_dues", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF1E3A8A),
-                        indicatorColor = Color(0xFFEFF6FF)
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -246,8 +309,11 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     },
                     label = { Text(LocaleStrings.get("tab_check_payment", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF1E3A8A),
-                        indicatorColor = Color(0xFFEFF6FF)
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -258,8 +324,11 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     icon = { Icon(Icons.Default.People, contentDescription = null) },
                     label = { Text(LocaleStrings.get("tab_customers", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF1E3A8A),
-                        indicatorColor = Color(0xFFEFF6FF)
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -270,8 +339,11 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     icon = { Icon(Icons.Default.Analytics, contentDescription = null) },
                     label = { Text(LocaleStrings.get("tab_analytics", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF1E3A8A),
-                        indicatorColor = Color(0xFFEFF6FF)
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
 
@@ -282,8 +354,11 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     icon = { Icon(Icons.Default.Settings, contentDescription = null) },
                     label = { Text(LocaleStrings.get("tab_settings", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = Color(0xFF1E3A8A),
-                        indicatorColor = Color(0xFFEFF6FF)
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 )
             }
@@ -396,6 +471,13 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
             dues = dues,
             payments = payments,
             onDismiss = { showSupabaseDialog = false }
+        )
+    }
+
+    if (showGoogleAuthModal) {
+        GoogleAuthModal(
+            viewModel = viewModel,
+            onDismiss = { showGoogleAuthModal = false }
         )
     }
 }

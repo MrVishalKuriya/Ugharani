@@ -4,10 +4,12 @@ import android.content.Context
 import androidx.room.Database
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import com.example.data.daos.AppPreferenceDao
 import com.example.data.daos.CustomerDao
 import com.example.data.daos.DueDao
 import com.example.data.daos.PaymentRecordDao
 import com.example.data.daos.ProfileDao
+import com.example.data.entities.AppPreferenceEntity
 import com.example.data.entities.CustomerEntity
 import com.example.data.entities.DueEntity
 import com.example.data.entities.PaymentRecordEntity
@@ -18,9 +20,10 @@ import com.example.data.entities.ProfileEntity
         ProfileEntity::class,
         CustomerEntity::class,
         DueEntity::class,
-        PaymentRecordEntity::class
+        PaymentRecordEntity::class,
+        AppPreferenceEntity::class
     ],
-    version = 1,
+    version = 3,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -28,6 +31,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun customerDao(): CustomerDao
     abstract fun dueDao(): DueDao
     abstract fun paymentRecordDao(): PaymentRecordDao
+    abstract fun appPreferenceDao(): AppPreferenceDao
 
     companion object {
         @Volatile

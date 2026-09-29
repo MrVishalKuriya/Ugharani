@@ -17,6 +17,7 @@ data class ProfileEntity(
     val reminderGapDays: Int = 3,
     val maxOverdueReminders: Int = 3,
     val defaultTone: String = "polite", // 'polite', 'friendly', 'firm'
+    val themeMode: String = "SYSTEM", // 'LIGHT', 'DARK', 'SYSTEM'
     val onboarded: Boolean = true,
     val updatedAt: Long = System.currentTimeMillis()
 )

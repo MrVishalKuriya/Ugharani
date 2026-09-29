@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 data class PaymentRecordEntity(
     @PrimaryKey
     val id: String,
+    val userId: String, // Scoped strictly to merchant client account
     val dueId: String?,
     val customerId: String,
     val customerName: String,

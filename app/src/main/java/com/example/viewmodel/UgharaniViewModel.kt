@@ -2,21 +2,29 @@ package com.example.viewmodel
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.example.auth.AuthManager
+import com.example.auth.UserAccount
 import com.example.data.entities.CustomerEntity
 import com.example.data.entities.DueEntity
 import com.example.data.entities.PaymentRecordEntity
 import com.example.data.entities.ProfileEntity
 import com.example.data.repository.UgharaniRepository
+import com.example.ui.theme.ThemeManager
+import com.example.ui.theme.ThemeMode
 import com.example.upi.FailedReason
 import com.example.upi.PaymentVerificationStatus
 import com.example.upi.UpiManager
 import com.example.upi.UpiPaymentData
 import com.example.upi.UpiValidationResult
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
@@ -29,40 +37,91 @@ data class UgharaniMetrics(
     val failedOrDisputedCount: Int = 0
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 class UgharaniViewModel(
-    private val repository: UgharaniRepository
+    val repository: UgharaniRepository,
+    val authManager: AuthManager,
+    val themeManager: ThemeManager
 ) : ViewModel() {
+
+    val currentUser: StateFlow<UserAccount?> = authManager.currentUser
+    val registeredAccounts: StateFlow<List<UserAccount>> = authManager.registeredAccounts
+    val themeMode: StateFlow<ThemeMode> = themeManager.themeMode
+
+    fun setThemeMode(mode: ThemeMode) {
+        themeManager.setThemeMode(mode)
+    }
+
+    fun toggleLightDark(currentIsDark: Boolean) {
+        themeManager.toggleLightDark(currentIsDark)
+    }
 
     init {
         viewModelScope.launch {
-            repository.seedInitialDataIfNeeded()
-            repository.markOverdueDues()
+            authManager.currentUser.collect { user ->
+                if (user != null) {
+                    repository.seedInitialDataForUserIfNeeded(
+                        userId = user.id,
+                        businessName = user.businessName,
+                        ownerName = user.displayName,
+                        phone = "+919876543210",
+                        upiId = user.upiId
+                    )
+                    repository.markOverdueDues(user.id)
+                }
+            }
         }
     }
 
-    val profile: StateFlow<ProfileEntity> = repository.profileFlow
-        .map { it ?: ProfileEntity() }
+    private fun currentUserId(): String {
+        return authManager.currentUser.value?.id ?: "usr_guest"
+    }
+
+    val profile: StateFlow<ProfileEntity> = authManager.currentUser
+        .flatMapLatest { user ->
+            if (user == null) {
+                flowOf(ProfileEntity())
+            } else {
+                repository.getProfileFlow(user.id).map {
+                    it ?: ProfileEntity(
+                        id = user.id,
+                        businessName = user.businessName,
+                        ownerName = user.displayName,
+                        upiId = user.upiId
+                    )
+                }
+            }
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = ProfileEntity()
         )
 
-    val customers: StateFlow<List<CustomerEntity>> = repository.customersFlow
+    val customers: StateFlow<List<CustomerEntity>> = authManager.currentUser
+        .flatMapLatest { user ->
+            if (user == null) flowOf(emptyList()) else repository.getCustomersFlow(user.id)
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
-    val dues: StateFlow<List<DueEntity>> = repository.duesFlow
+    val dues: StateFlow<List<DueEntity>> = authManager.currentUser
+        .flatMapLatest { user ->
+            if (user == null) flowOf(emptyList()) else repository.getDuesFlow(user.id)
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
             initialValue = emptyList()
         )
 
-    val payments: StateFlow<List<PaymentRecordEntity>> = repository.paymentsFlow
+    val payments: StateFlow<List<PaymentRecordEntity>> = authManager.currentUser
+        .flatMapLatest { user ->
+            if (user == null) flowOf(emptyList()) else repository.getPaymentsFlow(user.id)
+        }
         .stateIn(
             scope = viewModelScope,
             started = SharingStarted.WhileSubscribed(5000),
@@ -137,7 +196,6 @@ class UgharaniViewModel(
     ) {
         viewModelScope.launch {
             repository.updatePaymentStatus(payment, newStatus, notes)
-            // Refresh lookup result
             _utrLookupResult.value = payment.copy(verificationStatus = newStatus.name, notes = notes)
         }
     }
@@ -166,14 +224,12 @@ class UgharaniViewModel(
     }
 
     fun testWithSampleTamperedQr() {
-        // A tampered QR where the fraudster swapped the merchant's UPI with their own VPA!
         val tamperedUri = "upi://pay?pa=scammer.account@okaxis&pn=Fake%20Support&am=14500.00&cu=INR&tn=Invoice%20Payment&tr=FAKE992819"
         _qrInputString.value = tamperedUri
         validateQrString(tamperedUri)
     }
 
     fun testWithSampleCorruptedQr() {
-        // Missing required params
         val corrupted = "upi://pay?pn=ShriGanesh&am=0.00&cu=USD"
         _qrInputString.value = corrupted
         validateQrString(corrupted)
@@ -181,13 +237,15 @@ class UgharaniViewModel(
 
     fun addCustomer(name: String, phone: String, notes: String) {
         viewModelScope.launch {
-            repository.addCustomer(name, phone, notes)
+            val uid = currentUserId()
+            repository.addCustomer(uid, name, phone, notes)
         }
     }
 
     fun addDue(customerId: String, name: String, phone: String, amount: Double, dueDate: String, desc: String) {
         viewModelScope.launch {
-            repository.addDue(customerId, name, phone, amount, dueDate, desc)
+            val uid = currentUserId()
+            repository.addDue(uid, customerId, name, phone, amount, dueDate, desc)
         }
     }
 
@@ -203,7 +261,9 @@ class UgharaniViewModel(
         notes: String = ""
     ) {
         viewModelScope.launch {
+            val uid = currentUserId()
             repository.recordPayment(
+                userId = uid,
                 dueId = due?.id,
                 customerId = customerId,
                 customerName = customerName,
@@ -243,5 +303,21 @@ class UgharaniViewModel(
                 )
             )
         }
+    }
+
+    fun switchClientAccount(account: UserAccount) {
+        authManager.switchUser(account)
+    }
+
+    fun loginWithGoogle(email: String, displayName: String, businessName: String = "", upiId: String = "") {
+        authManager.loginWithGoogleAccount(email, displayName, businessName, upiId)
+    }
+
+    fun createNewClient(businessName: String, ownerName: String, email: String, upiId: String) {
+        authManager.createNewClientAccount(businessName, ownerName, email, upiId)
+    }
+
+    fun signOut() {
+        authManager.signOut()
     }
 }

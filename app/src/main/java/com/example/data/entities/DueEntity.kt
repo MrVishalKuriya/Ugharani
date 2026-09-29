@@ -7,6 +7,7 @@ import androidx.room.PrimaryKey
 data class DueEntity(
     @PrimaryKey
     val id: String,
+    val userId: String, // Scoped strictly to merchant client account
     val customerId: String,
     val customerName: String,
     val customerPhone: String,

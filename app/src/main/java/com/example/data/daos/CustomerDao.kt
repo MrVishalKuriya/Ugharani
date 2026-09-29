@@ -11,14 +11,14 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface CustomerDao {
-    @Query("SELECT * FROM customers ORDER BY createdAt DESC")
-    fun getAllCustomers(): Flow<List<CustomerEntity>>
+    @Query("SELECT * FROM customers WHERE userId = :userId ORDER BY createdAt DESC")
+    fun getAllCustomers(userId: String): Flow<List<CustomerEntity>>
 
-    @Query("SELECT * FROM customers WHERE id = :id LIMIT 1")
-    suspend fun getCustomerById(id: String): CustomerEntity?
+    @Query("SELECT * FROM customers WHERE userId = :userId AND id = :id LIMIT 1")
+    suspend fun getCustomerById(userId: String, id: String): CustomerEntity?
 
-    @Query("SELECT * FROM customers WHERE whatsappNumber = :phone LIMIT 1")
-    suspend fun getCustomerByPhone(phone: String): CustomerEntity?
+    @Query("SELECT * FROM customers WHERE userId = :userId AND whatsappNumber = :phone LIMIT 1")
+    suspend fun getCustomerByPhone(userId: String, phone: String): CustomerEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertCustomer(customer: CustomerEntity)

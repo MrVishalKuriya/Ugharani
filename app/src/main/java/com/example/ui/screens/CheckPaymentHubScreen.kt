@@ -44,6 +44,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
@@ -106,11 +107,11 @@ fun CheckPaymentHubScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         // Hub Banner Header
         Surface(
-            color = Color(0xFF1E293B),
+            color = MaterialTheme.colorScheme.surfaceVariant,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(modifier = Modifier.padding(16.dp)) {
@@ -118,13 +119,13 @@ fun CheckPaymentHubScreen(
                     Box(
                         modifier = Modifier
                             .size(38.dp)
-                            .background(Color(0xFF38BDF8).copy(alpha = 0.2f), CircleShape),
+                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
                         contentAlignment = Alignment.Center
                     ) {
                         Icon(
                             imageVector = Icons.Default.Shield,
                             contentDescription = null,
-                            tint = Color(0xFF38BDF8),
+                            tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(22.dp)
                         )
                     }
@@ -132,13 +133,13 @@ fun CheckPaymentHubScreen(
                     Column {
                         Text(
                             text = LocaleStrings.get("qr_check_title", profile.language),
-                            color = Color.White,
+                            color = MaterialTheme.colorScheme.onSurface,
                             fontWeight = FontWeight.Bold,
                             fontSize = 16.sp
                         )
                         Text(
                             text = "NPCI સ્ટાન્ડર્ડ QR & બેંક સેટલમેન્ટ વેરિફિકેશન",
-                            color = Color(0xFF94A3B8),
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             fontSize = 12.sp
                         )
                     }
@@ -149,8 +150,8 @@ fun CheckPaymentHubScreen(
         // Sub Tabs
         ScrollableTabRow(
             selectedTabIndex = selectedSubTab,
-            containerColor = Color.White,
-            contentColor = Color(0xFF1E3A8A),
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary,
             edgePadding = 12.dp
         ) {
             tabs.forEachIndexed { index, (titleGu, _) ->

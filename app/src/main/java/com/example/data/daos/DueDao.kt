@@ -11,20 +11,20 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface DueDao {
-    @Query("SELECT * FROM dues ORDER BY createdAt DESC")
-    fun getAllDues(): Flow<List<DueEntity>>
+    @Query("SELECT * FROM dues WHERE userId = :userId ORDER BY createdAt DESC")
+    fun getAllDues(userId: String): Flow<List<DueEntity>>
 
-    @Query("SELECT * FROM dues WHERE status = :status ORDER BY createdAt DESC")
-    fun getDuesByStatus(status: String): Flow<List<DueEntity>>
+    @Query("SELECT * FROM dues WHERE userId = :userId AND status = :status ORDER BY createdAt DESC")
+    fun getDuesByStatus(userId: String, status: String): Flow<List<DueEntity>>
 
-    @Query("SELECT * FROM dues WHERE customerId = :customerId ORDER BY createdAt DESC")
-    fun getDuesForCustomer(customerId: String): Flow<List<DueEntity>>
+    @Query("SELECT * FROM dues WHERE userId = :userId AND customerId = :customerId ORDER BY createdAt DESC")
+    fun getDuesForCustomer(userId: String, customerId: String): Flow<List<DueEntity>>
 
-    @Query("SELECT * FROM dues WHERE id = :id LIMIT 1")
-    suspend fun getDueById(id: String): DueEntity?
+    @Query("SELECT * FROM dues WHERE userId = :userId AND id = :id LIMIT 1")
+    suspend fun getDueById(userId: String, id: String): DueEntity?
 
-    @Query("SELECT * FROM dues WHERE transactionRef = :txnRef LIMIT 1")
-    suspend fun getDueByTxnRef(txnRef: String): DueEntity?
+    @Query("SELECT * FROM dues WHERE userId = :userId AND transactionRef = :txnRef LIMIT 1")
+    suspend fun getDueByTxnRef(userId: String, txnRef: String): DueEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertDue(due: DueEntity)
@@ -35,8 +35,8 @@ interface DueDao {
     @Delete
     suspend fun deleteDue(due: DueEntity)
 
-    @Query("UPDATE dues SET status = 'overdue' WHERE status = 'pending' AND dueDate < :currentDate")
-    suspend fun markOverdueDues(currentDate: String)
+    @Query("UPDATE dues SET status = 'overdue' WHERE userId = :userId AND status = 'pending' AND dueDate < :currentDate")
+    suspend fun markOverdueDues(userId: String, currentDate: String)
 
     @Query("UPDATE dues SET status = :newStatus, paidAt = :paidAt WHERE id = :id")
     suspend fun updateDueStatus(id: String, newStatus: String, paidAt: Long?)

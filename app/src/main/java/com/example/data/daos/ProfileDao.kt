@@ -10,11 +10,11 @@ import kotlinx.coroutines.flow.Flow
 
 @Dao
 interface ProfileDao {
-    @Query("SELECT * FROM profiles WHERE id = :id LIMIT 1")
-    fun getProfileFlow(id: String = "merchant_primary"): Flow<ProfileEntity?>
+    @Query("SELECT * FROM profiles WHERE id = :userId LIMIT 1")
+    fun getProfileFlow(userId: String): Flow<ProfileEntity?>
 
-    @Query("SELECT * FROM profiles WHERE id = :id LIMIT 1")
-    suspend fun getProfile(id: String = "merchant_primary"): ProfileEntity?
+    @Query("SELECT * FROM profiles WHERE id = :userId LIMIT 1")
+    suspend fun getProfile(userId: String): ProfileEntity?
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertOrUpdate(profile: ProfileEntity)

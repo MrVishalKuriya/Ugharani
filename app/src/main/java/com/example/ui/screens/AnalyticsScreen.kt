@@ -23,6 +23,7 @@ import androidx.compose.material.icons.filled.TrendingUp
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -66,7 +67,7 @@ fun AnalyticsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -74,7 +75,8 @@ fun AnalyticsScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -88,12 +90,12 @@ fun AnalyticsScreen(
                                 text = "છ માસિક વસૂલાત ટ્રેન્ડ (6-Month Trends)",
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
-                                color = Color(0xFF0F172A)
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = "કુલ કલેક્શન vs બાકી રકમ & વસૂલાત ટકાવારી",
                                 fontSize = 11.sp,
-                                color = Color(0xFF64748B)
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
                         Icon(Icons.Default.TrendingUp, contentDescription = null, tint = Color(0xFF10B981))
@@ -148,7 +150,7 @@ fun AnalyticsScreen(
                 text = "ચુકવણી ઇતિહાસ & UTR લેજર (Payment Records):",
                 fontWeight = FontWeight.Bold,
                 fontSize = 14.sp,
-                color = Color(0xFF334155),
+                color = MaterialTheme.colorScheme.onSurface,
                 modifier = Modifier.padding(top = 4.dp)
             )
         }
@@ -165,6 +167,7 @@ fun AnalyticsScreen(
 
 @Composable
 private fun TrendsCanvasChart(trendData: List<MonthTrend>) {
+    val barOutlineColor = MaterialTheme.colorScheme.outlineVariant
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -183,7 +186,7 @@ private fun TrendsCanvasChart(trendData: List<MonthTrend>) {
                 // Target Bar (Background grey)
                 val targetHeight = (item.target / maxAmount).toFloat() * (height - 30f)
                 drawRect(
-                    color = Color(0xFFE2E8F0),
+                    color = barOutlineColor,
                     topLeft = Offset(groupX, height - 25f - targetHeight),
                     size = Size(barWidth, targetHeight)
                 )
@@ -236,7 +239,7 @@ private fun ChartLegendItem(color: Color, label: String) {
                 .background(color, RoundedCornerShape(2.dp))
         )
         Spacer(modifier = Modifier.width(4.dp))
-        Text(text = label, fontSize = 10.sp, color = Color(0xFF64748B))
+        Text(text = label, fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
     }
 }
 
@@ -244,12 +247,13 @@ private fun ChartLegendItem(color: Color, label: String) {
 private fun SummaryCard(title: String, value: String, color: Color, modifier: Modifier = Modifier) {
     Card(
         shape = RoundedCornerShape(12.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
         modifier = modifier
     ) {
         Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = title, fontSize = 11.sp, color = Color(0xFF64748B))
+            Text(text = title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(modifier = Modifier.height(4.dp))
             Text(text = value, fontSize = 16.sp, fontWeight = FontWeight.Bold, color = color)
         }
@@ -260,8 +264,8 @@ private fun SummaryCard(title: String, value: String, color: Color, modifier: Mo
 private fun PaymentLedgerItem(payment: PaymentRecordEntity) {
     Surface(
         shape = RoundedCornerShape(12.dp),
-        color = Color.White,
-        border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0)),
+        color = MaterialTheme.colorScheme.surface,
+        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         modifier = Modifier.fillMaxWidth()
     ) {
         Row(
@@ -274,12 +278,12 @@ private fun PaymentLedgerItem(payment: PaymentRecordEntity) {
                     text = payment.customerName,
                     fontWeight = FontWeight.SemiBold,
                     fontSize = 13.sp,
-                    color = Color(0xFF0F172A)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(
                     text = "UTR: ${payment.utrNumber ?: "N/A"} • ${SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(Date(payment.createdAt))}",
                     fontSize = 11.sp,
-                    color = Color(0xFF64748B)
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
             }
 

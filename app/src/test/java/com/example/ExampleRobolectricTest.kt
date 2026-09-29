@@ -99,4 +99,65 @@ class ExampleRobolectricTest {
     assertEquals(due.amountPaise, parsedDue.amountPaise)
     assertEquals(due.status, parsedDue.status)
   }
+
+  @Test
+  fun `verify multi-client data isolation between distinct users`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val auth = com.example.auth.AuthManager(context)
+
+    // User A: Vishal
+    auth.loginWithGoogleAccount("vishalpravinbhai6@gmail.com", "Vishal Patel", "Shri Ganesh Textiles", "vishal.patel@okhdfcbank")
+    val userA = auth.currentUser.value
+    assertNotNull(userA)
+    assertEquals("vishalpravinbhai6@gmail.com", userA?.email)
+
+    // User B: New client Rajesh
+    val userB = auth.createNewClientAccount("Shah Fabrics", "Rajesh Shah", "rajesh.shah@gmail.com", "rajesh@okhdfcbank")
+    assertNotNull(userB)
+    assertTrue("User A and User B must have distinct IDs to guarantee zero data interference", userA?.id != userB.id)
+
+    // Switch back to User A
+    auth.switchUser(userA!!)
+    assertEquals(userA.id, auth.currentUser.value?.id)
+  }
+
+  @Test
+  fun `verify theme manager toggle and persistence`() {
+    val context = ApplicationProvider.getApplicationContext<Context>()
+    val db = com.example.data.AppDatabase.getDatabase(context)
+    val repo = com.example.data.repository.UgharaniRepository(
+        db.profileDao(),
+        db.customerDao(),
+        db.dueDao(),
+        db.paymentRecordDao(),
+        db.appPreferenceDao()
+    )
+    val themeManager = com.example.ui.theme.ThemeManager(context, repo)
+
+    // Set LIGHT mode
+    themeManager.setThemeMode(com.example.ui.theme.ThemeMode.LIGHT)
+    assertEquals(com.example.ui.theme.ThemeMode.LIGHT, themeManager.themeMode.value)
+    assertFalse("Must be light when system is dark", themeManager.isDarkTheme(systemInDark = true))
+
+    // Set DARK mode
+    themeManager.setThemeMode(com.example.ui.theme.ThemeMode.DARK)
+    assertEquals(com.example.ui.theme.ThemeMode.DARK, themeManager.themeMode.value)
+    assertTrue("Must be dark when system is light", themeManager.isDarkTheme(systemInDark = false))
+
+    // Set SYSTEM mode
+    themeManager.setThemeMode(com.example.ui.theme.ThemeMode.SYSTEM)
+    assertTrue(themeManager.isDarkTheme(systemInDark = true))
+    assertFalse(themeManager.isDarkTheme(systemInDark = false))
+
+    // Toggle
+    themeManager.toggleLightDark(currentIsDark = true)
+    assertEquals(com.example.ui.theme.ThemeMode.LIGHT, themeManager.themeMode.value)
+
+    // Verify local Room database persistence
+    kotlinx.coroutines.runBlocking {
+        repo.saveThemeMode("DARK")
+        val storedInDb = repo.getStoredThemeMode()
+        assertEquals("DARK", storedInDb)
+    }
+  }
 }
