@@ -1,0 +1,6 @@
+{
+  "name": "Ugharani",
+  "description": "Dues recovery, UPI QR payment verification, and WhatsApp reminders ledger for merchants",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
