@@ -24,7 +24,7 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
@@ -350,6 +350,41 @@ fun GoogleAuthModal(
                     )
                 }
 
+                Spacer(modifier = Modifier.height(6.dp))
+
+                // Fast Google 1-Tap Login Button with Rajesh's account
+                Button(
+                    onClick = {
+                        val user = viewModel.loginWithGoogle(
+                            email = "rajesh.textiles@gmail.com",
+                            displayName = "Rajesh Shah",
+                            businessName = "શાહ ફેબ્રિક્સ (Shah Fabrics)",
+                            upiId = "rajesh.shah@okhdfcbank"
+                        )
+                        Toast.makeText(context, "Rajesh Shah તરીકે લૉગિન!", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp),
+                    shape = RoundedCornerShape(12.dp),
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
+                ) {
+                    Text(
+                        text = "G",
+                        fontWeight = FontWeight.Bold,
+                        color = Color.White,
+                        fontSize = 16.sp
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
+                    Text(
+                        text = "Google Sign-In (rajesh.textiles@gmail.com)",
+                        color = Color.White,
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+
                 Spacer(modifier = Modifier.height(8.dp))
 
                 // Other Google account direct sign-in button
@@ -536,7 +571,7 @@ fun GoogleAuthModal(
                     colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626)),
                     border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDC2626))
                 ) {
-                    Icon(Icons.Default.ExitToApp, contentDescription = null, tint = Color(0xFFDC2626), modifier = Modifier.size(16.dp))
+                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = Color(0xFFDC2626), modifier = Modifier.size(16.dp))
                     Spacer(modifier = Modifier.width(6.dp))
                     Text(
                         text = "આ ખાતામાંથી લૉગ આઉટ કરો (Log Out)",

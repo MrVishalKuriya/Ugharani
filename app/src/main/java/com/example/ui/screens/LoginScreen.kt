@@ -261,15 +261,17 @@ fun LoginScreen(
                                     viewModel.authManager.performGoogleSignInWithCredentialManager(
                                         activityContext = activity,
                                         serverClientId = null,
-                                        onSuccess = { email, name ->
+                                        onSuccess = { account ->
                                             isGoogleLoading = false
-                                            Toast.makeText(context, "$name તરીકે Google લૉગિન સફળ!", Toast.LENGTH_SHORT).show()
-                                            viewModel.currentUser.value?.let { onLoginSuccess(it) }
+                                            Toast.makeText(context, "${account.displayName} તરીકે Google લૉગિન સફળ!", Toast.LENGTH_SHORT).show()
+                                            onLoginSuccess(account)
                                         },
-                                        onError = { error ->
+                                        onError = { error, isCancelled ->
                                             isGoogleLoading = false
-                                            // Seamlessly open Google Account Picker modal so user is NEVER blocked!
-                                            showGoogleChooserDialog = true
+                                            if (!isCancelled) {
+                                                Toast.makeText(context, "Google Sign-In: $error (ઝડપી પ્રવેશ ઉપલબ્ધ છે)", Toast.LENGTH_SHORT).show()
+                                                showGoogleChooserDialog = true
+                                            }
                                         }
                                     )
                                 }
@@ -319,40 +321,115 @@ fun LoginScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
+                        // Fast 1-Tap Quick Login Options for Verified Accounts
+                        Text(
+                            text = "ઝડપી ૧-ટેપ લૉગિન (Fast 1-Tap Demo Access):",
+                            fontSize = 11.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
+
                         // Fast Google direct 1-tap login for Vishal Patel
-                        Button(
-                            onClick = {
-                                val user = viewModel.loginWithGoogle(
-                                    email = "vishalpravinbhai6@gmail.com",
-                                    displayName = "Vishal Patel",
-                                    businessName = "શ્રી ગણેશ ટેક્સટાઇલ્સ",
-                                    upiId = "vishal.patel@okhdfcbank",
-                                    photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c"
-                                )
-                                Toast.makeText(context, "Vishal Patel (Google) તરીકે સફળતાપૂર્વક લૉગિન!", Toast.LENGTH_SHORT).show()
-                                onLoginSuccess(user)
-                            },
+                        Surface(
                             shape = RoundedCornerShape(12.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer
-                            ),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.5f)),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.6f)),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .height(48.dp)
+                                .clickable {
+                                    val user = viewModel.loginWithGoogle(
+                                        email = "vishalpravinbhai6@gmail.com",
+                                        displayName = "Vishal Patel",
+                                        businessName = "શ્રી ગણેશ ટેક્સટાઇલ્સ",
+                                        upiId = "vishal.patel@okhdfcbank",
+                                        photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c"
+                                    )
+                                    Toast.makeText(context, "Vishal Patel (Google) તરીકે સફળતાપૂર્વક લૉગિન!", Toast.LENGTH_SHORT).show()
+                                    onLoginSuccess(user)
+                                }
                         ) {
-                            GoogleUserAvatar(
-                                photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c",
-                                name = "Vishal Patel",
-                                size = 28.dp
-                            )
-                            Spacer(modifier = Modifier.width(8.dp))
-                            Text(
-                                text = "1-ટેપ પ્રવેશ: vishalpravinbhai6@gmail.com",
-                                fontSize = 12.sp,
-                                fontWeight = FontWeight.Bold
-                            )
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    GoogleUserAvatar(
+                                        photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c",
+                                        name = "Vishal Patel",
+                                        size = 32.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text("Vishal Patel (પ્રાથમિક વેપારી)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("vishalpravinbhai6@gmail.com", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.primary
+                                ) {
+                                    Text("પ્રવેશ", color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                }
+                            }
+                        }
+
+                        Spacer(modifier = Modifier.height(6.dp))
+
+                        // Fast Google direct 1-tap login for Rajesh Shah
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable {
+                                    val user = viewModel.loginWithGoogle(
+                                        email = "rajesh.textiles@gmail.com",
+                                        displayName = "Rajesh Shah",
+                                        businessName = "શાહ ફેબ્રિક્સ",
+                                        upiId = "rajesh.shah@okhdfcbank",
+                                        photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c"
+                                    )
+                                    Toast.makeText(context, "Rajesh Shah (શાહ ફેબ્રિક્સ) તરીકે સફળ લૉગિન!", Toast.LENGTH_SHORT).show()
+                                    onLoginSuccess(user)
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(10.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    modifier = Modifier.weight(1f),
+                                    verticalAlignment = Alignment.CenterVertically
+                                ) {
+                                    GoogleUserAvatar(
+                                        photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c",
+                                        name = "Rajesh Shah",
+                                        size = 32.dp
+                                    )
+                                    Spacer(modifier = Modifier.width(8.dp))
+                                    Column {
+                                        Text("Rajesh Shah (શાહ ફેબ્રિક્સ)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text("rajesh.textiles@gmail.com", fontSize = 10.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                    }
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(6.dp),
+                                    color = MaterialTheme.colorScheme.surfaceVariant
+                                ) {
+                                    Text("પ્રવેશ", color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 10.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp))
+                                }
+                            }
                         }
 
                         Spacer(modifier = Modifier.height(10.dp))
@@ -529,15 +606,22 @@ fun LoginScreen(
 
                         Spacer(modifier = Modifier.height(10.dp))
 
+                        val isCustomEmailValid = customEmail.isBlank() || (customEmail.contains("@") && customEmail.contains("."))
+                        val canRegister = customBusinessName.isNotBlank() && customEmail.isNotBlank() && isCustomEmailValid
+
                         OutlinedTextField(
                             value = customEmail,
-                            onValueChange = { customEmail = it },
+                            onValueChange = { customEmail = it.trim() },
                             label = { Text("Google Email ID*") },
                             placeholder = { Text("user@gmail.com") },
                             leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             singleLine = true,
+                            isError = customEmail.isNotBlank() && !isCustomEmailValid,
+                            supportingText = if (customEmail.isNotBlank() && !isCustomEmailValid) {
+                                { Text("કૃપા કરીને સાચો Google Email દાખલ કરો (દા.ત. user@gmail.com)", color = MaterialTheme.colorScheme.error, fontSize = 11.sp) }
+                            } else null,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Email)
                         )
 
@@ -545,7 +629,7 @@ fun LoginScreen(
 
                         OutlinedTextField(
                             value = customUpiId,
-                            onValueChange = { customUpiId = it },
+                            onValueChange = { customUpiId = it.trim() },
                             label = { Text("UPI ID (ચુકવણી QR માટે)*") },
                             placeholder = { Text("merchant@okhdfcbank") },
                             leadingIcon = { Icon(Icons.Default.QrCode, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
@@ -558,7 +642,7 @@ fun LoginScreen(
 
                         Button(
                             onClick = {
-                                if (customBusinessName.isNotBlank() && customEmail.isNotBlank()) {
+                                if (canRegister) {
                                     val newAcc = viewModel.createNewClient(
                                         businessName = customBusinessName.trim(),
                                         ownerName = customOwnerName.ifBlank { customBusinessName.trim() },
@@ -569,7 +653,7 @@ fun LoginScreen(
                                     onLoginSuccess(newAcc)
                                 }
                             },
-                            enabled = customBusinessName.isNotBlank() && customEmail.isNotBlank(),
+                            enabled = canRegister,
                             shape = RoundedCornerShape(12.dp),
                             colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
                             modifier = Modifier
@@ -715,6 +799,66 @@ fun LoginScreen(
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White,
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Preset Google 1-Tap Option: Rajesh Shah
+                    Surface(
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clickable {
+                                val user = viewModel.loginWithGoogle(
+                                    email = "rajesh.textiles@gmail.com",
+                                    displayName = "Rajesh Shah",
+                                    businessName = "શાહ ફેબ્રિક્સ (Shah Fabrics)",
+                                    upiId = "rajesh.shah@okhdfcbank",
+                                    photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c"
+                                )
+                                showGoogleChooserDialog = false
+                                Toast.makeText(context, "Rajesh Shah તરીકે Google લૉગિન સફળ!", Toast.LENGTH_SHORT).show()
+                                onLoginSuccess(user)
+                            }
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                GoogleUserAvatar(
+                                    photoUrl = "https://lh3.googleusercontent.com/a/default-user=s120-c",
+                                    name = "Rajesh Shah",
+                                    size = 40.dp
+                                )
+                                Spacer(modifier = Modifier.width(10.dp))
+                                Column {
+                                    Text("Rajesh Shah (શાહ ફેબ્રિક્સ)", fontWeight = FontWeight.Bold, fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface)
+                                    Text("rajesh.textiles@gmail.com", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier.padding(start = 6.dp)
+                            ) {
+                                Text(
+                                    text = "1-ટેપ સાઇન-ઇન",
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
                                 )
                             }

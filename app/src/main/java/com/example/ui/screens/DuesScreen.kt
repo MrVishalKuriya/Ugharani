@@ -21,7 +21,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.HourglassBottom
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCode
@@ -375,7 +375,7 @@ private fun DueItemCard(
                     shape = RoundedCornerShape(10.dp),
                     modifier = Modifier.weight(1.1f)
                 ) {
-                    Icon(Icons.Default.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF10B981))
+                    Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF10B981))
                     Spacer(modifier = Modifier.width(4.dp))
                     Text("પેમેન્ટ ચેક", fontSize = 11.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
                 }

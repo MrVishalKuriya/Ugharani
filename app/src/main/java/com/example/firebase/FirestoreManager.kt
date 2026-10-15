@@ -15,8 +15,21 @@ import kotlinx.coroutines.tasks.await
 class FirestoreManager(private val context: Context) {
 
     private val firestore: FirebaseFirestore by lazy {
-        val dbId = context.getString(R.string.firestore_database_id)
-        FirebaseFirestore.getInstance(dbId)
+        try {
+            val dbId = context.getString(R.string.firestore_database_id).trim()
+            if (dbId.isNotBlank() && dbId != "(default)") {
+                try {
+                    FirebaseFirestore.getInstance(dbId)
+                } catch (e: Exception) {
+                    Log.w("FirestoreManager", "Failed named firestore db, using default: ${e.message}")
+                    FirebaseFirestore.getInstance()
+                }
+            } else {
+                FirebaseFirestore.getInstance()
+            }
+        } catch (e: Exception) {
+            FirebaseFirestore.getInstance()
+        }
     }
 
     private val auth: FirebaseAuth get() = FirebaseAuth.getInstance()

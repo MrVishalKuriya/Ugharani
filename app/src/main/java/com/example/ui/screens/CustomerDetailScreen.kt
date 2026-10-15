@@ -31,8 +31,8 @@ import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.filled.FactCheck
-import androidx.compose.material.icons.filled.Message
+import androidx.compose.material.icons.automirrored.filled.FactCheck
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Notifications
 import com.example.notification.NotificationHelper
@@ -170,7 +170,7 @@ fun CustomerDetailScreen(
                             Toast.makeText(context, "WhatsApp not available", Toast.LENGTH_SHORT).show()
                         }
                     }) {
-                        Icon(Icons.Default.Message, contentDescription = "WhatsApp", tint = Color(0xFF25D366))
+                        Icon(Icons.AutoMirrored.Filled.Message, contentDescription = "WhatsApp", tint = Color(0xFF25D366))
                     }
 
                     // Email Statement Notification
@@ -728,7 +728,7 @@ private fun CustomerLedgerItemCard(
                             shape = RoundedCornerShape(8.dp),
                             modifier = Modifier.height(32.dp)
                         ) {
-                            Icon(Icons.Default.FactCheck, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(13.dp))
+                            Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null, tint = Color(0xFF10B981), modifier = Modifier.size(13.dp))
                             Spacer(modifier = Modifier.width(3.dp))
                             Text("ચેક", fontSize = 10.sp)
                         }

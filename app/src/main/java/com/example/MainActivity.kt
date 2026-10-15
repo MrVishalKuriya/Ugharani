@@ -23,19 +23,19 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
-import androidx.compose.material.icons.filled.Assignment
+import androidx.compose.material.icons.automirrored.filled.Assignment
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.FactCheck
+import androidx.compose.material.icons.automirrored.filled.FactCheck
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode
-import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.automirrored.filled.ReceiptLong
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
@@ -323,7 +323,7 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     // Quick Logout Button
                     IconButton(onClick = { showLogoutConfirmDialog = true }) {
                         Icon(
-                            imageVector = Icons.Default.ExitToApp,
+                            imageVector = Icons.AutoMirrored.Filled.ExitToApp,
                             contentDescription = "Logout",
                             tint = Color(0xFFFCA5A5)
                         )
@@ -361,7 +361,7 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 1,
                     onClick = { selectedTab = 1 },
-                    icon = { Icon(Icons.Default.Assignment, contentDescription = null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.Assignment, contentDescription = null) },
                     label = { Text(LocaleStrings.get("tab_dues", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
@@ -388,10 +388,10 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                                     }
                                 }
                             ) {
-                                Icon(Icons.Default.FactCheck, contentDescription = null)
+                                Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null)
                             }
                         } else {
-                            Icon(Icons.Default.FactCheck, contentDescription = null)
+                            Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null)
                         }
                     },
                     label = { Text(LocaleStrings.get("tab_check_payment", profile.language), fontSize = 10.sp) },
@@ -408,7 +408,7 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Default.ReceiptLong, contentDescription = null) },
+                    icon = { Icon(Icons.AutoMirrored.Filled.ReceiptLong, contentDescription = null) },
                     label = { Text("હિસાબ (Billing)", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,

@@ -206,17 +206,26 @@ class AuthManager(private val context: Context) {
     suspend fun performGoogleSignInWithCredentialManager(
         activityContext: Context? = null,
         serverClientId: String? = null,
-        onSuccess: (email: String, name: String) -> Unit,
-        onError: (String) -> Unit
+        onSuccess: (account: UserAccount) -> Unit,
+        onError: (message: String, isCancelled: Boolean) -> Unit
     ) {
         val targetActivity = activityContext?.findActivity() ?: context.findActivity()
         if (targetActivity == null) {
-            onError("Activity context required for CredentialManager")
+            onError("Activity context required for CredentialManager", false)
             return
         }
 
         try {
-            val clientId = serverClientId ?: context.getString(R.string.default_web_client_id)
+            val clientId = (serverClientId ?: try {
+                context.getString(R.string.default_web_client_id)
+            } catch (e: Exception) {
+                ""
+            }).trim()
+
+            if (clientId.isEmpty()) {
+                onError("Google Web Client ID is not configured", false)
+                return
+            }
 
             val credentialManager = CredentialManager.create(targetActivity)
             val googleIdOption = GetGoogleIdOption.Builder()
@@ -241,27 +250,36 @@ class AuthManager(private val context: Context) {
 
                 val finalPhotoUrl = photoUrl ?: "https://ui-avatars.com/api/?name=${java.net.URLEncoder.encode(name, "UTF-8")}&background=0284c7&color=fff&size=128"
                 val loggedInAccount = try {
-                    val firebaseCred = GoogleAuthProvider.getCredential(idToken, null)
-                    val authResult = FirebaseAuth.getInstance().signInWithCredential(firebaseCred).await()
-                    val firebaseUser = authResult.user
-                    val userPhoto = firebaseUser?.photoUrl?.toString() ?: finalPhotoUrl
-                    val customUid = firebaseUser?.uid
-                    val userName = firebaseUser?.displayName ?: name
-                    val userEmail = firebaseUser?.email ?: email
-                    loginWithGoogleAccount(userEmail, userName, photoUrl = userPhoto, customId = customUid)
+                    if (!idToken.isNullOrBlank()) {
+                        val firebaseCred = GoogleAuthProvider.getCredential(idToken, null)
+                        val authResult = FirebaseAuth.getInstance().signInWithCredential(firebaseCred).await()
+                        val firebaseUser = authResult.user
+                        val userPhoto = firebaseUser?.photoUrl?.toString() ?: finalPhotoUrl
+                        val customUid = firebaseUser?.uid
+                        val userName = firebaseUser?.displayName ?: name
+                        val userEmail = firebaseUser?.email ?: email
+                        loginWithGoogleAccount(userEmail, userName, photoUrl = userPhoto, customId = customUid)
+                    } else {
+                        loginWithGoogleAccount(email, name, photoUrl = finalPhotoUrl)
+                    }
                 } catch (fe: Exception) {
                     Log.w("AuthManager", "FirebaseAuth token sign-in fallback: ${fe.message}")
                     loginWithGoogleAccount(email, name, photoUrl = finalPhotoUrl)
                 }
 
-                onSuccess(loggedInAccount.email, loggedInAccount.displayName)
+                onSuccess(loggedInAccount)
             } else {
-                onError("Unexpected credential type: ${credential.type}")
+                onError("Unexpected credential type: ${credential.type}", false)
             }
+        } catch (e: androidx.credentials.exceptions.GetCredentialCancellationException) {
+            Log.d("AuthManager", "User canceled Google sign-in dialog")
+            onError("Google Sign-In canceled", true)
         } catch (e: GetCredentialException) {
-            onError("Google Sign-In canceled or unavailable: ${e.localizedMessage}")
+            Log.w("AuthManager", "CredentialManager exception: ${e.message}")
+            onError("Google Sign-In unavailable: ${e.localizedMessage ?: "Unknown error"}", false)
         } catch (e: Exception) {
-            onError("Authentication error: ${e.localizedMessage ?: "Unknown error"}")
+            Log.w("AuthManager", "Authentication error: ${e.message}")
+            onError("Authentication error: ${e.localizedMessage ?: "Unknown error"}", false)
         }
     }
 }
