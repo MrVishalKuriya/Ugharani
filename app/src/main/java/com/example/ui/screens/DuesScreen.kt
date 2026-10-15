@@ -59,8 +59,10 @@ fun DuesScreen(
     onOpenQr: (DueEntity) -> Unit,
     onSendReminder: (DueEntity) -> Unit,
     onCheckPayment: (DueEntity) -> Unit,
-    onAddNewDue: () -> Unit
+    onAddNewDue: () -> Unit,
+    onCustomerClick: (com.example.data.entities.CustomerEntity) -> Unit = {}
 ) {
+    val customers by viewModel.customers.collectAsState()
     val profile by viewModel.profile.collectAsState()
     val dues by viewModel.dues.collectAsState()
     val metrics by viewModel.metrics.collectAsState()
@@ -153,6 +155,9 @@ fun DuesScreen(
                     DueItemCard(
                         due = due,
                         language = profile.language,
+                        onCustomerClick = {
+                            customers.find { it.id == due.customerId }?.let { onCustomerClick(it) }
+                        },
                         onOpenQr = { onOpenQr(due) },
                         onSendReminder = { onSendReminder(due) },
                         onCheckPayment = { onCheckPayment(due) }
@@ -262,6 +267,7 @@ private fun FilterChip(
 private fun DueItemCard(
     due: DueEntity,
     language: String,
+    onCustomerClick: () -> Unit = {},
     onOpenQr: () -> Unit,
     onSendReminder: () -> Unit,
     onCheckPayment: () -> Unit
@@ -287,15 +293,17 @@ private fun DueItemCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Column {
+                Column(
+                    modifier = Modifier.clickable { onCustomerClick() }
+                ) {
                     Text(
                         text = due.customerName,
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.primary
                     )
                     Text(
-                        text = "${due.customerPhone} • તારીખ: ${due.dueDate}",
+                        text = "${due.customerPhone} • તારીખ: ${due.dueDate} (ખાતું જુઓ)",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

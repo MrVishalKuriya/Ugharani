@@ -7,6 +7,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.viewModels
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -18,6 +19,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Analytics
 import androidx.compose.material.icons.filled.Assignment
@@ -28,8 +31,12 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.People
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.QrCode
+import androidx.compose.material.icons.filled.ReceiptLong
+import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.ExitToApp
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Button
@@ -39,6 +46,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -64,23 +72,31 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import com.example.auth.AuthManager
 import com.example.data.AppDatabase
+import com.example.data.entities.CustomerEntity
 import com.example.data.entities.DueEntity
 import com.example.data.repository.UgharaniRepository
+import com.example.firebase.FirestoreManager
 import com.example.ui.components.AddCustomerDialog
 import com.example.ui.components.AddDueDialog
+import com.example.ui.components.FirebaseSyncDialog
 import com.example.ui.components.GoogleAuthModal
+import com.example.ui.components.GoogleUserAvatar
+import com.example.ui.components.HomeNotificationSheet
 import com.example.ui.components.PaymentCheckDialog
 import com.example.ui.components.SendReminderDialog
-import com.example.ui.components.SupabaseSyncDialog
 import com.example.ui.components.UpiQrDialog
 import com.example.ui.screens.AnalyticsScreen
+import com.example.ui.screens.BillingReportScreen
 import com.example.ui.screens.CheckPaymentHubScreen
+import com.example.ui.screens.CustomerDetailScreen
 import com.example.ui.screens.CustomersScreen
 import com.example.ui.screens.DuesScreen
+import com.example.ui.screens.LoginScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.strings.LocaleStrings
 import com.example.ui.theme.MyApplicationTheme
 import com.example.viewmodel.UgharaniViewModel
+import androidx.activity.compose.BackHandler
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.material.icons.filled.DarkMode
@@ -98,12 +114,14 @@ class MainActivity : ComponentActivity() {
             @Suppress("UNCHECKED_CAST")
             override fun <T : ViewModel> create(modelClass: Class<T>): T {
                 val db = AppDatabase.getDatabase(applicationContext)
+                val firestoreManager = FirestoreManager(applicationContext)
                 val repo = UgharaniRepository(
                     db.profileDao(),
                     db.customerDao(),
                     db.dueDao(),
                     db.paymentRecordDao(),
-                    db.appPreferenceDao()
+                    db.appPreferenceDao(),
+                    firestoreManager
                 )
                 val authManager = AuthManager(applicationContext)
                 val themeManager = ThemeManager(applicationContext, repo)
@@ -130,92 +148,134 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
     val metrics by viewModel.metrics.collectAsState()
     val customers by viewModel.customers.collectAsState()
     val currentUser by viewModel.currentUser.collectAsState()
+    val selectedCustomerForDetail by viewModel.selectedCustomerForDetail.collectAsState()
 
     var selectedTab by remember { mutableIntStateOf(0) }
+    var billingSubTab by remember { mutableIntStateOf(0) } // 0 = Khatabook Billing, 1 = Charts
 
     // Dialog States
     var selectedDueForQr by remember { mutableStateOf<DueEntity?>(null) }
     var selectedDueForReminder by remember { mutableStateOf<DueEntity?>(null) }
     var selectedDueForCheck by remember { mutableStateOf<DueEntity?>(null) }
     var showAddDueDialog by remember { mutableStateOf(false) }
+    var customerForAddDue by remember { mutableStateOf<CustomerEntity?>(null) }
+    var addDueInitialType by remember { mutableStateOf("GIVE") }
     var showAddCustomerDialog by remember { mutableStateOf(false) }
-    var showSupabaseDialog by remember { mutableStateOf(false) }
+    var showFirebaseDialog by remember { mutableStateOf(false) }
     var showGoogleAuthModal by remember { mutableStateOf(false) }
+    var showLogoutConfirmDialog by remember { mutableStateOf(false) }
+    var showHomeNotificationSheet by remember { mutableStateOf(false) }
 
     var languageDropdownExpanded by remember { mutableStateOf(false) }
 
-    Scaffold(
-        topBar = {
-            CenterAlignedTopAppBar(
-                navigationIcon = {
-                    IconButton(onClick = { showGoogleAuthModal = true }) {
-                        Box(
-                            modifier = Modifier
-                                .size(34.dp)
-                                .background(Color(0xFF1E293B), CircleShape)
-                                .border(1.5.dp, Color(0xFF38BDF8), CircleShape),
-                            contentAlignment = Alignment.Center
+    if (currentUser == null) {
+        LoginScreen(
+            viewModel = viewModel,
+            onLoginSuccess = { user ->
+                viewModel.switchClientAccount(user)
+            }
+        )
+    } else if (selectedCustomerForDetail != null) {
+        CustomerDetailScreen(
+            customer = selectedCustomerForDetail!!,
+            viewModel = viewModel,
+            onBack = { viewModel.selectCustomerForDetail(null) },
+            onOpenQr = { due -> selectedDueForQr = due },
+            onSendReminder = { due -> selectedDueForReminder = due },
+            onCheckPayment = { due -> selectedDueForCheck = due },
+            onAddNewDueForCustomer = { cust ->
+                customerForAddDue = cust
+                addDueInitialType = "GIVE"
+                showAddDueDialog = true
+            }
+        )
+    } else {
+        Scaffold(
+            topBar = {
+                CenterAlignedTopAppBar(
+                    navigationIcon = {
+                        IconButton(onClick = { showGoogleAuthModal = true }) {
+                            GoogleUserAvatar(
+                                photoUrl = currentUser?.photoUrl,
+                                name = currentUser?.displayName ?: "Google",
+                                size = 34.dp
+                            )
+                        }
+                    },
+                    title = {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            modifier = Modifier.clickable { showGoogleAuthModal = true }
                         ) {
-                            val initial = currentUser?.displayName?.take(1)?.uppercase() ?: "G"
-                            Text(
-                                text = initial,
-                                color = Color(0xFF38BDF8),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 14.sp
-                            )
+                            Box(
+                                modifier = Modifier
+                                    .size(30.dp)
+                                    .background(Color(0xFF38BDF8), CircleShape),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Text(
+                                    text = "₹",
+                                    color = Color(0xFF0F172A),
+                                    fontWeight = FontWeight.ExtraBold,
+                                    fontSize = 16.sp
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column {
+                                Text(
+                                    text = LocaleStrings.get("app_title", profile.language),
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 15.sp,
+                                    color = Color.White
+                                )
+                                Text(
+                                    text = "${profile.businessName} • ${currentUser?.displayName ?: "Google"}",
+                                    fontSize = 11.sp,
+                                    color = Color(0xFFE0F2FE),
+                                    maxLines = 1
+                                )
+                            }
                         }
-                    }
-                },
-                title = {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Box(
-                            modifier = Modifier
-                                .size(30.dp)
-                                .background(Color(0xFF38BDF8), CircleShape),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = "₹",
-                                color = Color(0xFF0F172A),
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 16.sp
-                            )
+                    },
+                    actions = {
+                        // Home Screen Notification Bell with Badge
+                        val duesList by viewModel.dues.collectAsState()
+                        val unreadCount = duesList.count { it.status == "pending" || it.status == "overdue" }
+                        IconButton(onClick = { showHomeNotificationSheet = true }) {
+                            BadgedBox(
+                                badge = {
+                                    if (unreadCount > 0) {
+                                        Badge(containerColor = Color(0xFFEF4444)) {
+                                            Text(if (unreadCount > 9) "9+" else unreadCount.toString(), color = Color.White, fontSize = 9.sp)
+                                        }
+                                    }
+                                }
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.Notifications,
+                                    contentDescription = "Notifications",
+                                    tint = if (unreadCount > 0) Color(0xFFFBBF24) else Color.White
+                                )
+                            }
                         }
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Column {
-                            Text(
-                                text = LocaleStrings.get("app_title", profile.language),
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 16.sp,
-                                color = Color.White
-                            )
-                            Text(
-                                text = profile.businessName,
-                                fontSize = 11.sp,
-                                color = Color(0xFF94A3B8),
-                                maxLines = 1
-                            )
-                        }
-                    }
-                },
-                actions = {
-                    // Switch Client / Google Account Button
-                    IconButton(onClick = { showGoogleAuthModal = true }) {
-                        Icon(
-                            imageVector = Icons.Default.People,
-                            contentDescription = "Switch Client Account",
-                            tint = Color.White
-                        )
-                    }
 
-                    // Supabase Cloud Sync button
-                    IconButton(onClick = { showSupabaseDialog = true }) {
-                        Icon(
-                            imageVector = Icons.Default.CloudSync,
-                            contentDescription = "Supabase Cloud Sync",
-                            tint = Color(0xFF38BDF8)
-                        )
-                    }
+                        // Switch Client / Google Account Button
+                        IconButton(onClick = { showGoogleAuthModal = true }) {
+                            Icon(
+                                imageVector = Icons.Default.People,
+                                contentDescription = "Switch Client Account",
+                                tint = Color.White
+                            )
+                        }
+
+                        // Firebase Cloud Sync button
+                        IconButton(onClick = { showFirebaseDialog = true }) {
+                            Icon(
+                                imageVector = Icons.Default.CloudSync,
+                                contentDescription = "Firebase Cloud Sync",
+                                tint = Color(0xFF38BDF8)
+                            )
+                        }
 
                     // Theme Toggle Button (Light / Dark)
                     val isDark = LocalIsDarkTheme.current
@@ -259,9 +319,21 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                             )
                         }
                     }
+
+                    // Quick Logout Button
+                    IconButton(onClick = { showLogoutConfirmDialog = true }) {
+                        Icon(
+                            imageVector = Icons.Default.ExitToApp,
+                            contentDescription = "Logout",
+                            tint = Color(0xFFFCA5A5)
+                        )
+                    }
                 },
                 colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-                    containerColor = Color(0xFF0F172A)
+                    containerColor = if (LocalIsDarkTheme.current) Color(0xFF0F172A) else Color(0xFF0284C7),
+                    titleContentColor = Color.White,
+                    navigationIconContentColor = Color.White,
+                    actionIconContentColor = Color.White
                 )
             )
         },
@@ -270,10 +342,25 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                 containerColor = androidx.compose.material3.MaterialTheme.colorScheme.surface,
                 tonalElevation = 8.dp
             ) {
-                // Tab 0: Dues Ledger
+                // Tab 0: Customers / Parties (Khatabook Core)
                 NavigationBarItem(
                     selected = selectedTab == 0,
                     onClick = { selectedTab = 0 },
+                    icon = { Icon(Icons.Default.People, contentDescription = null) },
+                    label = { Text(LocaleStrings.get("tab_customers", profile.language), fontSize = 10.sp) },
+                    colors = NavigationBarItemDefaults.colors(
+                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
+                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
+                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
+                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                )
+
+                // Tab 1: Dues Ledger
+                NavigationBarItem(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
                     icon = { Icon(Icons.Default.Assignment, contentDescription = null) },
                     label = { Text(LocaleStrings.get("tab_dues", profile.language), fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
@@ -285,10 +372,10 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     )
                 )
 
-                // Tab 1: Check Payment (with alert badge for failed or disputed transactions!)
+                // Tab 2: Check Payment (with alert badge for failed or disputed transactions!)
                 NavigationBarItem(
-                    selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
                     icon = {
                         if (metrics.failedOrDisputedCount > 0) {
                             BadgedBox(
@@ -317,27 +404,12 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                     )
                 )
 
-                // Tab 2: Customers
-                NavigationBarItem(
-                    selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    icon = { Icon(Icons.Default.People, contentDescription = null) },
-                    label = { Text(LocaleStrings.get("tab_customers", profile.language), fontSize = 10.sp) },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                        indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
-                        unselectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant,
-                        selectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
-                        unselectedTextColor = androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                )
-
-                // Tab 3: Trends & Analytics
+                // Tab 3: Khatabook Billing & Reports
                 NavigationBarItem(
                     selected = selectedTab == 3,
                     onClick = { selectedTab = 3 },
-                    icon = { Icon(Icons.Default.Analytics, contentDescription = null) },
-                    label = { Text(LocaleStrings.get("tab_analytics", profile.language), fontSize = 10.sp) },
+                    icon = { Icon(Icons.Default.ReceiptLong, contentDescription = null) },
+                    label = { Text("હિસાબ (Billing)", fontSize = 10.sp) },
                     colors = NavigationBarItemDefaults.colors(
                         selectedIconColor = androidx.compose.material3.MaterialTheme.colorScheme.primary,
                         indicatorColor = androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer,
@@ -370,29 +442,87 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
                 .padding(innerPadding)
         ) {
             when (selectedTab) {
-                0 -> DuesScreen(
+                0 -> CustomersScreen(
+                    viewModel = viewModel,
+                    onAddNewCustomer = { showAddCustomerDialog = true },
+                    onCustomerClick = { customer -> viewModel.selectCustomerForDetail(customer) },
+                    onOpenNotifications = { showHomeNotificationSheet = true }
+                )
+                1 -> DuesScreen(
                     viewModel = viewModel,
                     onOpenQr = { due -> selectedDueForQr = due },
                     onSendReminder = { due -> selectedDueForReminder = due },
                     onCheckPayment = { due -> selectedDueForCheck = due },
-                    onAddNewDue = { showAddDueDialog = true }
+                    onAddNewDue = {
+                        customerForAddDue = null
+                        addDueInitialType = "GIVE"
+                        showAddDueDialog = true
+                    },
+                    onCustomerClick = { customer -> viewModel.selectCustomerForDetail(customer) }
                 )
-                1 -> CheckPaymentHubScreen(
+                2 -> CheckPaymentHubScreen(
                     viewModel = viewModel,
                     onOpenQrForDue = { due -> selectedDueForQr = due }
                 )
-                2 -> CustomersScreen(
-                    viewModel = viewModel,
-                    onAddNewCustomer = { showAddCustomerDialog = true }
-                )
-                3 -> AnalyticsScreen(
-                    viewModel = viewModel
-                )
+                3 -> {
+                    Column(modifier = Modifier.fillMaxSize()) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(androidx.compose.material3.MaterialTheme.colorScheme.surface)
+                                .padding(horizontal = 16.dp, vertical = 8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (billingSubTab == 0) androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { billingSubTab = 0 }
+                            ) {
+                                Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "માસિક/વાર્ષિક હિસાબ (Khatabook)",
+                                        fontSize = 11.sp,
+                                        fontWeight = if (billingSubTab == 0) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (billingSubTab == 0) androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(8.dp),
+                                color = if (billingSubTab == 1) androidx.compose.material3.MaterialTheme.colorScheme.primaryContainer else androidx.compose.material3.MaterialTheme.colorScheme.surfaceVariant,
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .clickable { billingSubTab = 1 }
+                            ) {
+                                Box(modifier = Modifier.padding(vertical = 8.dp), contentAlignment = Alignment.Center) {
+                                    Text(
+                                        "ગ્રાફ & ટ્રેન્ડ્સ (Analytics)",
+                                        fontSize = 11.sp,
+                                        fontWeight = if (billingSubTab == 1) FontWeight.Bold else FontWeight.Medium,
+                                        color = if (billingSubTab == 1) androidx.compose.material3.MaterialTheme.colorScheme.onPrimaryContainer else androidx.compose.material3.MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
+                            }
+                        }
+
+                        if (billingSubTab == 0) {
+                            BillingReportScreen(
+                                viewModel = viewModel,
+                                onCustomerClick = { customer -> viewModel.selectCustomerForDetail(customer) }
+                            )
+                        } else {
+                            AnalyticsScreen(viewModel = viewModel)
+                        }
+                    }
+                }
                 4 -> SettingsScreen(
                     viewModel = viewModel
                 )
             }
         }
+    }
     }
 
     // Modal Dialogs
@@ -444,33 +574,54 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
     if (showAddDueDialog) {
         AddDueDialog(
             customers = customers,
-            onDismiss = { showAddDueDialog = false },
-            onConfirm = { customerId, customerName, customerPhone, amount, dueDate, desc ->
-                viewModel.addDue(customerId, customerName, customerPhone, amount, dueDate, desc)
+            initialCustomer = customerForAddDue,
+            initialTransactionType = addDueInitialType,
+            onDismiss = {
                 showAddDueDialog = false
+                customerForAddDue = null
+            },
+            onConfirm = { customerId, customerName, customerPhone, amount, dueDate, desc, txnType, billNo ->
+                viewModel.addDue(
+                    customerId = customerId,
+                    name = customerName,
+                    phone = customerPhone,
+                    amount = amount,
+                    dueDate = dueDate,
+                    desc = desc,
+                    transactionType = txnType,
+                    billNumber = billNo
+                )
+                showAddDueDialog = false
+                customerForAddDue = null
             }
         )
     }
 
     if (showAddCustomerDialog) {
         AddCustomerDialog(
+            existingCustomers = customers,
             onDismiss = { showAddCustomerDialog = false },
-            onConfirm = { name, phone, notes ->
-                viewModel.addCustomer(name, phone, notes)
+            onSelectExistingCustomer = { existing ->
+                viewModel.selectCustomerForDetail(existing)
+                showAddCustomerDialog = false
+            },
+            onConfirm = { name, phone, notes, address ->
+                viewModel.addCustomer(name, phone, notes, address)
                 showAddCustomerDialog = false
             }
         )
     }
 
-    if (showSupabaseDialog) {
+    if (showFirebaseDialog) {
         val dues by viewModel.dues.collectAsState()
         val payments by viewModel.payments.collectAsState()
-        SupabaseSyncDialog(
+        FirebaseSyncDialog(
             profile = profile,
             customers = customers,
             dues = dues,
             payments = payments,
-            onDismiss = { showSupabaseDialog = false }
+            onSyncNow = { viewModel.syncDataWithFirebase() },
+            onDismiss = { showFirebaseDialog = false }
         )
     }
 
@@ -478,6 +629,49 @@ fun UgharaniApp(viewModel: UgharaniViewModel) {
         GoogleAuthModal(
             viewModel = viewModel,
             onDismiss = { showGoogleAuthModal = false }
+        )
+    }
+
+    if (showLogoutConfirmDialog) {
+        val context = androidx.compose.ui.platform.LocalContext.current
+        AlertDialog(
+            onDismissRequest = { showLogoutConfirmDialog = false },
+            title = { Text("લૉગ આઉટ કરવું છે?", fontWeight = FontWeight.Bold) },
+            text = { Text("શું તમે ખાતરીપૂર્વક ${currentUser?.displayName ?: "આ એકાઉન્ટ"} માંથી લૉગ આઉટ કરવા માંગો છો?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutConfirmDialog = false
+                        viewModel.signOut()
+                        android.widget.Toast.makeText(context, "સફળતાપૂર્વક લૉગ આઉટ થયા", android.widget.Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                ) {
+                    Text("હા, લૉગ આઉટ કરો", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutConfirmDialog = false }) {
+                    Text("રદ કરો")
+                }
+            }
+        )
+    }
+
+    if (showHomeNotificationSheet) {
+        val duesList by viewModel.dues.collectAsState()
+        val summary by viewModel.khatabookSummary.collectAsState()
+        HomeNotificationSheet(
+            currentUser = currentUser,
+            summary = summary,
+            dues = duesList,
+            onDismiss = { showHomeNotificationSheet = false },
+            onSelectDue = { due ->
+                val customer = customers.find { it.id == due.customerId }
+                if (customer != null) {
+                    viewModel.selectCustomerForDetail(customer)
+                }
+            }
         )
     }
 }

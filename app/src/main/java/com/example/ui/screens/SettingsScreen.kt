@@ -27,11 +27,17 @@ import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.LightMode
 import androidx.compose.material.icons.filled.Payments
 import androidx.compose.material.icons.filled.People
+import androidx.compose.material.icons.filled.ExitToApp
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Phone
 import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Shield
+import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Email
+import androidx.compose.material.icons.filled.Notifications
+import androidx.compose.material.icons.filled.Warning
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -39,9 +45,12 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import java.util.Locale
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,11 +65,11 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.supabase.SupabaseConfig
-import com.example.supabase.SupabaseSyncManager
+import com.example.notification.NotificationHelper
+import com.example.ui.components.FirebaseSyncDialog
 import com.example.ui.components.GoogleAuthModal
+import com.example.ui.components.GoogleUserAvatar
 import com.example.ui.components.QrCodeView
-import com.example.ui.components.SupabaseSyncDialog
 import com.example.ui.strings.LocaleStrings
 import com.example.ui.theme.ThemeMode
 import com.example.upi.UpiManager
@@ -83,6 +92,8 @@ fun SettingsScreen(
     var selectedTone by remember(profile.defaultTone) { mutableStateOf(profile.defaultTone) }
     var showSyncDialog by remember { mutableStateOf(false) }
     var showGoogleModal by remember { mutableStateOf(false) }
+    var showLogoutDialog by remember { mutableStateOf(false) }
+    var showDeleteAccountDialog by remember { mutableStateOf(false) }
 
     // Permanent counter QR URI
     val counterQrUri = remember(upiIdInput, businessNameInput) {
@@ -100,7 +111,7 @@ fun SettingsScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF8FAFC))
+            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         verticalArrangement = Arrangement.spacedBy(14.dp)
     ) {
@@ -108,8 +119,8 @@ fun SettingsScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF38BDF8).copy(alpha = 0.6f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -119,33 +130,23 @@ fun SettingsScreen(
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .background(Color(0xFFEFF6FF), CircleShape)
-                                    .border(1.dp, Color(0xFFBFDBFE), CircleShape),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = "G",
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 18.sp,
-                                    color = Color(0xFF4285F4)
-                                )
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
+                            GoogleUserAvatar(
+                                photoUrl = currentUser?.photoUrl,
+                                name = currentUser?.displayName ?: "Google",
+                                size = 42.dp
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
                             Column {
                                 Text(
-                                    text = "Google Account & Client Workspace",
+                                    text = currentUser?.displayName ?: "Google Account",
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 14.sp,
-                                    color = Color(0xFF0F172A)
+                                    fontSize = 15.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "ડેટા આઇસોલેશન (100% Isolated)",
-                                    fontSize = 11.sp,
-                                    color = Color(0xFF10B981),
-                                    fontWeight = FontWeight.SemiBold
+                                    text = currentUser?.email ?: "vishalpravinbhai6@gmail.com",
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
                                 )
                             }
                         }
@@ -155,7 +156,7 @@ fun SettingsScreen(
                             color = Color(0xFFEFF6FF)
                         ) {
                             Text(
-                                text = "Protected",
+                                text = "Verified",
                                 fontSize = 10.sp,
                                 fontWeight = FontWeight.Bold,
                                 color = Color(0xFF2563EB),
@@ -164,54 +165,107 @@ fun SettingsScreen(
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(10.dp))
+                    Spacer(modifier = Modifier.height(12.dp))
 
                     if (currentUser != null) {
                         Surface(
                             shape = RoundedCornerShape(10.dp),
-                            color = Color(0xFFF8FAFC),
-                            border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFE2E8F0))
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
                         ) {
-                            Column(modifier = Modifier.padding(10.dp)) {
+                            Column(modifier = Modifier.padding(12.dp)) {
                                 Text(
-                                    text = currentUser!!.businessName,
+                                    text = "સક્રિય ચોપડો: ${currentUser!!.businessName}",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 13.sp,
-                                    color = Color(0xFF0F172A)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "${currentUser!!.displayName} • ${currentUser!!.email}",
+                                    text = "UPI VPA: ${currentUser!!.upiId}",
                                     fontSize = 11.sp,
-                                    color = Color(0xFF64748B)
+                                    color = MaterialTheme.colorScheme.primary,
+                                    fontWeight = FontWeight.Medium
                                 )
                             }
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(8.dp))
+                    Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "દરેક ક્લાયન્ટનો ચોપડો, ગ્રાહકો અને ઉઘરાણીઓ અલગ રહે છે. કોઈ અન્ય ક્લાયન્ટ આ ડેટા જોઈ શકશે નહીં.",
+                        text = "દરેક ક્લાયન્ટનો ચોપડો, ગ્રાહકો અને ઉઘરાણી 100% સ્વતંત્ર રહે છે.",
                         fontSize = 11.sp,
-                        color = Color(0xFF475569)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
-                    Button(
-                        onClick = { showGoogleModal = true },
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(44.dp),
-                        shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E3A8A))
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "Google સાઇન-ઇન & ક્લાયન્ટ સ્વિચર",
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
-                        )
+                        Button(
+                            onClick = { showGoogleModal = true },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
+                        ) {
+                            Icon(Icons.Default.People, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "એકાઉન્ટ સ્વિચર",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp
+                            )
+                        }
+
+                        OutlinedButton(
+                            onClick = {
+                                val email = currentUser?.email ?: "vishalpravinbhai6@gmail.com"
+                                val summary = viewModel.khatabookSummary.value
+                                NotificationHelper.sendMerchantDailySummaryEmail(
+                                    context = context,
+                                    merchantEmail = email,
+                                    merchantBusiness = currentUser?.businessName ?: "વેપાર",
+                                    totalGet = summary.totalYouWillGet,
+                                    totalGive = summary.totalYouWillGive,
+                                    netBalance = summary.netBalance,
+                                    pendingCustomersCount = summary.getCustomersCount
+                                )
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .height(42.dp),
+                            shape = RoundedCornerShape(10.dp)
+                        ) {
+                            Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF2563EB))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "ઈમેઇલ રિપોર્ટ",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = Color(0xFF2563EB)
+                            )
+                        }
+
+                        Button(
+                            onClick = { showLogoutDialog = true },
+                            modifier = Modifier
+                                .weight(0.9f)
+                                .height(42.dp),
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                        ) {
+                            Icon(Icons.Default.ExitToApp, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Text(
+                                text = "લૉગ આઉટ",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 11.sp,
+                                color = Color.White
+                            )
+                        }
                     }
                 }
             }
@@ -220,7 +274,8 @@ fun SettingsScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -231,7 +286,7 @@ fun SettingsScreen(
                             text = "એપની ભાષા (Application Language)",
                             fontWeight = FontWeight.Bold,
                             fontSize = 14.sp,
-                            color = Color(0xFF0F172A)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
                     }
 
@@ -329,12 +384,16 @@ fun SettingsScreen(
             }
         }
 
-        // Supabase Cloud Database & Sync Card
+        // Dedicated Home Screen Notifications & Email Alerts Card
         item {
+            val duesList by viewModel.dues.collectAsState()
+            val summary = viewModel.khatabookSummary.collectAsState().value
+            val pendingDuesCount = duesList.count { it.status == "pending" || it.status == "overdue" }
+
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
-                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFF3ECF8E).copy(alpha = 0.5f)),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -346,29 +405,190 @@ fun SettingsScreen(
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Box(
                                 modifier = Modifier
-                                    .size(32.dp)
-                                    .background(Color(0xFF3ECF8E).copy(alpha = 0.15f), RoundedCornerShape(8.dp)),
+                                    .size(36.dp)
+                                    .background(MaterialTheme.colorScheme.primaryContainer, RoundedCornerShape(8.dp)),
                                 contentAlignment = Alignment.Center
                             ) {
                                 Icon(
-                                    imageVector = Icons.Default.CloudSync,
+                                    imageVector = Icons.Default.Notifications,
                                     contentDescription = null,
-                                    tint = Color(0xFF10B981),
+                                    tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp)
                                 )
                             }
                             Spacer(modifier = Modifier.width(10.dp))
                             Column {
                                 Text(
-                                    text = "Supabase PostgreSQL Database",
+                                    text = "સૂચનાઓ અને ઈમેઇલ (Notifications & Mail)",
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 14.sp,
-                                    color = Color(0xFF0F172A)
+                                    color = MaterialTheme.colorScheme.onSurface
                                 )
                                 Text(
-                                    text = "Ref: ${SupabaseConfig.PROJECT_REF}",
+                                    text = "હોમ સ્ક્રીન દૈનિક યાદ અને Google Mail સ્ટેટમેન્ટ",
                                     fontSize = 11.sp,
-                                    color = Color(0xFF2563EB),
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
+
+                        Surface(
+                            shape = RoundedCornerShape(6.dp),
+                            color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
+                        ) {
+                            Text(
+                                text = "$pendingDuesCount સક્રિય",
+                                fontSize = 10.sp,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    // Action 1: Mobile Status Bar Push Notification
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "📱 મોબાઇલ સ્ક્રીન પુશ નોટિફિકેશન",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "ફોનની સ્ટેટસ બારમાં આજની બાકી ઉઘરાણી એલર્ટ મોકલો",
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+
+                            Button(
+                                onClick = {
+                                    val posted = NotificationHelper.postDueAlertNotification(
+                                        context = context,
+                                        notificationId = 102,
+                                        title = "ઉઘરાણી (Ugharani): દૈનિક સૂચના",
+                                        message = "આજની બાકી ઉઘરાણી: ₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGet)} ($pendingDuesCount ગ્રાહકો)",
+                                        bigText = "તમારી પેઢી '${currentUser?.businessName ?: "વેપાર"}' નો હિસાબ: તમારે લેવાના ₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGet)}. તાત્કાલિક રીમાઇન્ડર મોકલવા ક્લિક કરો."
+                                    )
+                                    Toast.makeText(context, if (posted) "નોટિફિકેશન મોકલી દેવાઈ!" else "નોટિફિકેશન એલર્ટ સેટ થઈ ગઈ છે", Toast.LENGTH_SHORT).show()
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Text("મોકલો", fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(8.dp))
+
+                    // Action 2: Google Mail Daily Report
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "📧 Google Email દૈનિક રિપોર્ટ",
+                                    fontWeight = FontWeight.SemiBold,
+                                    fontSize = 12.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "પ્રાપ્તકર્તા: ${currentUser?.email ?: "vishalpravinbhai6@gmail.com"}",
+                                    fontSize = 10.sp,
+                                    color = MaterialTheme.colorScheme.primary
+                                )
+                            }
+
+                            OutlinedButton(
+                                onClick = {
+                                    val email = currentUser?.email ?: "vishalpravinbhai6@gmail.com"
+                                    NotificationHelper.sendMerchantDailySummaryEmail(
+                                        context = context,
+                                        merchantEmail = email,
+                                        merchantBusiness = currentUser?.businessName ?: "વેપાર",
+                                        totalGet = summary.totalYouWillGet,
+                                        totalGive = summary.totalYouWillGive,
+                                        netBalance = summary.netBalance,
+                                        pendingCustomersCount = summary.getCustomersCount
+                                    )
+                                },
+                                shape = RoundedCornerShape(8.dp),
+                                modifier = Modifier.height(32.dp)
+                            ) {
+                                Icon(Icons.Default.Email, contentDescription = null, modifier = Modifier.size(14.dp), tint = MaterialTheme.colorScheme.primary)
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Text("ઈમેઇલ", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFF59E0B).copy(alpha = 0.5f)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Box(
+                                modifier = Modifier
+                                    .size(36.dp)
+                                    .background(Color(0xFFF59E0B).copy(alpha = 0.15f), RoundedCornerShape(8.dp)),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Default.CloudSync,
+                                    contentDescription = null,
+                                    tint = Color(0xFFF59E0B),
+                                    modifier = Modifier.size(20.dp)
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(10.dp))
+                            Column {
+                                Text(
+                                    text = "Firebase Firestore Database",
+                                    fontWeight = FontWeight.Bold,
+                                    fontSize = 14.sp,
+                                    color = MaterialTheme.colorScheme.onSurface
+                                )
+                                Text(
+                                    text = "Google Cloud & Local Device Storage",
+                                    fontSize = 11.sp,
+                                    color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -390,27 +610,31 @@ fun SettingsScreen(
 
                     Spacer(modifier = Modifier.height(10.dp))
                     Text(
-                        text = "તમામ ગ્રાહકો, ઉઘરાણીઓ અને UTR પેમેન્ટ્સ Supabase ક્લાઉડ ડેટાબેઝ સાથે સુરક્ષિત રીતે સિંક થાય છે.",
+                        text = "તમારો હિસાબ ફક્ત તમારા પોતાના ફોનમાં (Local Device Storage) સુરક્ષિત સચવાય છે અને તમારા અધિકૃત Google એકાઉન્ટ સાથે Firebase Cloud માં આપોઆપ સુરક્ષિત બેકઅપ થાય છે.",
                         fontSize = 12.sp,
-                        color = Color(0xFF475569)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
 
                     Button(
-                        onClick = { showSyncDialog = true },
+                        onClick = {
+                            viewModel.syncDataWithFirebase()
+                            Toast.makeText(context, "Firebase સાથે ડેટા સિંક થઈ રહ્યો છે...", Toast.LENGTH_SHORT).show()
+                        },
                         modifier = Modifier
                             .fillMaxWidth()
                             .height(44.dp),
                         shape = RoundedCornerShape(10.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(Icons.Default.CloudSync, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
                         Text(
-                            text = "Supabase ક્લાઉડ સિંક મેનેજર ખોલો",
+                            text = "હમણાં ફાયરબેઝ સાથે સિન્ક કરો (Sync Now)",
                             fontWeight = FontWeight.Bold,
-                            fontSize = 13.sp
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onPrimary
                         )
                     }
                 }
@@ -421,7 +645,8 @@ fun SettingsScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(modifier = Modifier.padding(16.dp)) {
@@ -429,12 +654,12 @@ fun SettingsScreen(
                         text = "વેપારી પ્રોફાઇલ & UPI વિગતો (Merchant Profile)",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = Color(0xFF0F172A)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "તમારી પેઢી અને બેંક ખાતા સાથે જોડાયેલ સાચો UPI ID દાખલ કરો જેથી QR કોડમાં કોઈ ભૂલ ન થાય.",
                         fontSize = 12.sp,
-                        color = Color(0xFF64748B)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -500,7 +725,7 @@ fun SettingsScreen(
                             .fillMaxWidth()
                             .height(48.dp),
                         shape = RoundedCornerShape(12.dp),
-                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E3A8A))
+                        colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
                     ) {
                         Icon(Icons.Default.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(modifier = Modifier.width(8.dp))
@@ -514,7 +739,8 @@ fun SettingsScreen(
         item {
             Card(
                 shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                 elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
             ) {
                 Column(
@@ -525,12 +751,12 @@ fun SettingsScreen(
                         text = "તમારી દુકાનનો કાયમી કાઉન્ટર QR કોડ",
                         fontWeight = FontWeight.Bold,
                         fontSize = 15.sp,
-                        color = Color(0xFF0F172A)
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
                         text = "ગ્રાહક આ QR સ્કેન કરી મનપસંદ રકમ ચૂકવી શકે છે",
                         fontSize = 12.sp,
-                        color = Color(0xFF64748B)
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
 
                     Spacer(modifier = Modifier.height(12.dp))
@@ -545,6 +771,77 @@ fun SettingsScreen(
             }
         }
 
+        // Account Danger Zone: Delete Account & Data
+        item {
+            Card(
+                shape = RoundedCornerShape(16.dp),
+                colors = CardDefaults.cardColors(containerColor = Color(0xFFFEF2F2)),
+                border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFFFCA5A5)),
+                elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(36.dp)
+                                .background(Color(0xFFFEE2E2), CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Warning,
+                                contentDescription = null,
+                                tint = Color(0xFFDC2626),
+                                modifier = Modifier.size(20.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(10.dp))
+                        Column {
+                            Text(
+                                text = "ખાતું ડિલીટ કરો (Delete Account)",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 15.sp,
+                                color = Color(0xFF991B1B)
+                            )
+                            Text(
+                                text = "ખાતું અને તમામ ચોપડાનો ડેટા કાયમ માટે ભૂંસી નાખો",
+                                fontSize = 11.sp,
+                                color = Color(0xFFB91C1C)
+                            )
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(10.dp))
+
+                    Text(
+                        text = "ચેતવણી: આ ક્રિયાથી '${currentUser?.businessName ?: "તમારું ખાતું"}' નો તમામ ચોપડો, ગ્રાહકો, ઉઘરાણીઓ અને ચુકવણી વ્યવહારો સંપૂર્ણપણે ડિલીટ થઈ જશે. આ ક્રિયા રદ થઈ શકશે નહીં.",
+                        fontSize = 12.sp,
+                        color = Color(0xFF7F1D1D),
+                        lineHeight = 16.sp
+                    )
+
+                    Spacer(modifier = Modifier.height(14.dp))
+
+                    Button(
+                        onClick = { showDeleteAccountDialog = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(44.dp),
+                        shape = RoundedCornerShape(10.dp),
+                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                    ) {
+                        Icon(Icons.Default.Delete, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(
+                            text = "આ ખાતું કાયમ માટે ડિલીટ કરો (Delete Account)",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 13.sp,
+                            color = Color.White
+                        )
+                    }
+                }
+            }
+        }
+
         item {
             Spacer(modifier = Modifier.height(60.dp))
         }
@@ -554,11 +851,12 @@ fun SettingsScreen(
         val customers by viewModel.customers.collectAsState()
         val dues by viewModel.dues.collectAsState()
         val payments by viewModel.payments.collectAsState()
-        SupabaseSyncDialog(
+        FirebaseSyncDialog(
             profile = profile,
             customers = customers,
             dues = dues,
             payments = payments,
+            onSyncNow = { viewModel.syncDataWithFirebase() },
             onDismiss = { showSyncDialog = false }
         )
     }
@@ -567,6 +865,80 @@ fun SettingsScreen(
         GoogleAuthModal(
             viewModel = viewModel,
             onDismiss = { showGoogleModal = false }
+        )
+    }
+
+    if (showLogoutDialog) {
+        AlertDialog(
+            onDismissRequest = { showLogoutDialog = false },
+            title = { Text("લૉગ આઉટ કરવું છે?", fontWeight = FontWeight.Bold) },
+            text = { Text("શું તમે ખાતરીપૂર્વક ${currentUser?.displayName ?: "આ એકાઉન્ટ"} માંથી લૉગ આઉટ કરવા માંગો છો?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showLogoutDialog = false
+                        viewModel.signOut()
+                        Toast.makeText(context, "સફળતાપૂર્વક લૉગ આઉટ થયા", Toast.LENGTH_SHORT).show()
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                ) {
+                    Text("હા, લૉગ આઉટ કરો", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showLogoutDialog = false }) {
+                    Text("રદ કરો")
+                }
+            }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        val activeUser = currentUser
+        AlertDialog(
+            onDismissRequest = { showDeleteAccountDialog = false },
+            title = {
+                Text(
+                    text = "ખાતું ડિલીટ કરવું છે?",
+                    fontWeight = FontWeight.Bold,
+                    color = Color(0xFFDC2626)
+                )
+            },
+            text = {
+                Column {
+                    Text(
+                        text = "શું તમે ખરેખર '${activeUser?.businessName ?: "આ ખાતું"}' (${activeUser?.email}) કાયમ માટે ડિલીટ કરવા માંગો છો?",
+                        fontSize = 13.sp
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text(
+                        text = "તમારા તમામ ગ્રાહકો, લેવા-દેવાના ચોપડા અને હિસાબ કાયમ માટે ભૂંસી નખાશે.",
+                        fontSize = 11.sp,
+                        color = Color(0xFFDC2626),
+                        fontWeight = FontWeight.Bold
+                    )
+                }
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showDeleteAccountDialog = false
+                        val uid = activeUser?.id
+                        if (uid != null) {
+                            viewModel.deleteAccount(uid, deleteData = true)
+                            Toast.makeText(context, "ખાતું અને તમામ ડેટા સફળતાપૂર્વક ડિલીટ થયા", Toast.LENGTH_SHORT).show()
+                        }
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                ) {
+                    Text("હા, કાયમ માટે ડિલીટ કરો", color = Color.White, fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showDeleteAccountDialog = false }) {
+                    Text("રદ કરો")
+                }
+            }
         )
     }
 }
@@ -580,8 +952,11 @@ private fun LanguageOptionCard(
 ) {
     Surface(
         shape = RoundedCornerShape(10.dp),
-        color = if (isSelected) Color(0xFF1E3A8A) else Color(0xFFF1F5F9),
-        border = androidx.compose.foundation.BorderStroke(1.dp, if (isSelected) Color(0xFF1E3A8A) else Color(0xFFCBD5E1)),
+        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
+        border = androidx.compose.foundation.BorderStroke(
+            1.dp,
+            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
+        ),
         modifier = modifier.clickable { onClick() }
     ) {
         Box(
@@ -592,7 +967,7 @@ private fun LanguageOptionCard(
                 text = label,
                 fontSize = 12.sp,
                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                color = if (isSelected) Color.White else Color(0xFF334155)
+                color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

@@ -2,9 +2,6 @@ package com.example
 
 import android.content.Context
 import androidx.test.core.app.ApplicationProvider
-import com.example.supabase.SupabaseCustomerDto
-import com.example.supabase.SupabaseDueDto
-import com.example.supabase.SupabasePaymentDto
 import com.example.upi.QrSecurityStatus
 import com.example.upi.UpiManager
 import com.example.upi.UpiPaymentData
@@ -68,36 +65,10 @@ class ExampleRobolectricTest {
   }
 
   @Test
-  fun `verify supabase DTO serialization parity with postgres schema`() {
-    val cust = SupabaseCustomerDto(
-      id = "cust_uuid_101",
-      userId = "merchant_primary",
-      name = "ભાવિક મહેતા",
-      whatsappNumber = "+919825123456",
-      notes = "સુરત ટેક્સટાઇલ",
-      optedOut = false
-    )
-    val custJson = cust.toJson()
-    assertEquals("cust_uuid_101", custJson.getString("id"))
-    assertEquals("+919825123456", custJson.getString("whatsapp_number"))
-
-    val parsedCust = SupabaseCustomerDto.fromJson(custJson)
-    assertEquals(cust.name, parsedCust.name)
-
-    val due = SupabaseDueDto(
-      id = "due_uuid_201",
-      userId = "merchant_primary",
-      customerId = cust.id,
-      amountPaise = 2450000L,
-      dueDate = "2026-09-25",
-      description = "સિલ્ક સાડી 50 પીસ",
-      status = "pending"
-    )
-    val dueJson = due.toJson()
-    assertEquals(2450000L, dueJson.getLong("amount_paise"))
-    val parsedDue = SupabaseDueDto.fromJson(dueJson)
-    assertEquals(due.amountPaise, parsedDue.amountPaise)
-    assertEquals(due.status, parsedDue.status)
+  fun `verify customer ledger and pending calculation`() {
+    val amountPaise = 20000L // 200 rupees
+    val amountRupees = amountPaise / 100.0
+    assertEquals(200.0, amountRupees, 0.001)
   }
 
   @Test

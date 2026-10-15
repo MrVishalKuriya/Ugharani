@@ -14,17 +14,21 @@ import com.example.data.entities.ProfileEntity
 import com.example.upi.FailedReason
 import com.example.upi.PaymentVerificationStatus
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.firstOrNull
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 import java.util.UUID
+
+import com.example.firebase.FirestoreManager
 
 class UgharaniRepository(
     private val profileDao: ProfileDao,
     private val customerDao: CustomerDao,
     private val dueDao: DueDao,
     private val paymentRecordDao: PaymentRecordDao,
-    private val appPreferenceDao: AppPreferenceDao
+    private val appPreferenceDao: AppPreferenceDao,
+    val firestoreManager: FirestoreManager? = null
 ) {
 
     fun getThemeModeFlow(): Flow<String?> = appPreferenceDao.getPreferenceFlow("theme_mode")
@@ -47,6 +51,7 @@ class UgharaniRepository(
 
     suspend fun updateProfile(profile: ProfileEntity) {
         profileDao.insertOrUpdate(profile)
+        firestoreManager?.saveUserProfile(profile.id, profile)
     }
 
     suspend fun ensureProfileExists(
@@ -67,29 +72,66 @@ class UgharaniRepository(
             upiId = upiId
         )
         profileDao.insertOrUpdate(newProfile)
+        firestoreManager?.saveUserProfile(userId, newProfile)
         return newProfile
     }
 
-    suspend fun addCustomer(userId: String, name: String, phone: String, notes: String): CustomerEntity {
-        val formattedPhone = if (phone.startsWith("+91")) phone else "+91${phone.trim().removePrefix("+91")}"
+    fun getDuesForCustomerFlow(userId: String, customerId: String): Flow<List<DueEntity>> =
+        dueDao.getDuesForCustomer(userId, customerId)
+
+    suspend fun addCustomer(
+        userId: String,
+        name: String,
+        phone: String,
+        notes: String = "",
+        address: String = ""
+    ): CustomerEntity {
+        val cleanPhone = phone.trim().replace(" ", "").replace("-", "")
+        val formattedPhone = if (cleanPhone.startsWith("+91")) cleanPhone else "+91${cleanPhone.removePrefix("+91")}"
+        
+        // Check for existing customer to prevent duplicate entry error
+        val existing = customerDao.getCustomerByPhone(userId, formattedPhone)
+        if (existing != null) {
+            val updated = existing.copy(
+                name = name.trim().ifBlank { existing.name },
+                notes = if (notes.isNotBlank()) notes.trim() else existing.notes,
+                address = if (address.isNotBlank()) address.trim() else existing.address,
+                updatedAt = System.currentTimeMillis()
+            )
+            customerDao.updateCustomer(updated)
+            firestoreManager?.saveCustomer(userId, updated)
+            return updated
+        }
+
         val customer = CustomerEntity(
-            id = UUID.randomUUID().toString(),
+            id = "cust_" + UUID.randomUUID().toString().take(12),
             userId = userId,
             name = name.trim(),
             whatsappNumber = formattedPhone,
-            notes = notes.trim()
+            notes = notes.trim(),
+            address = address.trim(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
         )
         customerDao.insertCustomer(customer)
+        firestoreManager?.saveCustomer(userId, customer)
         return customer
     }
 
     suspend fun updateCustomer(customer: CustomerEntity) {
-        customerDao.updateCustomer(customer)
+        val updated = customer.copy(updatedAt = System.currentTimeMillis())
+        customerDao.updateCustomer(updated)
+        firestoreManager?.saveCustomer(customer.userId, updated)
     }
 
     suspend fun deleteCustomer(customer: CustomerEntity) {
+        dueDao.deleteDuesByCustomer(customer.userId, customer.id)
+        paymentRecordDao.deletePaymentsByCustomer(customer.userId, customer.id)
         customerDao.deleteCustomer(customer)
+        firestoreManager?.deleteCustomer(customer.userId, customer.id)
     }
+
+    private val recentTxnMap = java.util.concurrent.ConcurrentHashMap<String, Long>()
 
     suspend fun addDue(
         userId: String,
@@ -98,32 +140,175 @@ class UgharaniRepository(
         customerPhone: String,
         amountRupees: Double,
         dueDate: String,
-        description: String
+        description: String,
+        transactionType: String = "GIVE",
+        billNumber: String? = null
     ): DueEntity {
-        val txnRef = "UGHR" + System.currentTimeMillis().toString().takeLast(10)
+        val safeAmount = if (amountRupees > 0) amountRupees else 0.0
+        val dedupeKey = "$userId-$customerId-${(safeAmount * 100).toLong()}-$transactionType-$dueDate"
+        val now = System.currentTimeMillis()
+        val lastAttempt = recentTxnMap[dedupeKey]
+        if (lastAttempt != null && (now - lastAttempt) < 3000L) {
+            // Prevent duplicate insertion on rapid multiple taps
+            return DueEntity(
+                id = "due_debounced",
+                userId = userId,
+                customerId = customerId,
+                customerName = customerName,
+                customerPhone = customerPhone,
+                amountPaise = (safeAmount * 100).toLong(),
+                dueDate = dueDate,
+                description = description,
+                status = if (transactionType == "GET") "paid" else "pending",
+                transactionRef = "DEBOUNCE",
+                transactionType = transactionType
+            )
+        }
+        recentTxnMap[dedupeKey] = now
+
+        val txnRef = "UGHR" + System.currentTimeMillis().toString() + (100..999).random().toString()
         val due = DueEntity(
-            id = UUID.randomUUID().toString(),
+            id = "due_" + UUID.randomUUID().toString().take(12),
             userId = userId,
             customerId = customerId,
-            customerName = customerName,
-            customerPhone = customerPhone,
-            amountPaise = (amountRupees * 100).toLong(),
-            dueDate = dueDate,
-            description = description,
-            status = "pending",
+            customerName = customerName.trim(),
+            customerPhone = customerPhone.trim(),
+            amountPaise = (safeAmount * 100).toLong(),
+            dueDate = dueDate.ifBlank { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) },
+            description = description.trim(),
+            status = if (transactionType == "GET") "paid" else "pending",
             transactionRef = txnRef,
-            createdAt = System.currentTimeMillis()
+            transactionType = transactionType,
+            billNumber = billNumber?.trim()?.ifBlank { null },
+            paidAt = if (transactionType == "GET") System.currentTimeMillis() else null,
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
         )
         dueDao.insertDue(due)
+        firestoreManager?.saveDue(userId, due)
         return due
     }
 
+    suspend fun recordCustomerLedgerPayment(
+        userId: String,
+        customerId: String,
+        customerName: String,
+        customerPhone: String,
+        amountRupees: Double,
+        date: String,
+        notes: String,
+        paymentMethod: String = "CASH"
+    ): DueEntity {
+        val safeAmount = if (amountRupees > 0) amountRupees else 0.0
+        val dedupeKey = "$userId-$customerId-${(safeAmount * 100).toLong()}-GET-$date"
+        val now = System.currentTimeMillis()
+        val lastAttempt = recentTxnMap[dedupeKey]
+        if (lastAttempt != null && (now - lastAttempt) < 3000L) {
+            return DueEntity(
+                id = "due_debounced",
+                userId = userId,
+                customerId = customerId,
+                customerName = customerName,
+                customerPhone = customerPhone,
+                amountPaise = (safeAmount * 100).toLong(),
+                dueDate = date,
+                description = notes,
+                status = "paid",
+                transactionRef = "DEBOUNCE",
+                transactionType = "GET"
+            )
+        }
+        recentTxnMap[dedupeKey] = now
+
+        val txnRef = "PAY" + System.currentTimeMillis().toString() + (100..999).random().toString()
+        val paymentDue = DueEntity(
+            id = "due_" + UUID.randomUUID().toString().take(12),
+            userId = userId,
+            customerId = customerId,
+            customerName = customerName.trim(),
+            customerPhone = customerPhone.trim(),
+            amountPaise = (safeAmount * 100).toLong(),
+            dueDate = date.ifBlank { SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Date()) },
+            description = notes.trim().ifBlank { "જમા રકમ (Payment Received)" },
+            status = "paid",
+            transactionRef = txnRef,
+            transactionType = "GET",
+            billNumber = null,
+            paidAt = System.currentTimeMillis(),
+            createdAt = System.currentTimeMillis(),
+            updatedAt = System.currentTimeMillis()
+        )
+        dueDao.insertDue(paymentDue)
+        firestoreManager?.saveDue(userId, paymentDue)
+
+        val record = PaymentRecordEntity(
+            id = UUID.randomUUID().toString(),
+            userId = userId,
+            dueId = paymentDue.id,
+            customerId = customerId,
+            customerName = customerName,
+            amountPaise = (safeAmount * 100).toLong(),
+            method = paymentMethod,
+            utrNumber = null,
+            verificationStatus = PaymentVerificationStatus.VERIFIED_RECEIVED.name,
+            notes = notes,
+            createdAt = System.currentTimeMillis()
+        )
+        paymentRecordDao.insertPayment(record)
+        firestoreManager?.savePayment(userId, record)
+
+        return paymentDue
+    }
+
     suspend fun updateDue(due: DueEntity) {
-        dueDao.updateDue(due)
+        val updated = due.copy(updatedAt = System.currentTimeMillis())
+        dueDao.updateDue(updated)
+        firestoreManager?.saveDue(due.userId, updated)
     }
 
     suspend fun deleteDue(due: DueEntity) {
         dueDao.deleteDue(due)
+        firestoreManager?.deleteDue(due.userId, due.id)
+    }
+
+    suspend fun deleteUserWorkspaceData(userId: String) {
+        dueDao.deleteAllDuesForUser(userId)
+        paymentRecordDao.deleteAllPaymentsForUser(userId)
+        customerDao.deleteAllCustomersForUser(userId)
+        profileDao.deleteProfile(userId)
+    }
+
+    suspend fun syncWithFirestore(userId: String) {
+        try {
+            val profile = profileDao.getProfile(userId)
+            if (profile != null) {
+                firestoreManager?.saveUserProfile(userId, profile)
+            }
+
+            val localCustomers = customerDao.getAllCustomers(userId).firstOrNull() ?: emptyList()
+            for (c in localCustomers) {
+                firestoreManager?.saveCustomer(userId, c)
+            }
+
+            val localDues = dueDao.getAllDues(userId).firstOrNull() ?: emptyList()
+            for (d in localDues) {
+                firestoreManager?.saveDue(userId, d)
+            }
+
+            val localPayments = paymentRecordDao.getAllPayments(userId).firstOrNull() ?: emptyList()
+            for (p in localPayments) {
+                firestoreManager?.savePayment(userId, p)
+            }
+
+            firestoreManager?.pullDataFromFirestore(
+                userId = userId,
+                onCustomer = { customerDao.insertCustomer(it) },
+                onDue = { dueDao.insertDue(it) },
+                onPayment = { paymentRecordDao.insertPayment(it) }
+            )
+        } catch (e: Exception) {
+            android.util.Log.w("UgharaniRepository", "Sync with Firestore error: ${e.message}")
+        }
     }
 
     suspend fun markOverdueDues(userId: String) {
@@ -245,11 +430,34 @@ class UgharaniRepository(
                     whatsappNumber = "+919909887766",
                     notes = "વડોદરા જનરલ સ્ટોર"
                 )
+                val c5 = CustomerEntity(
+                    id = "cust_aashish",
+                    userId = userId,
+                    name = "આશિષ (Aashish)",
+                    whatsappNumber = "+919898012345",
+                    notes = "અમદાવાદ રિટેલ શોપ"
+                )
 
                 customerDao.insertCustomer(c1)
                 customerDao.insertCustomer(c2)
                 customerDao.insertCustomer(c3)
                 customerDao.insertCustomer(c4)
+                customerDao.insertCustomer(c5)
+
+                val dAashish = DueEntity(
+                    id = "due_aashish",
+                    userId = userId,
+                    customerId = c5.id,
+                    customerName = c5.name,
+                    customerPhone = c5.whatsappNumber,
+                    amountPaise = 20000, // ₹200
+                    dueDate = "2026-10-15",
+                    description = "કાપડ કટિંગ ચાર્જ (Fabric Cutting Charge)",
+                    status = "pending",
+                    transactionRef = "UGHR26101599",
+                    createdAt = System.currentTimeMillis() - 86400000L
+                )
+                dueDao.insertDue(dAashish)
 
                 val d1 = DueEntity(
                     id = "due_101",

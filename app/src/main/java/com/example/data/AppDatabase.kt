@@ -23,7 +23,7 @@ import com.example.data.entities.ProfileEntity
         PaymentRecordEntity::class,
         AppPreferenceEntity::class
     ],
-    version = 3,
+    version = 5,
     exportSchema = false
 )
 abstract class AppDatabase : RoomDatabase() {

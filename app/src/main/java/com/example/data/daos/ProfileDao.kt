@@ -21,4 +21,7 @@ interface ProfileDao {
 
     @Update
     suspend fun update(profile: ProfileEntity)
+
+    @Query("DELETE FROM profiles WHERE id = :userId")
+    suspend fun deleteProfile(userId: String)
 }

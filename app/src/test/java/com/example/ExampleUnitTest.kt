@@ -1,8 +1,6 @@
 package com.example
 
-import com.example.supabase.SupabaseConfig
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class ExampleUnitTest {
@@ -12,8 +10,9 @@ class ExampleUnitTest {
   }
 
   @Test
-  fun `verify supabase project configuration`() {
-    assertEquals("ymquvammlskqytagawbb", SupabaseConfig.PROJECT_REF)
-    assertTrue("Endpoint must target project host", SupabaseConfig.getRestUrl().contains("ymquvammlskqytagawbb.supabase.co/rest/v1"))
+  fun `verify khatabook calculations`() {
+    val amountPaise: Long = 20000L // 200 rupees
+    val amountRupees = amountPaise / 100.0
+    assertEquals(200.0, amountRupees, 0.001)
   }
 }

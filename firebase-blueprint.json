@@ -1,0 +1,93 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "User business profile and preferences",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "businessName": { "type": "string" },
+        "ownerName": { "type": "string" },
+        "phone": { "type": "string" },
+        "upiId": { "type": "string" },
+        "language": { "type": "string" },
+        "themeMode": { "type": "string" },
+        "updatedAt": { "type": "number" }
+      },
+      "required": ["id", "businessName"]
+    },
+    "Customer": {
+      "title": "Customer",
+      "description": "Customer in the merchant Khatabook ledger",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "name": { "type": "string" },
+        "whatsappNumber": { "type": "string" },
+        "notes": { "type": "string" },
+        "creditLimit": { "type": "number" },
+        "createdAt": { "type": "number" }
+      },
+      "required": ["id", "userId", "name"]
+    },
+    "DueTransaction": {
+      "title": "DueTransaction",
+      "description": "Due or credit transaction entry for a customer",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "customerPhone": { "type": "string" },
+        "amountInRupees": { "type": "number" },
+        "dueDate": { "type": "string" },
+        "description": { "type": "string" },
+        "status": { "type": "string" },
+        "createdAt": { "type": "number" },
+        "paidDate": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "billNumber": { "type": "string" }
+      },
+      "required": ["id", "userId", "customerId", "amountInRupees", "status"]
+    },
+    "PaymentRecord": {
+      "title": "PaymentRecord",
+      "description": "Payment receipt or settlement record",
+      "type": "object",
+      "properties": {
+        "id": { "type": "string" },
+        "userId": { "type": "string" },
+        "dueId": { "type": "string" },
+        "customerId": { "type": "string" },
+        "customerName": { "type": "string" },
+        "amountInRupees": { "type": "number" },
+        "paymentMethod": { "type": "string" },
+        "utrNumber": { "type": "string" },
+        "status": { "type": "string" },
+        "notes": { "type": "string" },
+        "timestamp": { "type": "number" }
+      },
+      "required": ["id", "userId", "customerId", "amountInRupees", "status"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserProfile",
+      "description": "User profile document keyed by user authentication UID"
+    },
+    "/users/{userId}/customers/{customerId}": {
+      "schema": "Customer",
+      "description": "Customers belonging to the authenticated merchant"
+    },
+    "/users/{userId}/dues/{dueId}": {
+      "schema": "DueTransaction",
+      "description": "Ledger transactions and dues for the user's customers"
+    },
+    "/users/{userId}/payments/{paymentId}": {
+      "schema": "PaymentRecord",
+      "description": "Payment records and receipts for customer settlements"
+    }
+  }
+}

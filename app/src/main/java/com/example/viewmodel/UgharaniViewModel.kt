@@ -37,6 +37,15 @@ data class UgharaniMetrics(
     val failedOrDisputedCount: Int = 0
 )
 
+data class KhatabookSummary(
+    val totalYouWillGet: Double = 0.0,
+    val totalYouWillGive: Double = 0.0,
+    val netBalance: Double = 0.0,
+    val getCustomersCount: Int = 0,
+    val giveCustomersCount: Int = 0,
+    val settledCustomersCount: Int = 0
+)
+
 @OptIn(ExperimentalCoroutinesApi::class)
 class UgharaniViewModel(
     val repository: UgharaniRepository,
@@ -68,6 +77,7 @@ class UgharaniViewModel(
                         upiId = user.upiId
                     )
                     repository.markOverdueDues(user.id)
+                    repository.syncWithFirestore(user.id)
                 }
             }
         }
@@ -158,6 +168,43 @@ class UgharaniViewModel(
         initialValue = UgharaniMetrics()
     )
 
+    val khatabookSummary: StateFlow<KhatabookSummary> = combine(customers, dues) { custList, duesList ->
+        var totalGet = 0.0
+        var totalGive = 0.0
+        var getCount = 0
+        var giveCount = 0
+        var settledCount = 0
+
+        custList.forEach { cust ->
+            val custDues = duesList.filter { it.customerId == cust.id }
+            val giveSum = custDues.filter { it.transactionType == "GIVE" && it.status != "paid" }.sumOf { it.amountInRupees }
+            val getSum = custDues.filter { it.transactionType == "GET" }.sumOf { it.amountInRupees }
+            val balance = giveSum - getSum
+            if (balance > 0.0) {
+                totalGet += balance
+                getCount++
+            } else if (balance < 0.0) {
+                totalGive += (-balance)
+                giveCount++
+            } else {
+                settledCount++
+            }
+        }
+
+        KhatabookSummary(
+            totalYouWillGet = totalGet,
+            totalYouWillGive = totalGive,
+            netBalance = totalGet - totalGive,
+            getCustomersCount = getCount,
+            giveCustomersCount = giveCount,
+            settledCustomersCount = settledCount
+        )
+    }.stateIn(
+        scope = viewModelScope,
+        started = SharingStarted.WhileSubscribed(5000),
+        initialValue = KhatabookSummary()
+    )
+
     // UTR Verification state
     private val _searchedUtr = MutableStateFlow("")
     val searchedUtr = _searchedUtr.asStateFlow()
@@ -235,17 +282,36 @@ class UgharaniViewModel(
         validateQrString(corrupted)
     }
 
-    fun addCustomer(name: String, phone: String, notes: String) {
+    fun addCustomer(name: String, phone: String, notes: String = "", address: String = "") {
         viewModelScope.launch {
             val uid = currentUserId()
-            repository.addCustomer(uid, name, phone, notes)
+            repository.addCustomer(uid, name, phone, notes, address)
         }
     }
 
-    fun addDue(customerId: String, name: String, phone: String, amount: Double, dueDate: String, desc: String) {
+    fun addDue(
+        customerId: String,
+        name: String,
+        phone: String,
+        amount: Double,
+        dueDate: String,
+        desc: String,
+        transactionType: String = "GIVE",
+        billNumber: String? = null
+    ) {
         viewModelScope.launch {
             val uid = currentUserId()
-            repository.addDue(uid, customerId, name, phone, amount, dueDate, desc)
+            repository.addDue(
+                userId = uid,
+                customerId = customerId,
+                customerName = name,
+                customerPhone = phone,
+                amountRupees = amount,
+                dueDate = dueDate,
+                description = desc,
+                transactionType = transactionType,
+                billNumber = billNumber
+            )
         }
     }
 
@@ -305,16 +371,108 @@ class UgharaniViewModel(
         }
     }
 
+    private val _selectedCustomerForDetail = MutableStateFlow<CustomerEntity?>(null)
+    val selectedCustomerForDetail = _selectedCustomerForDetail.asStateFlow()
+
+    fun selectCustomerForDetail(customer: CustomerEntity?) {
+        _selectedCustomerForDetail.value = customer
+    }
+
+    fun updateCustomer(customer: CustomerEntity) {
+        viewModelScope.launch {
+            repository.updateCustomer(customer)
+            if (_selectedCustomerForDetail.value?.id == customer.id) {
+                _selectedCustomerForDetail.value = customer
+            }
+        }
+    }
+
+    fun deleteCustomer(customer: CustomerEntity) {
+        viewModelScope.launch {
+            repository.deleteCustomer(customer)
+            if (_selectedCustomerForDetail.value?.id == customer.id) {
+                _selectedCustomerForDetail.value = null
+            }
+        }
+    }
+
+    fun updateDue(due: DueEntity) {
+        viewModelScope.launch {
+            repository.updateDue(due)
+        }
+    }
+
+    fun deleteDue(due: DueEntity) {
+        viewModelScope.launch {
+            repository.deleteDue(due)
+        }
+    }
+
+    fun recordCustomerPayment(
+        customerId: String,
+        customerName: String,
+        customerPhone: String,
+        amount: Double,
+        notes: String
+    ) {
+        viewModelScope.launch {
+            val uid = currentUserId()
+            val today = java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.getDefault()).format(java.util.Date())
+            repository.recordCustomerLedgerPayment(
+                userId = uid,
+                customerId = customerId,
+                customerName = customerName,
+                customerPhone = customerPhone,
+                amountRupees = amount,
+                date = today,
+                notes = notes.ifBlank { "જમા રકમ (Payment Received)" },
+                paymentMethod = "CASH"
+            )
+        }
+    }
+
+    fun syncDataWithFirebase() {
+        viewModelScope.launch {
+            val uid = currentUserId()
+            repository.syncWithFirestore(uid)
+        }
+    }
+
     fun switchClientAccount(account: UserAccount) {
         authManager.switchUser(account)
+        syncDataWithFirebase()
     }
 
-    fun loginWithGoogle(email: String, displayName: String, businessName: String = "", upiId: String = "") {
-        authManager.loginWithGoogleAccount(email, displayName, businessName, upiId)
+    fun loginWithGoogle(
+        email: String,
+        displayName: String,
+        businessName: String = "",
+        upiId: String = "",
+        photoUrl: String? = null
+    ): UserAccount {
+        val safeName = displayName.trim().ifBlank { email.substringBefore("@") }
+        val generatedAvatar = "https://ui-avatars.com/api/?name=${java.net.URLEncoder.encode(safeName, "UTF-8")}&background=0284c7&color=fff&size=128"
+        val finalPhoto = photoUrl ?: generatedAvatar
+        return authManager.loginWithGoogleAccount(
+            email = email,
+            displayName = safeName,
+            businessName = businessName,
+            upiId = upiId,
+            photoUrl = finalPhoto
+        )
     }
 
-    fun createNewClient(businessName: String, ownerName: String, email: String, upiId: String) {
-        authManager.createNewClientAccount(businessName, ownerName, email, upiId)
+    fun createNewClient(businessName: String, ownerName: String, email: String, upiId: String): UserAccount {
+        return authManager.createNewClientAccount(businessName, ownerName, email, upiId)
+    }
+
+    fun deleteAccount(accountId: String, deleteData: Boolean = true) {
+        viewModelScope.launch {
+            if (deleteData) {
+                repository.deleteUserWorkspaceData(accountId)
+            }
+            authManager.deleteAccount(accountId)
+        }
     }
 
     fun signOut() {
