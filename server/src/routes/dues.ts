@@ -74,7 +74,7 @@ duesRouter.put('/:id', (req: Request, res: Response) => {
 // DELETE /api/dues/:id
 duesRouter.delete('/:id', (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = (req.query.userId as string) || 'usr_vishal_google';
     backendDb.deleteDue(id, userId);
     return res.json({ success: true, deletedId: id });

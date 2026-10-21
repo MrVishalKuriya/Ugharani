@@ -63,7 +63,7 @@ paymentsRouter.post('/', (req: Request, res: Response) => {
 // DELETE /api/payments/:id
 paymentsRouter.delete('/:id', (req: Request, res: Response) => {
   try {
-    const { id } = req.params;
+    const id = req.params.id as string;
     const userId = (req.query.userId as string) || 'usr_vishal_google';
     backendDb.deletePayment(id, userId);
     return res.json({ success: true, deletedId: id });
