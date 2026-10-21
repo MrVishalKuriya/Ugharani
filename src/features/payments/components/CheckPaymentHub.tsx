@@ -41,8 +41,8 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
   const [lookupResult, setLookupResult] = useState<UtrLookupResult | null>(null);
 
   // QR Lab state
-  const [testVpa, setTestVpa] = useState('vishal.patel@okaxis');
-  const [testName, setTestName] = useState('Vishal Textiles Surat');
+  const [testVpa, setTestVpa] = useState('shreeganesh@okaxis');
+  const [testName, setTestName] = useState('Shree Ganesh Textiles Surat');
   const [testAmount, setTestAmount] = useState('2500');
   const [testNote, setTestNote] = useState('Order #9021 Payment');
   const [copiedPayload, setCopiedPayload] = useState(false);

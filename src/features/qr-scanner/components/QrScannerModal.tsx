@@ -247,7 +247,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             <button
               onClick={() => {
                 // Simulate successful scan of NPCI UPI string for testing
-                handleDecodedText('upi://pay?pa=vishal.patel@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401');
+                handleDecodedText('upi://pay?pa=shreeganesh@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401');
               }}
               className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm"
               title="Test with pre-configured NPCI QR code"

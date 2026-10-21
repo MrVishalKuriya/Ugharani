@@ -270,7 +270,7 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
                 setEmail(e.target.value);
                 setValidationMsg(null);
               }}
-              placeholder="vishalpravinbhai6@gmail.com"
+              placeholder="merchant@example.com"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -282,7 +282,7 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
               type="text"
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="Kuriya Vishal"
+              placeholder="Mahesh Parikh"
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 bg-white text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>

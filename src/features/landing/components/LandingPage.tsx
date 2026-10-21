@@ -256,24 +256,45 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                 </div>
 
-                {/* Mock Item: Live Transliteration Demo */}
+                {/* Mock Item 1: Live Transliteration Demo (Demo Customer 1) */}
                 <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
-                      નમ
+                      રાશ
                     </div>
                     <div>
                       <h4 className="font-bold text-sm text-slate-900">
-                        {language === 'gu' ? 'નમન (Naman)' : language === 'hi' ? 'नमन (Naman)' : 'Naman'}
+                        {language === 'gu' ? 'રાહુલ શર્મા (Rahul Sharma)' : language === 'hi' ? 'राहुल शर्मा (Rahul Sharma)' : 'Rahul Sharma'}
                       </h4>
                       <p className="text-[11px] text-slate-500">
-                        {language === 'gu' ? 'નવલગઢ • 7211149512' : 'Navalgadh • 7211149512'}
+                        {language === 'gu' ? 'અમદાવાદ • +91 98765 43210' : 'Ahmedabad • +91 98765 43210'}
                       </p>
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-sm text-rose-600 block leading-tight">₹4,200</span>
+                    <span className="font-bold text-sm text-rose-600 block leading-tight">₹4,500</span>
                     <span className="text-[9px] font-bold text-rose-500 uppercase tracking-tight">લેવાના (GET)</span>
+                  </div>
+                </div>
+
+                {/* Mock Item 2: Demo Customer 2 */}
+                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
+                      પ્રપ
+                    </div>
+                    <div>
+                      <h4 className="font-bold text-xs text-slate-900">
+                        {language === 'gu' ? 'પ્રિયંક પટેલ (Priyank Patel)' : language === 'hi' ? 'प्रियंक पटेल (Priyank Patel)' : 'Priyank Patel'}
+                      </h4>
+                      <p className="text-[10px] text-slate-500">
+                        {language === 'gu' ? 'સુરત • +91 98250 12345' : 'Surat • +91 98250 12345'}
+                      </p>
+                    </div>
+                  </div>
+                  <div className="text-right">
+                    <span className="font-bold text-xs text-emerald-600 block leading-tight">₹2,100</span>
+                    <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-tight">આપવાના (GIVE)</span>
                   </div>
                 </div>
 
@@ -285,8 +306,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <p className="text-[11px] text-emerald-900 leading-relaxed font-mono">
                     {language === 'gu'
-                      ? 'નમસ્તે નમન જી, ₹4,200 ની બાકી રકમ માટે UPI QR લિંક: upi://pay?pa=merchant@upi'
-                      : 'Hello Naman, payment reminder for ₹4,200: upi://pay?pa=merchant@upi'}
+                      ? 'નમસ્તે રાહુલ જી, બાકી રકમ ₹4,500 ની ચુકવણી માટે UPI લિંક: upi://pay?pa=demo.store@upi'
+                      : 'Hello Rahul, payment reminder for ₹4,500: upi://pay?pa=demo.store@upi'}
                   </p>
                   <div className="flex gap-2 pt-1">
                     <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] inline-flex items-center gap-1 shadow-xs">
@@ -587,7 +608,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               <div className="pt-6">
                 <a
-                  href="mailto:vishalpravinbhai6@gmail.com?subject=Ugharani%20Enterprise%20Inquiry"
+                  href="mailto:support@ugharani.app?subject=Ugharani%20Enterprise%20Inquiry"
                   className="w-full inline-flex items-center justify-center py-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors"
                 >
                   {language === 'gu' ? 'સંપર્ક કરો (Contact Us)' : 'Contact Sales'}
@@ -830,10 +851,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 {language === 'gu' ? 'સેવાની શરતો' : 'Terms of Service'}
               </button>
               <a
-                href="mailto:vishalpravinbhai6@gmail.com"
+                href="mailto:support@ugharani.app"
                 className="hover:text-white transition-colors"
               >
-                vishalpravinbhai6@gmail.com
+                support@ugharani.app
               </a>
             </div>
           </div>

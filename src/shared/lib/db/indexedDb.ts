@@ -8,9 +8,9 @@ import {
 
 export const DEMO_ACCOUNTS: UserAccount[] = [
   {
-    id: 'usr_vishal_google',
-    email: 'vishalpravinbhai6@gmail.com',
-    displayName: 'Vishal Patel',
+    id: 'usr_demo_merchant',
+    email: 'demo.merchant@ugharani.app',
+    displayName: 'મહેશભાઈ પરીખ (Mahesh Parikh)',
     photoUrl: 'https://lh3.googleusercontent.com/a/default-user=s120-c',
     authProvider: 'GOOGLE',
     businessName: 'શ્રી ગણેશ ટેક્સટાઇલ્સ (Shri Ganesh Textiles)',
@@ -18,8 +18,8 @@ export const DEMO_ACCOUNTS: UserAccount[] = [
     pan: 'AAACP1234F',
     city: 'Surat',
     address: 'Ring Road Textile Market, Surat, Gujarat',
-    upiId: 'vishal.patel@okhdfcbank',
-    upiVpa: 'vishal.patel@okhdfcbank',
+    upiId: 'shreeganesh@okhdfcbank',
+    upiVpa: 'shreeganesh@okhdfcbank',
   },
   {
     id: 'usr_client_new',
@@ -40,7 +40,7 @@ export const DEMO_ACCOUNTS: UserAccount[] = [
 export const INITIAL_CUSTOMERS: CustomerEntity[] = [
   {
     id: 'cust_01',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     name: 'ભાવેશભાઈ પટેલ (Bhavesh Patel)',
     partyType: 'CUSTOMER',
     whatsappNumber: '+919876543210',
@@ -55,7 +55,7 @@ export const INITIAL_CUSTOMERS: CustomerEntity[] = [
   },
   {
     id: 'cust_02',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     name: 'કીર્તિભાઈ મહેતા (Kirti Mehta)',
     partyType: 'CUSTOMER',
     whatsappNumber: '+919825012345',
@@ -70,7 +70,7 @@ export const INITIAL_CUSTOMERS: CustomerEntity[] = [
   },
   {
     id: 'cust_03',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     name: 'સંજય ટેડ્રિંગ (Sanjay Trading Co)',
     partyType: 'SUPPLIER',
     whatsappNumber: '+919909099090',
@@ -89,7 +89,7 @@ export const INITIAL_INVOICES: InvoiceEntity[] = [
   {
     id: 'inv_01',
     invoiceNumber: 'INV-2026-1042',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     partyId: 'cust_01',
     partyName: 'ભાવેશભાઈ પટેલ (Bhavesh Patel)',
     partyPhone: '+919876543210',
@@ -132,7 +132,7 @@ export const INITIAL_INVOICES: InvoiceEntity[] = [
   {
     id: 'inv_02',
     invoiceNumber: 'INV-2026-1089',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     partyId: 'cust_02',
     partyName: 'કીર્તિભાઈ મહેતા (Kirti Mehta)',
     partyPhone: '+919825012345',
@@ -165,7 +165,7 @@ export const INITIAL_INVOICES: InvoiceEntity[] = [
   {
     id: 'inv_03',
     invoiceNumber: 'BILL-2026-0405',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     partyId: 'cust_03',
     partyName: 'સંજય ટેડ્રિંગ (Sanjay Trading Co)',
     partyPhone: '+919909099090',
@@ -200,7 +200,7 @@ export const INITIAL_INVOICES: InvoiceEntity[] = [
 export const INITIAL_DUES: DueEntity[] = [
   {
     id: 'due_01',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     customerId: 'cust_01',
     customerName: 'ભાવેશભાઈ પટેલ (Bhavesh Patel)',
     customerPhone: '+919876543210',
@@ -215,7 +215,7 @@ export const INITIAL_DUES: DueEntity[] = [
   },
   {
     id: 'due_02',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     customerId: 'cust_02',
     customerName: 'કીર્તિભાઈ મહેતા (Kirti Mehta)',
     customerPhone: '+919825012345',
@@ -230,7 +230,7 @@ export const INITIAL_DUES: DueEntity[] = [
   },
   {
     id: 'due_03',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     customerId: 'cust_03',
     customerName: 'સંજય ટેડ્રિંગ (Sanjay Trading Co)',
     customerPhone: '+919909099090',
@@ -249,7 +249,7 @@ export const INITIAL_PAYMENTS: PaymentRecordEntity[] = [
   {
     id: 'pay_01',
     voucherNumber: 'RCP-2026-001',
-    userId: 'usr_vishal_google',
+    userId: 'usr_demo_merchant',
     customerId: 'cust_01',
     customerName: 'ભાવેશભાઈ પટેલ (Bhavesh Patel)',
     customerPhone: '+919876543210',

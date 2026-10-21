@@ -20,8 +20,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
       <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between gap-4">
-        {/* Brand / Logo */}
-        <div className="flex items-center gap-2.5">
+        {/* Brand / Logo - always links to Landing Page / */}
+        <a href="/" className="flex items-center gap-2.5 hover:opacity-95 transition-opacity cursor-pointer">
           <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20">
             <span className="font-extrabold text-lg tracking-tight">ઉ</span>
           </div>
@@ -38,7 +38,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               {language === 'gu' ? 'ડિજિટલ ખાતાવહી અને ચુકવણી કેન્દ્ર' : 'Digital Ledger & Verification'}
             </p>
           </div>
-        </div>
+        </a>
 
         {/* Right Controls */}
         <div className="flex items-center gap-2 sm:gap-3">
@@ -51,11 +51,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
           {/* Landing / Features Link */}
           <a
-            href="/landing"
+            href="/"
             className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
             title="Landing Page & Features"
           >
-            <span>{language === 'gu' ? 'વિશે & પોલિસી' : 'About & Policy'}</span>
+            <span>{language === 'gu' ? 'મુખ્ય પેજ / વિશે' : 'Home / About'}</span>
           </a>
 
           {/* Language selector toggle */}

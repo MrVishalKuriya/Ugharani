@@ -126,8 +126,8 @@ export const PrivacyPolicyModal: React.FC<PrivacyPolicyModalProps> = ({
             <p className="font-bold text-slate-900 mb-1">
               {language === 'gu' ? 'પ્રાઇવસી ઓફિસર સંપર્ક વિગત:' : 'Privacy Officer Contact:'}
             </p>
-            <p>Email: <a href="mailto:vishalpravinbhai6@gmail.com" className="text-blue-600 hover:underline">vishalpravinbhai6@gmail.com</a></p>
-            <p>Developer & Publisher: Vishal Patel / Ugharani Multi-Tenant Ledger System</p>
+            <p>Email: <a href="mailto:support@ugharani.app" className="text-blue-600 hover:underline">support@ugharani.app</a></p>
+            <p>Developer & Publisher: Ugharani Official Team / Privacy & Compliance Desk</p>
           </div>
         </div>
 

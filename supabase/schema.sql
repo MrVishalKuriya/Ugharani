@@ -76,6 +76,6 @@ ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 -- Sample Seed Profiles (for Instant Local Demo & Testing)
 INSERT INTO public.profiles (id, email, display_name, business_name, upi_id, upi_vpa)
 VALUES 
-  ('usr_vishal_google', 'vishalpravinbhai6@gmail.com', 'Vishal Patel', 'શ્રી ગણેશ ટેક્સટાઇલ્સ (Shri Ganesh Textiles)', 'vishal.patel@okhdfcbank', 'vishal.patel@okhdfcbank'),
+  ('usr_demo_merchant', 'demo.merchant@ugharani.app', 'મહેશભાઈ પરીખ (Mahesh Parikh)', 'શ્રી ગણેશ ટેક્સટાઇલ્સ (Shri Ganesh Textiles)', 'shreeganesh@okhdfcbank', 'shreeganesh@okhdfcbank'),
   ('usr_client_new', 'rajesh.textiles@gmail.com', 'Rajesh Shah', 'શાહ ફેબ્રિક્સ (Shah Fabrics)', 'rajesh.shah@okhdfcbank', 'rajesh.shah@okhdfcbank')
 ON CONFLICT (id) DO NOTHING;

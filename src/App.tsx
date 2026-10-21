@@ -39,7 +39,15 @@ export function App() {
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
 
-  // Landing Page & 1-Click Google Sign-In Fallback if user is not authenticated
+  // Check if current route is Landing, Privacy, Terms, or Pricing
+  const isLandingRoute =
+    location.pathname === '/' ||
+    location.pathname === '/landing' ||
+    location.pathname === '/privacy' ||
+    location.pathname === '/terms' ||
+    location.pathname === '/pricing';
+
+  // 1. If not authenticated, always render LandingPage at root /
   if (!auth.currentUser) {
     return (
       <>
@@ -47,6 +55,7 @@ export function App() {
           language={language}
           onLanguageChange={setLanguage}
           isLoggedIn={false}
+          onOpenApp={() => setIsLoginModalOpen(true)}
           onLoginWithOAuth={auth.signInWithGoogleOAuth}
           onOpenLoginModal={() => setIsLoginModalOpen(true)}
         />
@@ -67,6 +76,19 @@ export function App() {
           </div>
         )}
       </>
+    );
+  }
+
+  // 2. If authenticated and visiting root `/` or landing routes, ALWAYS render full-width LandingPage
+  if (isLandingRoute) {
+    return (
+      <LandingPage
+        language={language}
+        onLanguageChange={setLanguage}
+        isLoggedIn={true}
+        onOpenApp={() => navigate('/dues')}
+        onLoginWithOAuth={auth.signInWithGoogleOAuth}
+      />
     );
   }
 
@@ -169,8 +191,19 @@ export function App() {
       {/* Main Content Area connected to Real Routes */}
       <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-6">
         <Routes>
-          {/* Default Route */}
-          <Route path="/" element={<Navigate to="/dues" replace />} />
+          {/* Default Route: Landing Page */}
+          <Route
+            path="/"
+            element={
+              <LandingPage
+                language={language}
+                onLanguageChange={setLanguage}
+                isLoggedIn={true}
+                onOpenApp={() => navigate('/dues')}
+                onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              />
+            }
+          />
 
           {/* Tab 1: Dues (હિસાબ) */}
           <Route
