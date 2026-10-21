@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { UserAccount } from '../../../shared/types';
-import { X, Check, Plus, LogOut, Building2, Loader2, AlertCircle } from 'lucide-react';
+import { X, Check, Plus, LogOut, Building2, Loader2, AlertCircle, Trash2, ShieldCheck } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
 
 interface AccountSwitcherModalProps {
@@ -11,6 +11,7 @@ interface AccountSwitcherModalProps {
   onAddAccount: (email: string, name: string, business: string) => void;
   onLoginWithOAuth?: () => Promise<any>;
   onSignOut: () => void;
+  onRemoveAccount?: (accountId: string) => void;
   onClose: () => void;
 }
 
@@ -22,6 +23,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
   onAddAccount,
   onLoginWithOAuth,
   onSignOut,
+  onRemoveAccount,
   onClose,
 }) => {
   const toast = useToast();
@@ -169,6 +171,28 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 <span>{currentUser.businessName}</span>
               </div>
               <p className="text-[11px] text-slate-400 mt-2 font-mono">UPI VPA: {currentUser.upiId}</p>
+
+              {/* Sign out and Remove this Active Account */}
+              <div className="mt-3 pt-2.5 border-t border-slate-200/60 flex items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `શું તમે "${currentUser.businessName || currentUser.displayName}" નું ખાતું સાઇન-આઉટ કરી આ ડિવાઇસમાંથી હટાવવા માંગો છો?`
+                      )
+                    ) {
+                      if (onRemoveAccount) onRemoveAccount(currentUser.id);
+                      else onSignOut();
+                      toast.info('ખાતું હટાવી દેવામાં આવ્યું');
+                    }
+                  }}
+                  className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1.5 py-1 px-2.5 rounded-lg hover:bg-rose-50 transition-colors"
+                >
+                  <Trash2 size={13} />
+                  <span>ખાતું સાઇન-આઉટ કરી હટાવો (Sign Out & Remove)</span>
+                </button>
+              </div>
             </div>
           )}
 
@@ -253,15 +277,39 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                         <p className="text-xs text-slate-500">{acc.email}</p>
                       </div>
                     </div>
-                    {isActive ? (
-                      <span className="p-1.5 rounded-full bg-blue-600 text-white">
-                        <Check size={14} />
-                      </span>
-                    ) : (
-                      <span className="text-xs font-semibold text-blue-600 hover:underline">
-                        સ્વિચ કરો
-                      </span>
-                    )}
+                    <div className="flex items-center gap-2 shrink-0">
+                      {isActive ? (
+                        <span className="p-1 rounded-full bg-blue-600 text-white" title="સક્રિય એકાઉન્ટ">
+                          <Check size={13} />
+                        </span>
+                      ) : (
+                        <span className="text-xs font-semibold text-blue-600 hover:underline">
+                          સ્વિચ કરો
+                        </span>
+                      )}
+
+                      {/* Remove Account Button */}
+                      {onRemoveAccount && (
+                        <button
+                          type="button"
+                          onClick={e => {
+                            e.stopPropagation();
+                            if (
+                              window.confirm(
+                                `શું તમે "${acc.businessName || acc.displayName}" નું ખાતું આ લિસ્ટમાંથી હટાવવા માંગો છો?`
+                              )
+                            ) {
+                              onRemoveAccount(acc.id);
+                              toast.info('ખાતું લિસ્ટમાંથી હટાવી દીધું');
+                            }
+                          }}
+                          className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors ml-1"
+                          title="ખાતું હટાવો (Remove Account)"
+                        >
+                          <Trash2 size={13} />
+                        </button>
+                      )}
+                    </div>
                   </div>
                 );
               })}

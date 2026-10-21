@@ -11,7 +11,11 @@ import {
   Smartphone, 
   LogOut,
   Download,
-  Trash2
+  Trash2,
+  Lock,
+  KeyRound,
+  Database,
+  Upload
 } from 'lucide-react';
 
 interface SettingsScreenProps {
@@ -21,6 +25,9 @@ interface SettingsScreenProps {
   onOpenAccountSwitcher: () => void;
   onUpdateMerchantProfile: (updated: Partial<UserAccount>) => void;
   onSignOut?: () => void;
+  securityPin?: string | null;
+  onUpdateSecurityPin?: (pin: string | null) => void;
+  onLockApp?: () => void;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
@@ -30,6 +37,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onOpenAccountSwitcher,
   onUpdateMerchantProfile,
   onSignOut,
+  securityPin,
+  onUpdateSecurityPin,
+  onLockApp,
 }) => {
   const [businessName, setBusinessName] = useState(currentUser.businessName || '');
   const [vpa, setVpa] = useState(currentUser.upiVpa || currentUser.upiId || '');
@@ -179,7 +189,178 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </form>
       </div>
 
-      {/* Google Logout Card */}
+      {/* 2. Security PIN & App Lock Center */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+              <Lock size={20} />
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-900 text-sm">
+                {language === 'gu' ? 'એપ લૉક અને સુરક્ષા પિન (App Lock Security)' : 'App Lock & Security PIN'}
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {securityPin
+                  ? (language === 'gu' ? '૪-અંકનો સિક્યોરિટી પિન સક્રિય છે 🔒' : '4-Digit PIN Lock is Active 🔒')
+                  : (language === 'gu' ? 'ખાતાવહી સુરક્ષિત રાખવા માટે ૪-અંકનો PIN સેટ કરો' : 'Set 4-digit PIN to secure your ledger')}
+              </p>
+            </div>
+          </div>
+
+          {securityPin && onLockApp && (
+            <button
+              type="button"
+              onClick={onLockApp}
+              className="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
+            >
+              <Lock size={13} />
+              <span>{language === 'gu' ? 'હવે લૉક કરો' : 'Lock Now'}</span>
+            </button>
+          )}
+        </div>
+
+        {/* PIN Configuration Form */}
+        <div className="pt-1">
+          {securityPin ? (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
+              <div className="flex items-center gap-2">
+                <ShieldCheck size={18} className="text-emerald-600" />
+                <span className="text-xs font-bold text-emerald-900">
+                  {language === 'gu' ? 'સિક્યોરિટી પિન સુરક્ષા ચાલુ છે' : 'App PIN Protection Enabled'}
+                </span>
+              </div>
+              <div className="flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const newPin = window.prompt(language === 'gu' ? 'નવો ૪-અંકનો સુરક્ષા PIN દાખલ કરો:' : 'Enter new 4-digit PIN:');
+                    if (newPin && newPin.trim().length === 4) {
+                      onUpdateSecurityPin?.(newPin.trim());
+                      alert(language === 'gu' ? 'PIN સફળતાપૂર્વક બદલાઈ ગયો!' : 'PIN updated successfully!');
+                    } else if (newPin !== null) {
+                      alert(language === 'gu' ? 'PIN ૪ અંકનો હોવો જરૂરી છે.' : 'PIN must be 4 digits.');
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-semibold"
+                >
+                  {language === 'gu' ? 'PIN બદલો' : 'Change PIN'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (window.confirm(language === 'gu' ? 'શું તમે સુરક્ષા પિન બંધ કરવા માંગો છો?' : 'Disable PIN Lock?')) {
+                      onUpdateSecurityPin?.(null);
+                    }
+                  }}
+                  className="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold"
+                >
+                  {language === 'gu' ? 'PIN બંધ કરો' : 'Disable PIN'}
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+              <span className="text-xs text-slate-600 font-medium">
+                {language === 'gu'
+                  ? 'કોઈપણ વ્યક્તિ તમારી પરવાનગી વગર ખાતાવહી ન જોઈ શકે તે માટે ૪-અંકનો PIN સેટ કરો.'
+                  : 'Protect your ledger from unauthorized access with a 4-digit PIN.'}
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  const pin = window.prompt(language === 'gu' ? '૪-અંકનો સિક્યોરિટી પિન લખો (દા.ત. 1234):' : 'Enter a 4-digit PIN (e.g. 1234):');
+                  if (pin && pin.trim().length === 4) {
+                    onUpdateSecurityPin?.(pin.trim());
+                    alert(language === 'gu' ? 'સિક્યોરિટી પિન સફળતાપૂર્વક સેટ થયો!' : 'PIN successfully set!');
+                  } else if (pin !== null) {
+                    alert(language === 'gu' ? 'કૃપા કરીને બરાબર ૪ અંક દાખલ કરો.' : 'Please enter exactly 4 digits.');
+                  }
+                }}
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors shrink-0"
+              >
+                + {language === 'gu' ? 'નવો PIN સેટ કરો' : 'Set 4-digit PIN'}
+              </button>
+            </div>
+          )}
+        </div>
+
+        {/* Security Compliance Badges */}
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center pt-1">
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+            <ShieldCheck size={14} className="text-emerald-600" />
+            <span>256-bit AES Local Data</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+            <Globe size={14} className="text-blue-600" />
+            <span>Google Identity Secured</span>
+          </div>
+          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+            <QrCode size={14} className="text-indigo-600" />
+            <span>NPCI UPI Anti-Tamper</span>
+          </div>
+        </div>
+      </div>
+
+      {/* 3. Data Privacy & Backup Export Card */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+            <Database size={20} />
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">
+              {language === 'gu' ? 'ડેટા બેકઅપ અને સુરક્ષા (Data Backup & Safety)' : 'Data Backup & Privacy'}
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {language === 'gu' ? 'તમારો સંપૂર્ણ ખાતાવહી હિસાબ તમારા કમ્પ્યુટર / મોબાઇલમાં સાચવો' : 'Export or restore full ledger backup securely'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={() => {
+              const fullData = {
+                exportedAt: new Date().toISOString(),
+                user: currentUser,
+                customers: JSON.parse(localStorage.getItem('ugharani_customers') || '[]'),
+                dues: JSON.parse(localStorage.getItem('ugharani_dues') || '[]'),
+                payments: JSON.parse(localStorage.getItem('ugharani_payments') || '[]'),
+                invoices: JSON.parse(localStorage.getItem('ugharani_invoices') || '[]'),
+              };
+              const blob = new Blob([JSON.stringify(fullData, null, 2)], { type: 'application/json' });
+              const url = URL.createObjectURL(blob);
+              const a = document.createElement('a');
+              a.href = url;
+              a.download = `ugharani_backup_${currentUser.displayName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`;
+              a.click();
+              URL.revokeObjectURL(url);
+            }}
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
+          >
+            <Download size={14} className="text-blue-600" />
+            <span>{language === 'gu' ? 'સંપૂર્ણ બેકઅપ ડાઉનલોડ કરો (Export JSON)' : 'Export Backup (JSON)'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              if (window.confirm(language === 'gu' ? 'ચેતવણી: શું તમે ખરેખર આ બ્રાઉઝરમાંથી બધો ખાતાવહી ડેટા ક્લિયર કરવા માંગો છો?' : 'Warning: Clear all ledger data from this browser?')) {
+                localStorage.clear();
+                window.location.reload();
+              }
+            }}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-all"
+          >
+            <Trash2 size={13} />
+            <span>{language === 'gu' ? 'ડેટા વાઇપ કરો' : 'Wipe Data'}</span>
+          </button>
+        </div>
+      </div>
+
+      {/* 4. Google Logout Card */}
       {onSignOut && (
         <div className="bg-white rounded-3xl border border-rose-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">

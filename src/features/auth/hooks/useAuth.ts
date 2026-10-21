@@ -11,6 +11,14 @@ export function useAuth() {
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
 
+  // Security App Lock PIN State
+  const [securityPin, setSecurityPinState] = useState<string | null>(() => {
+    return localStorage.getItem('ugharani_security_pin');
+  });
+  const [isAppLocked, setIsAppLocked] = useState<boolean>(() => {
+    return Boolean(localStorage.getItem('ugharani_security_pin'));
+  });
+
   // Sync state changes with local storage
   useEffect(() => {
     db.setCurrentUser(currentUser);
@@ -291,6 +299,42 @@ export function useAuth() {
     }
   };
 
+  const removeAccount = (accountId: string) => {
+    const updated = accounts.filter(a => a.id !== accountId);
+    setAccounts(updated);
+    db.saveUsers(updated);
+
+    if (currentUser?.id === accountId) {
+      if (updated.length > 0) {
+        switchAccount(updated[0]);
+      } else {
+        signOut();
+      }
+    }
+  };
+
+  const updateSecurityPin = (newPin: string | null) => {
+    if (newPin && newPin.trim().length === 4) {
+      localStorage.setItem('ugharani_security_pin', newPin.trim());
+      setSecurityPinState(newPin.trim());
+      setIsAppLocked(false);
+    } else {
+      localStorage.removeItem('ugharani_security_pin');
+      setSecurityPinState(null);
+      setIsAppLocked(false);
+    }
+  };
+
+  const lockApp = () => {
+    if (securityPin) {
+      setIsAppLocked(true);
+    }
+  };
+
+  const unlockApp = () => {
+    setIsAppLocked(false);
+  };
+
   const triggerCloudSync = () => {
     setIsSyncing(true);
     setTimeout(() => {
@@ -308,7 +352,13 @@ export function useAuth() {
     isSyncing,
     isLoading,
     authError,
+    securityPin,
+    isAppLocked,
+    updateSecurityPin,
+    lockApp,
+    unlockApp,
     switchAccount,
+    removeAccount,
     signInWithGoogleOAuth,
     loginWithGoogleCredential,
     loginWithGoogle,

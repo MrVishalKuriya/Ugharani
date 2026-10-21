@@ -8,7 +8,7 @@ import { QrScannerModal, ScanPaymentFab } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
 import { InvoiceList } from './features/invoices';
 import { SettingsScreen } from './features/settings';
-import { TopNavbar, BottomTabBar, MainTabType, QrCodeModal } from './shared/components';
+import { TopNavbar, BottomTabBar, MainTabType, QrCodeModal, SecurityLockScreen } from './shared/components';
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
 import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
 import { db, DEMO_ACCOUNTS } from './shared/lib/db/indexedDb';
@@ -297,6 +297,9 @@ export function App() {
                 onLanguageChange={setLanguage}
                 onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
                 onUpdateMerchantProfile={handleUpdateMerchantProfile}
+                securityPin={auth.securityPin}
+                onUpdateSecurityPin={auth.updateSecurityPin}
+                onLockApp={auth.lockApp}
                 onSignOut={() => {
                   if (
                     window.confirm(
@@ -379,6 +382,7 @@ export function App() {
           setIsAccountSwitcherOpen(false);
         }}
         onLoginWithOAuth={auth.signInWithGoogleOAuth}
+        onRemoveAccount={auth.removeAccount}
         onSignOut={() => {
           auth.signOut();
           setIsAccountSwitcherOpen(false);
@@ -438,6 +442,17 @@ export function App() {
             customersHook.refreshCustomers();
           }}
           onClose={() => setIsAddCustomerOpen(false)}
+        />
+      )}
+
+      {/* 7. Security App PIN Lock Overlay */}
+      {auth.isAppLocked && auth.securityPin && (
+        <SecurityLockScreen
+          currentUser={currentUser}
+          savedPin={auth.securityPin}
+          language={language}
+          onUnlock={auth.unlockApp}
+          onBypassWithGoogle={auth.signInWithGoogleOAuth}
         />
       )}
     </div>
