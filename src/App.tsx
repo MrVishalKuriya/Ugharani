@@ -13,6 +13,7 @@ import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './s
 import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
 import { db, DEMO_ACCOUNTS } from './shared/lib/db/indexedDb';
 import { formatPartyName, formatNotes } from './shared/utils/localeStrings';
+import { LandingPage } from './features/landing';
 
 export function App() {
   const navigate = useNavigate();
@@ -27,6 +28,7 @@ export function App() {
   const [selectedDueForQr, setSelectedDueForQr] = useState<DueEntity | null>(null);
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState<CustomerEntity | null>(null);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
 
   // Customer search state for customers tab
   const [customerSearch, setCustomerSearch] = useState('');
@@ -37,18 +39,34 @@ export function App() {
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
 
-  // 1-Click Google Sign-In Fallback if user signs out completely
+  // Landing Page & 1-Click Google Sign-In Fallback if user is not authenticated
   if (!auth.currentUser) {
     return (
-      <GoogleSignInCard
-        onLoginWithCredential={auth.loginWithGoogleCredential}
-        onLoginWithOAuth={auth.signInWithGoogleOAuth}
-        onLogin={(email, name) => auth.loginWithGoogle(email, name)}
-        savedAccounts={auth.accounts}
-        isLoading={auth.isLoading}
-        error={auth.authError}
-        onClearError={auth.clearAuthError}
-      />
+      <>
+        <LandingPage
+          language={language}
+          onLanguageChange={setLanguage}
+          isLoggedIn={false}
+          onLoginWithOAuth={auth.signInWithGoogleOAuth}
+          onOpenLoginModal={() => setIsLoginModalOpen(true)}
+        />
+
+        {/* Google Sign-In Modal Overlay */}
+        {(isLoginModalOpen || Boolean(auth.authError)) && (
+          <div className="fixed inset-0 z-50 overflow-y-auto">
+            <GoogleSignInCard
+              onLoginWithCredential={auth.loginWithGoogleCredential}
+              onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              onLogin={(email, name) => auth.loginWithGoogle(email, name)}
+              savedAccounts={auth.accounts}
+              isLoading={auth.isLoading}
+              error={auth.authError}
+              onClearError={auth.clearAuthError}
+              onClose={() => setIsLoginModalOpen(false)}
+            />
+          </div>
+        )}
+      </>
     );
   }
 
@@ -320,6 +338,44 @@ export function App() {
                     auth.signOut();
                   }
                 }}
+              />
+            }
+          />
+
+          {/* Landing, Privacy & Policies Pages */}
+          <Route
+            path="/landing"
+            element={
+              <LandingPage
+                language={language}
+                onLanguageChange={setLanguage}
+                isLoggedIn={true}
+                onOpenApp={() => navigate('/dues')}
+                onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              />
+            }
+          />
+          <Route
+            path="/privacy"
+            element={
+              <LandingPage
+                language={language}
+                onLanguageChange={setLanguage}
+                isLoggedIn={true}
+                onOpenApp={() => navigate('/dues')}
+                onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              />
+            }
+          />
+          <Route
+            path="/pricing"
+            element={
+              <LandingPage
+                language={language}
+                onLanguageChange={setLanguage}
+                isLoggedIn={true}
+                onOpenApp={() => navigate('/dues')}
+                onLoginWithOAuth={auth.signInWithGoogleOAuth}
               />
             }
           />

@@ -360,7 +360,47 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </div>
 
-      {/* 4. Google Logout Card */}
+      {/* 4. Platform Features, Policies & Future Plans Card */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+        <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
+            <Globe size={20} />
+          </div>
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">
+              {language === 'gu' ? 'પ્લેટફોર્મ માહિતી, ફીચર્સ & નીતિઓ' : 'Platform Features, Privacy & Roadmap'}
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {language === 'gu'
+                ? 'તમામ ફીચર્સ, ગોપનીયતા નીતિ અને ભવિષ્યના પ્લાન્સ (Pricing)'
+                : 'Explore full landing page, terms, privacy policy & upcoming plans'}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-wrap gap-2 pt-1">
+          <a
+            href="/landing"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition-colors"
+          >
+            <span>{language === 'gu' ? 'લેન્ડિંગ પેજ & ફીચર્સ જુઓ' : 'View Landing Page & Features'}</span>
+          </a>
+          <a
+            href="/landing#pricing"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors"
+          >
+            <span>{language === 'gu' ? 'ભવિષ્યના પ્લાન્સ (Pricing)' : 'Future Plans (Pricing)'}</span>
+          </a>
+          <a
+            href="/landing#privacy"
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
+          >
+            <span>{language === 'gu' ? 'પ્રાઇવસી પોલિસી' : 'Privacy Policy'}</span>
+          </a>
+        </div>
+      </div>
+
+      {/* 5. Google Logout Card */}
       {onSignOut && (
         <div className="bg-white rounded-3xl border border-rose-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">

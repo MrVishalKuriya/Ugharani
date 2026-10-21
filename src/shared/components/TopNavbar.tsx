@@ -49,6 +49,15 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <span>Google Auto-Sync</span>
           </div>
 
+          {/* Landing / Features Link */}
+          <a
+            href="/landing"
+            className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
+            title="Landing Page & Features"
+          >
+            <span>{language === 'gu' ? 'વિશે & પોલિસી' : 'About & Policy'}</span>
+          </a>
+
           {/* Language selector toggle */}
           <div className="relative flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
             {(['gu', 'hi', 'en'] as const).map(l => (
