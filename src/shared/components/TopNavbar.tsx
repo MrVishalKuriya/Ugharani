@@ -1,12 +1,13 @@
 import React from 'react';
 import { UserAccount } from '../types';
-import { ShieldCheck, Cloud, Globe, ChevronDown } from 'lucide-react';
+import { ShieldCheck, Cloud, Globe, ChevronDown, LogOut } from 'lucide-react';
 
 interface TopNavbarProps {
   currentUser: UserAccount;
   language: 'gu' | 'hi' | 'en';
   onLanguageChange: (lang: 'gu' | 'hi' | 'en') => void;
   onOpenAccountSwitcher: () => void;
+  onSignOut?: () => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
@@ -14,6 +15,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   language,
   onLanguageChange,
   onOpenAccountSwitcher,
+  onSignOut,
 }) => {
   return (
     <header className="sticky top-0 z-30 bg-white/90 backdrop-blur-md border-b border-slate-200">
@@ -88,6 +90,20 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             </span>
             <ChevronDown className="w-3 h-3 text-slate-400" />
           </button>
+
+          {/* Direct Google Log Out Action */}
+          {onSignOut && (
+            <button
+              onClick={onSignOut}
+              className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-semibold transition-all shadow-xs"
+              title={language === 'gu' ? 'Google લોગ-આઉટ (Sign Out)' : 'Log Out from Google'}
+            >
+              <LogOut size={13} />
+              <span className="hidden md:inline">
+                {language === 'gu' ? 'લોગ-આઉટ' : 'Log Out'}
+              </span>
+            </button>
+          )}
         </div>
       </div>
     </header>

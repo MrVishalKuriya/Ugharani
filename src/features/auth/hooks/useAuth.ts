@@ -275,6 +275,12 @@ export function useAuth() {
   const signOut = async () => {
     setIsLoading(true);
     try {
+      if (typeof window !== 'undefined') {
+        const google = (window as any).google;
+        if (google?.accounts?.id?.disableAutoSelect) {
+          google.accounts.id.disableAutoSelect();
+        }
+      }
       await supabase.auth.signOut();
     } catch (err) {
       console.warn('Supabase signOut notice:', err);

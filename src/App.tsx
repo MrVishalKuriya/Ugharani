@@ -126,6 +126,17 @@ export function App() {
         language={language}
         onLanguageChange={setLanguage}
         onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
+        onSignOut={() => {
+          if (
+            window.confirm(
+              language === 'gu'
+                ? 'શું તમે ખરેખર Google એકાઉન્ટમાંથી લોગ-આઉટ કરવા માંગો છો?'
+                : 'Are you sure you want to log out from Google?'
+            )
+          ) {
+            auth.signOut();
+          }
+        }}
       />
 
       {/* Main Content Area connected to Real Routes */}
@@ -286,6 +297,17 @@ export function App() {
                 onLanguageChange={setLanguage}
                 onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
                 onUpdateMerchantProfile={handleUpdateMerchantProfile}
+                onSignOut={() => {
+                  if (
+                    window.confirm(
+                      language === 'gu'
+                        ? 'શું તમે ખરેખર Google એકાઉન્ટમાંથી લોગ-આઉટ કરવા માંગો છો?'
+                        : 'Are you sure you want to log out from Google?'
+                    )
+                  ) {
+                    auth.signOut();
+                  }
+                }}
               />
             }
           />
