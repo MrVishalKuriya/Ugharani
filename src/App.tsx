@@ -30,6 +30,12 @@ export function App() {
   // Customer search state for customers tab
   const [customerSearch, setCustomerSearch] = useState('');
 
+  // Feature hooks keyed by active user (must be unconditional to satisfy React Rules of Hooks)
+  const currentUserId = auth.currentUser?.id || '';
+  const duesHook = useDues(currentUserId);
+  const customersHook = useCustomers(currentUserId, duesHook.allDues);
+  const paymentsHook = usePayments(currentUserId);
+
   // 1-Click Google Sign-In Fallback if user signs out completely
   if (!auth.currentUser) {
     return (
@@ -46,11 +52,6 @@ export function App() {
   }
 
   const currentUser: UserAccount = auth.currentUser;
-
-  // Feature hooks keyed by active user
-  const duesHook = useDues(currentUser.id);
-  const customersHook = useCustomers(currentUser.id, duesHook.allDues);
-  const paymentsHook = usePayments(currentUser.id);
 
   // Derive active tab from URL path
   const getActiveTabFromPath = (path: string): MainTabType => {
