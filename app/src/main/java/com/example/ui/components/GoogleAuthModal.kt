@@ -20,20 +20,20 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Business
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Email
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
-import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Shield
-import androidx.compose.material.icons.filled.SwapHoriz
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -47,7 +47,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -58,8 +57,14 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.example.auth.UserAccount
+import com.example.ui.theme.GoogleBlue
+import com.example.ui.theme.GoogleGreen
+import com.example.ui.theme.GoogleRed
 import com.example.viewmodel.UgharaniViewModel
 
+/**
+ * Minimalist Google Account Switcher modal matching Google Workspace design.
+ */
 @Composable
 fun GoogleAuthModal(
     viewModel: UgharaniViewModel,
@@ -69,515 +74,339 @@ fun GoogleAuthModal(
     val currentUser by viewModel.currentUser.collectAsState()
     val registeredAccounts by viewModel.registeredAccounts.collectAsState()
 
-    var showCreateClientForm by remember { mutableStateOf(false) }
-    var showCustomGoogleInput by remember { mutableStateOf(false) }
-
-    var customGoogleEmail by remember { mutableStateOf("") }
-    var customGoogleName by remember { mutableStateOf("") }
-
-    var newBusinessName by remember { mutableStateOf("") }
-    var newOwnerName by remember { mutableStateOf("") }
-    var newEmail by remember { mutableStateOf("") }
-    var newUpiId by remember { mutableStateOf("") }
+    var showAddGoogleAccountInput by remember { mutableStateOf(false) }
+    var newGoogleEmail by remember { mutableStateOf("") }
+    var newGoogleName by remember { mutableStateOf("") }
+    var newGoogleBusiness by remember { mutableStateOf("") }
 
     var accountToDelete by remember { mutableStateOf<UserAccount?>(null) }
-    var showLogoutConfirm by remember { mutableStateOf(false) }
 
     Dialog(onDismissRequest = onDismiss) {
         Card(
             shape = RoundedCornerShape(24.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
             border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-            elevation = CardDefaults.cardElevation(defaultElevation = 8.dp),
+            elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
                 modifier = Modifier
                     .padding(20.dp)
-                    .verticalScroll(rememberScrollState())
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Header
+                // Header with Google Branding
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween,
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        // Google "G" circle badge
                         Box(
                             modifier = Modifier
-                                .size(36.dp)
-                                .background(Color(0xFFEFF6FF), CircleShape)
-                                .border(1.dp, Color(0xFFBFDBFE), CircleShape),
+                                .size(32.dp)
+                                .background(Color(0xFFEFF6FF), CircleShape),
                             contentAlignment = Alignment.Center
                         ) {
                             Text(
                                 text = "G",
-                                fontWeight = FontWeight.ExtraBold,
-                                fontSize = 18.sp,
-                                color = Color(0xFF4285F4)
+                                fontWeight = FontWeight.Black,
+                                fontSize = 16.sp,
+                                color = GoogleBlue
                             )
                         }
                         Spacer(modifier = Modifier.width(10.dp))
-                        Column {
+                        Text(
+                            text = "Google એકાઉન્ટ",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 16.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
+
+                    IconButton(onClick = onDismiss) {
+                        Icon(Icons.Default.Close, contentDescription = "Close", tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+
+                Spacer(modifier = Modifier.height(14.dp))
+
+                // Active Account Profile Card
+                if (currentUser != null) {
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Column(
+                            modifier = Modifier.padding(16.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally
+                        ) {
+                            GoogleUserAvatar(
+                                photoUrl = currentUser!!.photoUrl,
+                                name = currentUser!!.displayName,
+                                size = 52.dp
+                            )
+                            Spacer(modifier = Modifier.height(10.dp))
                             Text(
-                                text = "Google એકાઉન્ટ & ચોપડા વ્યવસ્થા",
+                                text = currentUser!!.displayName,
                                 fontWeight = FontWeight.Bold,
                                 fontSize = 15.sp,
                                 color = MaterialTheme.colorScheme.onSurface
                             )
                             Text(
-                                text = "મલ્ટી-ક્લાયન્ટ ડેટા સુરક્ષા (Multi-Tenant)",
-                                fontSize = 11.sp,
-                                color = Color(0xFF10B981),
-                                fontWeight = FontWeight.SemiBold
+                                text = currentUser!!.email,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
-                        }
-                    }
-
-                    IconButton(onClick = onDismiss) {
-                        Icon(Icons.Default.Close, contentDescription = "Close", tint = Color(0xFF64748B))
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Data Isolation Notice
-                Surface(
-                    shape = RoundedCornerShape(12.dp),
-                    color = Color(0xFFEFF6FF),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFBFDBFE))
-                ) {
-                    Row(
-                        modifier = Modifier.padding(10.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        Icon(Icons.Default.Shield, contentDescription = null, tint = Color(0xFF2563EB), modifier = Modifier.size(20.dp))
-                        Spacer(modifier = Modifier.width(8.dp))
-                        Text(
-                            text = "દરેક ક્લાયન્ટનો ચોપડો, ગ્રાહકો અને ઉઘરાણી 100% સ્વતંત્ર રહે છે. ડેટા મિક્સ થતો નથી.",
-                            fontSize = 11.sp,
-                            color = Color(0xFF1E40AF),
-                            lineHeight = 15.sp
-                        )
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Current Active Account Display
-                if (currentUser != null) {
-                    Text(
-                        text = "હાલમાં સક્રિય એકાઉન્ટ (Current Active Client):",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(6.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(14.dp),
-                        color = Color(0xFFF0FDF4),
-                        border = androidx.compose.foundation.BorderStroke(1.5.dp, Color(0xFF10B981))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(12.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            GoogleUserAvatar(
-                                photoUrl = currentUser!!.photoUrl,
-                                name = currentUser!!.displayName,
-                                size = 42.dp
-                            )
-                            Spacer(modifier = Modifier.width(10.dp))
-                            Column(modifier = Modifier.weight(1f)) {
+                            Spacer(modifier = Modifier.height(4.dp))
+                            Surface(
+                                shape = RoundedCornerShape(6.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                            ) {
                                 Text(
                                     text = currentUser!!.businessName,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 13.sp,
-                                    color = MaterialTheme.colorScheme.onSurface
-                                )
-                                Text(
-                                    text = "${currentUser!!.displayName} • ${currentUser!!.email}",
                                     fontSize = 11.sp,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Text(
-                                    text = "UPI: ${currentUser!!.upiId}",
-                                    fontSize = 10.sp,
-                                    color = Color(0xFF2563EB)
+                                    fontWeight = FontWeight.Medium,
+                                    color = GoogleGreen,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 2.dp)
                                 )
                             }
-
-                            Icon(Icons.Default.CheckCircle, contentDescription = "Active", tint = Color(0xFF10B981), modifier = Modifier.size(22.dp))
                         }
                     }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                    Spacer(modifier = Modifier.height(16.dp))
                 }
 
-                // Switch Between Clients Section
-                Text(
-                    text = "ઉપલબ્ધ એકાઉન્ટ્સ (Switch or Manage Accounts):",
-                    fontSize = 12.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface
-                )
-                Spacer(modifier = Modifier.height(6.dp))
+                // Other Saved Accounts
+                val otherAccounts = registeredAccounts.filter { it.id != currentUser?.id }
+                if (otherAccounts.isNotEmpty()) {
+                    Column(modifier = Modifier.fillMaxWidth()) {
+                        Text(
+                            text = "અન્ય એકાઉન્ટ્સ (Switch Accounts):",
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.SemiBold,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                        Spacer(modifier = Modifier.height(6.dp))
 
-                registeredAccounts.forEach { account ->
-                    val isSelected = account.id == currentUser?.id
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = if (isSelected) Color(0xFFF0FDF4) else MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(
-                            1.dp,
-                            if (isSelected) Color(0xFF10B981) else MaterialTheme.colorScheme.outlineVariant
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 3.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(10.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
+                        otherAccounts.forEach { account ->
+                            Surface(
+                                shape = RoundedCornerShape(12.dp),
+                                color = MaterialTheme.colorScheme.surface,
+                                border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
                                 modifier = Modifier
-                                    .weight(1f)
-                                    .clickable {
-                                        if (!isSelected) {
-                                            viewModel.switchClientAccount(account)
-                                            Toast.makeText(context, "${account.businessName} એકાઉન્ટમાં પ્રવેશ કર્યો!", Toast.LENGTH_SHORT).show()
-                                            onDismiss()
-                                        }
-                                    },
-                                verticalAlignment = Alignment.CenterVertically
+                                    .fillMaxWidth()
+                                    .padding(vertical = 3.dp)
                             ) {
-                                GoogleUserAvatar(
-                                    photoUrl = account.photoUrl,
-                                    name = account.displayName,
-                                    size = 36.dp
-                                )
-                                Spacer(modifier = Modifier.width(10.dp))
-                                Column {
-                                    Text(
-                                        text = account.businessName,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                        fontSize = 12.sp,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                    Text(
-                                        text = "${account.displayName} (${account.email})",
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                                    )
-                                }
-                            }
-
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                if (isSelected) {
-                                    Text("સક્રિય", fontSize = 10.sp, fontWeight = FontWeight.Bold, color = Color(0xFF047857))
-                                } else {
-                                    Button(
-                                        onClick = {
-                                            viewModel.switchClientAccount(account)
-                                            Toast.makeText(context, "${account.businessName} એકાઉન્ટમાં પ્રવેશ કર્યો!", Toast.LENGTH_SHORT).show()
-                                            onDismiss()
-                                        },
-                                        shape = RoundedCornerShape(6.dp),
-                                        colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
-                                        modifier = Modifier.height(30.dp)
+                                Row(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.SpaceBetween
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .clickable {
+                                                viewModel.switchClientAccount(account)
+                                                Toast.makeText(context, "${account.displayName} નું ખાતું ખોલ્યું!", Toast.LENGTH_SHORT).show()
+                                                onDismiss()
+                                            },
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
-                                        Text("સ્વિચ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        GoogleUserAvatar(
+                                            photoUrl = account.photoUrl,
+                                            name = account.displayName,
+                                            size = 36.dp
+                                        )
+                                        Spacer(modifier = Modifier.width(10.dp))
+                                        Column {
+                                            Text(
+                                                text = account.businessName,
+                                                fontWeight = FontWeight.SemiBold,
+                                                fontSize = 12.sp,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                            Text(
+                                                text = account.email,
+                                                fontSize = 10.sp,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                                            )
+                                        }
+                                    }
+
+                                    Row(verticalAlignment = Alignment.CenterVertically) {
+                                        Button(
+                                            onClick = {
+                                                viewModel.switchClientAccount(account)
+                                                Toast.makeText(context, "${account.displayName} નું ખાતું ખોલ્યું!", Toast.LENGTH_SHORT).show()
+                                                onDismiss()
+                                            },
+                                            shape = RoundedCornerShape(8.dp),
+                                            colors = ButtonDefaults.buttonColors(containerColor = GoogleBlue),
+                                            modifier = Modifier.height(30.dp)
+                                        ) {
+                                            Text("સ્વિચ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
+                                        }
+
+                                        Spacer(modifier = Modifier.width(4.dp))
+
+                                        IconButton(
+                                            onClick = { accountToDelete = account },
+                                            modifier = Modifier.size(30.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Default.Delete,
+                                                contentDescription = "Delete",
+                                                tint = GoogleRed,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
                                     }
                                 }
-
-                                Spacer(modifier = Modifier.width(6.dp))
-
-                                // Delete Account Button
-                                IconButton(
-                                    onClick = { accountToDelete = account },
-                                    modifier = Modifier.size(30.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = "Delete Account",
-                                        tint = Color(0xFFEF4444),
-                                        modifier = Modifier.size(16.dp)
-                                    )
-                                }
                             }
                         }
                     }
+
+                    Spacer(modifier = Modifier.height(12.dp))
                 }
 
-                Spacer(modifier = Modifier.height(14.dp))
-
-                // Fast Google 1-Tap Login Button with Vishal's verified account
-                Button(
-                    onClick = {
-                        val user = viewModel.loginWithGoogle(
-                            email = "vishalpravinbhai6@gmail.com",
-                            displayName = "Vishal Patel",
-                            businessName = "શ્રી ગણેશ ટેક્સટાઇલ્સ",
-                            upiId = "vishal.patel@okhdfcbank"
-                        )
-                        Toast.makeText(context, "Vishal Patel તરીકે લૉગિન!", Toast.LENGTH_SHORT).show()
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary)
-                ) {
-                    Text(
-                        text = "G",
-                        fontWeight = FontWeight.Bold,
-                        color = Color(0xFF4285F4),
-                        fontSize = 16.sp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Google Sign-In (vishalpravinbhai6@gmail.com)",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(6.dp))
-
-                // Fast Google 1-Tap Login Button with Rajesh's account
-                Button(
-                    onClick = {
-                        val user = viewModel.loginWithGoogle(
-                            email = "rajesh.textiles@gmail.com",
-                            displayName = "Rajesh Shah",
-                            businessName = "શાહ ફેબ્રિક્સ (Shah Fabrics)",
-                            upiId = "rajesh.shah@okhdfcbank"
-                        )
-                        Toast.makeText(context, "Rajesh Shah તરીકે લૉગિન!", Toast.LENGTH_SHORT).show()
-                        onDismiss()
-                    },
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.secondary)
-                ) {
-                    Text(
-                        text = "G",
-                        fontWeight = FontWeight.Bold,
-                        color = Color.White,
-                        fontSize = 16.sp
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(
-                        text = "Google Sign-In (rajesh.textiles@gmail.com)",
-                        color = Color.White,
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                Spacer(modifier = Modifier.height(8.dp))
-
-                // Other Google account direct sign-in button
+                // Add Another Google Account Section
                 OutlinedButton(
-                    onClick = { showCustomGoogleInput = !showCustomGoogleInput },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
+                    onClick = { showAddGoogleAccountInput = !showAddGoogleAccountInput },
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                    modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
-                        imageVector = Icons.Default.Email,
+                        imageVector = if (showAddGoogleAccountInput) Icons.Default.Close else Icons.Default.Add,
                         contentDescription = null,
-                        tint = Color(0xFF2563EB),
+                        tint = GoogleBlue,
                         modifier = Modifier.size(16.dp)
                     )
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = if (showCustomGoogleInput) "Google ફોર્મ બંધ કરો" else "અન્ય Google Email વડે સાઇન-ઇન કરો",
+                        text = if (showAddGoogleAccountInput) "ફોર્મ બંધ કરો" else "બીજું Google એકાઉન્ટ ઉમેરો",
                         fontSize = 12.sp,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFF2563EB)
+                        color = GoogleBlue
                     )
                 }
 
-                if (showCustomGoogleInput) {
-                    Spacer(modifier = Modifier.height(8.dp))
+                if (showAddGoogleAccountInput) {
+                    Spacer(modifier = Modifier.height(10.dp))
                     Surface(
                         shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
+                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.4f),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        modifier = Modifier.fillMaxWidth()
                     ) {
                         Column(modifier = Modifier.padding(12.dp)) {
-                            Text("Google Email વિગત:", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            Spacer(modifier = Modifier.height(6.dp))
-                            OutlinedTextField(
-                                value = customGoogleEmail,
-                                onValueChange = { customGoogleEmail = it },
-                                label = { Text("Google Email ID") },
-                                placeholder = { Text("user@gmail.com") },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp)
+                            Text(
+                                text = "નવું Google Email દાખલ કરો:",
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 12.sp,
+                                color = MaterialTheme.colorScheme.onSurface
                             )
                             Spacer(modifier = Modifier.height(6.dp))
+
                             OutlinedTextField(
-                                value = customGoogleName,
-                                onValueChange = { customGoogleName = it },
-                                label = { Text("તમારું નામ (Name)") },
-                                placeholder = { Text("દા.ત. મહેશ પટેલ") },
+                                value = newGoogleEmail,
+                                onValueChange = { newGoogleEmail = it },
+                                label = { Text("Google Email ID*") },
+                                placeholder = { Text("user@gmail.com") },
+                                leadingIcon = { Icon(Icons.Default.Email, contentDescription = null, tint = GoogleBlue) },
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(8.dp)
+                                shape = RoundedCornerShape(8.dp),
+                                singleLine = true
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            OutlinedTextField(
+                                value = newGoogleName,
+                                onValueChange = { newGoogleName = it },
+                                label = { Text("તમારું નામ (Name)") },
+                                placeholder = { Text("દા.ત. રમેશભાઈ") },
+                                leadingIcon = { Icon(Icons.Default.Person, contentDescription = null) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                singleLine = true
+                            )
+                            Spacer(modifier = Modifier.height(6.dp))
+
+                            OutlinedTextField(
+                                value = newGoogleBusiness,
+                                onValueChange = { newGoogleBusiness = it },
+                                label = { Text("દુકાન / પેઢીનું નામ") },
+                                placeholder = { Text("દા.ત. રમેશ ટ્રેડિંગ") },
+                                leadingIcon = { Icon(Icons.Default.Business, contentDescription = null) },
+                                modifier = Modifier.fillMaxWidth(),
+                                shape = RoundedCornerShape(8.dp),
+                                singleLine = true
                             )
                             Spacer(modifier = Modifier.height(10.dp))
+
                             Button(
                                 onClick = {
-                                    if (customGoogleEmail.isNotBlank()) {
+                                    if (newGoogleEmail.isNotBlank()) {
+                                        val safeName = newGoogleName.trim().ifBlank { newGoogleEmail.substringBefore("@") }
+                                        val avatar = "https://ui-avatars.com/api/?name=${java.net.URLEncoder.encode(safeName, "UTF-8")}&background=1a73e8&color=fff&size=128"
                                         val user = viewModel.loginWithGoogle(
-                                            email = customGoogleEmail.trim(),
-                                            displayName = customGoogleName.trim().ifBlank { customGoogleEmail.substringBefore("@") },
-                                            businessName = "${customGoogleName.trim().ifBlank { customGoogleEmail.substringBefore("@") }}'s Business"
+                                            email = newGoogleEmail.trim(),
+                                            displayName = safeName,
+                                            businessName = newGoogleBusiness.trim().ifBlank { "${safeName}'s Business" },
+                                            upiId = "${newGoogleEmail.substringBefore("@")}@upi",
+                                            photoUrl = avatar
                                         )
                                         Toast.makeText(context, "${user.displayName} તરીકે પ્રવેશ કર્યો!", Toast.LENGTH_SHORT).show()
                                         onDismiss()
                                     }
                                 },
-                                enabled = customGoogleEmail.isNotBlank(),
+                                enabled = newGoogleEmail.isNotBlank(),
                                 shape = RoundedCornerShape(8.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF2563EB)),
+                                colors = ButtonDefaults.buttonColors(containerColor = GoogleBlue),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Text("આ Google એકાઉન્ટથી પ્રવેશ કરો", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                Text("આ Google એકાઉન્ટથી લૉગિન કરો", fontWeight = FontWeight.Bold, fontSize = 12.sp)
                             }
                         }
                     }
                 }
 
-                Spacer(modifier = Modifier.height(8.dp))
+                HorizontalDivider(
+                    modifier = Modifier.padding(vertical = 12.dp),
+                    color = MaterialTheme.colorScheme.outlineVariant
+                )
 
+                // Google Sign Out Button
                 OutlinedButton(
-                    onClick = { showCreateClientForm = !showCreateClientForm },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp)
-                ) {
-                    Icon(
-                        imageVector = if (showCreateClientForm) Icons.Default.Close else Icons.Default.Add,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = if (showCreateClientForm) "ફોર્મ બંધ કરો" else "+ નવો ક્લાયન્ટ ચોપડો (New Isolated Ledger)",
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-
-                if (showCreateClientForm) {
-                    Spacer(modifier = Modifier.height(10.dp))
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant)
-                    ) {
-                        Column(modifier = Modifier.padding(12.dp)) {
-                            Text(
-                                text = "નવા ક્લાયન્ટની વિગત:",
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 12.sp,
-                                color = MaterialTheme.colorScheme.onSurface
-                            )
-                            Spacer(modifier = Modifier.height(8.dp))
-
-                            OutlinedTextField(
-                                value = newBusinessName,
-                                onValueChange = { newBusinessName = it },
-                                label = { Text("પેઢી / દુકાનનું નામ (Business Name)") },
-                                placeholder = { Text("દા.ત. શિવમ ફેબ્રિક્સ") },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            OutlinedTextField(
-                                value = newOwnerName,
-                                onValueChange = { newOwnerName = it },
-                                label = { Text("વેપારી / માલિકનું નામ (Owner Name)") },
-                                placeholder = { Text("દા.ત. મહેશભાઈ શાહ") },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            OutlinedTextField(
-                                value = newEmail,
-                                onValueChange = { newEmail = it },
-                                label = { Text("Google Email ID") },
-                                placeholder = { Text("merchant@gmail.com") },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            Spacer(modifier = Modifier.height(6.dp))
-
-                            OutlinedTextField(
-                                value = newUpiId,
-                                onValueChange = { newUpiId = it },
-                                label = { Text("રજિસ્ટર્ડ UPI ID (VPA)") },
-                                placeholder = { Text("merchant@okhdfcbank") },
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp)
-                            )
-                            Spacer(modifier = Modifier.height(10.dp))
-
-                            Button(
-                                onClick = {
-                                    if (newBusinessName.isNotBlank() && newEmail.isNotBlank()) {
-                                        viewModel.createNewClient(
-                                            businessName = newBusinessName,
-                                            ownerName = newOwnerName.ifBlank { newBusinessName },
-                                            email = newEmail,
-                                            upiId = newUpiId.ifBlank { "${newEmail.substringBefore("@")}@upi" }
-                                        )
-                                        Toast.makeText(context, "નવું ક્લાયન્ટ એકાઉન્ટ તૈયાર!", Toast.LENGTH_SHORT).show()
-                                        onDismiss()
-                                    }
-                                },
-                                enabled = newBusinessName.isNotBlank() && newEmail.isNotBlank(),
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(10.dp),
-                                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF10B981))
-                            ) {
-                                Text("નવો ચોપડો બનાવો (Create Isolated Ledger)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                            }
-                        }
-                    }
-                }
-
-                Spacer(modifier = Modifier.height(12.dp))
-
-                // Log Out Button
-                OutlinedButton(
-                    onClick = { showLogoutConfirm = true },
+                    onClick = {
+                        viewModel.signOut()
+                        Toast.makeText(context, "Google એકાઉન્ટ સાઇન આઉટ થયું", Toast.LENGTH_SHORT).show()
+                        onDismiss()
+                    },
+                    shape = RoundedCornerShape(12.dp),
+                    border = androidx.compose.foundation.BorderStroke(1.dp, GoogleRed.copy(alpha = 0.5f)),
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(44.dp),
-                    shape = RoundedCornerShape(12.dp),
-                    colors = ButtonDefaults.outlinedButtonColors(contentColor = Color(0xFFDC2626)),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, Color(0xFFDC2626))
+                        .height(44.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.ExitToApp, contentDescription = null, tint = Color(0xFFDC2626), modifier = Modifier.size(16.dp))
-                    Spacer(modifier = Modifier.width(6.dp))
+                    Icon(
+                        Icons.AutoMirrored.Filled.ExitToApp,
+                        contentDescription = "Sign Out",
+                        tint = GoogleRed,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(8.dp))
                     Text(
-                        text = "આ ખાતામાંથી લૉગ આઉટ કરો (Log Out)",
-                        color = Color(0xFFDC2626),
-                        fontSize = 12.sp,
-                        fontWeight = FontWeight.Bold
+                        text = "Google સાઇન-આઉટ (Sign Out)",
+                        color = GoogleRed,
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 13.sp
                     )
                 }
             }
@@ -593,7 +422,7 @@ fun GoogleAuthModal(
                 Text(
                     text = "ખાતું ડિલીટ કરવું છે?",
                     fontWeight = FontWeight.Bold,
-                    color = Color(0xFFDC2626)
+                    color = GoogleRed
                 )
             },
             text = {
@@ -604,9 +433,9 @@ fun GoogleAuthModal(
                     )
                     Spacer(modifier = Modifier.height(8.dp))
                     Text(
-                        text = "ચેતવણી: આ ચોપડાના તમામ ગ્રાહકો, ઉઘરાણીઓ અને ચુકવણી ડેટા સંપૂર્ણપણે ભૂંસી નખાશે.",
+                        text = "ચેતવણી: આ ખાતાના તમામ ગ્રાહકો, ઉઘરાણીઓ અને ચુકવણી ડેટા સંપૂર્ણપણે ભૂંસી નખાશે.",
                         fontSize = 11.sp,
-                        color = Color(0xFFDC2626),
+                        color = GoogleRed,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -616,47 +445,16 @@ fun GoogleAuthModal(
                     onClick = {
                         val accId = target.id
                         accountToDelete = null
-                        val wasCurrent = currentUser?.id == accId
                         viewModel.deleteAccount(accId, deleteData = true)
-                        Toast.makeText(context, "${target.displayName} નું ખાતું ડિલીટ કરવામાં આવ્યું", Toast.LENGTH_SHORT).show()
-                        if (wasCurrent) {
-                            onDismiss()
-                        }
+                        Toast.makeText(context, "${target.displayName} નું ખાતું ડિલીટ થયું", Toast.LENGTH_SHORT).show()
                     },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
+                    colors = ButtonDefaults.buttonColors(containerColor = GoogleRed)
                 ) {
-                    Text("હા, કાયમ માટે ડિલીટ કરો", color = Color.White, fontWeight = FontWeight.Bold)
+                    Text("હા, ડિલીટ કરો", color = Color.White, fontWeight = FontWeight.Bold)
                 }
             },
             dismissButton = {
                 TextButton(onClick = { accountToDelete = null }) {
-                    Text("રદ કરો")
-                }
-            }
-        )
-    }
-
-    // Logout Confirmation Dialog
-    if (showLogoutConfirm) {
-        AlertDialog(
-            onDismissRequest = { showLogoutConfirm = false },
-            title = { Text("લૉગ આઉટ કરવું છે?", fontWeight = FontWeight.Bold) },
-            text = { Text("શું તમે ખાતરીપૂર્વક ${currentUser?.displayName ?: "આ એકાઉન્ટ"} માંથી લૉગ આઉટ કરવા માંગો છો?") },
-            confirmButton = {
-                Button(
-                    onClick = {
-                        showLogoutConfirm = false
-                        viewModel.signOut()
-                        Toast.makeText(context, "લૉગ આઉટ સફળ!", Toast.LENGTH_SHORT).show()
-                        onDismiss()
-                    },
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFDC2626))
-                ) {
-                    Text("હા, લૉગ આઉટ કરો", color = Color.White, fontWeight = FontWeight.Bold)
-                }
-            },
-            dismissButton = {
-                TextButton(onClick = { showLogoutConfirm = false }) {
                     Text("રદ કરો")
                 }
             }

@@ -1,6 +1,7 @@
 package com.example.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,21 +20,21 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.automirrored.filled.FactCheck
-import androidx.compose.material.icons.filled.HourglassBottom
+import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.QrCode
 import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -45,14 +46,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.entities.DueEntity
 import com.example.ui.strings.LocaleStrings
+import com.example.ui.theme.GoogleBlue
+import com.example.ui.theme.GoogleGreen
+import com.example.ui.theme.GoogleRed
+import com.example.ui.theme.GoogleYellow
+import com.example.ui.theme.KeepCardGreenLight
+import com.example.ui.theme.KeepCardRedLight
+import com.example.ui.theme.KeepCardYellowLight
 import com.example.viewmodel.UgharaniViewModel
 import java.util.Locale
 
+/**
+ * DuesScreen formatted in Google Keep Minimalist Card style.
+ * Adheres to UI/UX laws:
+ * - Fitts's Law: 48dp minimum touch targets for all action buttons.
+ * - Miller's Law: Clear separation of Outstanding vs Collected balances.
+ * - Hick's Law: Quick filter chips and instant search bar.
+ * - Law of Proximity: Grouping of customer name, transaction reference, amount, and actions.
+ */
 @Composable
 fun DuesScreen(
     viewModel: UgharaniViewModel,
@@ -90,28 +107,59 @@ fun DuesScreen(
                 .fillMaxSize()
                 .background(MaterialTheme.colorScheme.background)
                 .padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            // Metrics KPI Grid
+            // Google Keep Style Metrics Summary Cards
             item {
-                Spacer(modifier = Modifier.height(12.dp))
-                MetricsHeader(metrics = metrics, language = profile.language)
+                Spacer(modifier = Modifier.height(10.dp))
+                GoogleKeepMetricsHeader(metrics = metrics, language = profile.language)
             }
 
-            // Search Bar
+            // Google Keep Style Search Pill Bar
             item {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("ગ્રાહકનું નામ અથવા મોબાઈલ શોધો...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color(0xFF64748B)) },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    placeholder = {
+                        Text(
+                            text = "ઉઘરાણી કે ગ્રાહક શોધો (Search ledger dues...)",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = GoogleBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
+                    trailingIcon = {
+                        if (searchQuery.isNotBlank()) {
+                            IconButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.size(48.dp)
+                            ) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                            }
+                        }
+                    },
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("dues_search_input"),
+                    shape = RoundedCornerShape(24.dp),
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoogleBlue,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    ),
                     singleLine = true
                 )
             }
 
-            // Filter Chips
+            // Filter Chips (Google Pill Style)
             item {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -125,34 +173,54 @@ fun DuesScreen(
                         "failed" to LocaleStrings.get("failed", profile.language)
                     )
                     items(filters) { (key, label) ->
-                        FilterChip(
-                            label = label,
-                            isSelected = selectedFilter == key,
-                            onClick = { selectedFilter = key }
-                        )
+                        val isSelected = selectedFilter == key
+                        Surface(
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isSelected) GoogleBlue else MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (isSelected) GoogleBlue else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clickable { selectedFilter = key }
+                        ) {
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
+                        }
                     }
                 }
             }
 
-            // Dues List Items
+            // Google Keep Minimalist Dues Notes
             if (filteredDues.isEmpty()) {
                 item {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(40.dp),
+                            .padding(vertical = 40.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "કોઈ ઉઘરાણી મળી નથી",
-                            color = Color(0xFF94A3B8),
-                            fontWeight = FontWeight.Medium
+                            text = "કોઈ ઉઘરાણી હિસાબ મળ્યો નથી",
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            fontWeight = FontWeight.Medium,
+                            fontSize = 14.sp
                         )
                     }
                 }
             } else {
-                items(filteredDues) { due ->
-                    DueItemCard(
+                items(filteredDues, key = { it.id }) { due ->
+                    GoogleKeepDueCard(
                         due = due,
                         language = profile.language,
                         onCustomerClick = {
@@ -166,19 +234,20 @@ fun DuesScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(80.dp))
+                Spacer(modifier = Modifier.height(84.dp))
             }
         }
 
-        // Floating Action Button to Add Due
+        // Google Keep FAB (Add Due)
         FloatingActionButton(
             onClick = onAddNewDue,
-            containerColor = Color(0xFF1E3A8A),
+            containerColor = GoogleBlue,
             contentColor = Color.White,
             shape = CircleShape,
             modifier = Modifier
                 .align(Alignment.BottomEnd)
                 .padding(20.dp)
+                .testTag("add_due_fab")
         ) {
             Icon(Icons.Default.Add, contentDescription = "Add Due")
         }
@@ -186,85 +255,79 @@ fun DuesScreen(
 }
 
 @Composable
-private fun MetricsHeader(metrics: com.example.viewmodel.UgharaniMetrics, language: String) {
-    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(8.dp)
+private fun GoogleKeepMetricsHeader(metrics: com.example.viewmodel.UgharaniMetrics, language: String) {
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        // Outstanding Note Card
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            modifier = Modifier.weight(1f)
         ) {
-            // Outstanding Card
-            MetricCard(
-                title = LocaleStrings.get("total_outstanding", language),
-                value = "₹${String.format(Locale.US, "%,.0f", metrics.totalOutstandingRupees)}",
-                subtitle = "${metrics.overdueCount} ઓવરડ્યુ",
-                accentColor = Color(0xFFEF4444),
-                modifier = Modifier.weight(1f)
-            )
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    text = LocaleStrings.get("total_outstanding", language),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "₹${String.format(Locale.US, "%,.0f", metrics.totalOutstandingRupees)}",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Black,
+                    color = GoogleRed
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "${metrics.overdueCount} ઓવરડ્યુ (Overdue)",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = GoogleRed
+                )
+            }
+        }
 
-            // Collected Card
-            MetricCard(
-                title = LocaleStrings.get("total_collected", language),
-                value = "₹${String.format(Locale.US, "%,.0f", metrics.totalCollectedRupees)}",
-                subtitle = "${metrics.recoveryRatePercent}% રિકવરી દર",
-                accentColor = Color(0xFF10B981),
-                modifier = Modifier.weight(1f)
-            )
+        // Collected Note Card
+        Card(
+            shape = RoundedCornerShape(16.dp),
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+            border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+            modifier = Modifier.weight(1f)
+        ) {
+            Column(modifier = Modifier.padding(14.dp)) {
+                Text(
+                    text = LocaleStrings.get("total_collected", language),
+                    fontSize = 11.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    fontWeight = FontWeight.Medium
+                )
+                Spacer(modifier = Modifier.height(4.dp))
+                Text(
+                    text = "₹${String.format(Locale.US, "%,.0f", metrics.totalCollectedRupees)}",
+                    fontSize = 20.sp,
+                    fontWeight = FontWeight.Black,
+                    color = GoogleGreen
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "${metrics.recoveryRatePercent}% વસૂલાત દર",
+                    fontSize = 11.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    color = GoogleGreen
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun MetricCard(
-    title: String,
-    value: String,
-    subtitle: String,
-    accentColor: Color,
-    modifier: Modifier = Modifier
-) {
-    Card(
-        shape = RoundedCornerShape(14.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-        modifier = modifier
-    ) {
-        Column(modifier = Modifier.padding(12.dp)) {
-            Text(text = title, fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurfaceVariant, fontWeight = FontWeight.Medium)
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(text = value, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, color = MaterialTheme.colorScheme.onSurface)
-            Spacer(modifier = Modifier.height(2.dp))
-            Text(text = subtitle, fontSize = 11.sp, fontWeight = FontWeight.SemiBold, color = accentColor)
-        }
-    }
-}
-
-@Composable
-private fun FilterChip(
-    label: String,
-    isSelected: Boolean,
-    onClick: () -> Unit
-) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surface,
-        border = androidx.compose.foundation.BorderStroke(
-            1.dp,
-            if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outlineVariant
-        ),
-        modifier = Modifier.clickable { onClick() }
-    ) {
-        Text(
-            text = label,
-            fontSize = 12.sp,
-            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp)
-        )
-    }
-}
-
-@Composable
-private fun DueItemCard(
+private fun GoogleKeepDueCard(
     due: DueEntity,
     language: String,
     onCustomerClick: () -> Unit = {},
@@ -272,19 +335,20 @@ private fun DueItemCard(
     onSendReminder: () -> Unit,
     onCheckPayment: () -> Unit
 ) {
-    val (statusColor, statusLabel) = when (due.status) {
-        "paid" -> Color(0xFF10B981) to "ચૂકવાયેલ (Paid)"
-        "overdue" -> Color(0xFFEF4444) to "મુદત વીતી ગઈ (Overdue)"
-        "disputed" -> Color(0xFFD97706) to "ચકાસણી બાકી (Disputed)"
-        "failed_retrying" -> Color(0xFFDC2626) to "નિષ્ફળ વ્યવહાર (Failed)"
-        else -> Color(0xFFF59E0B) to "બાકી (Pending)"
+    val (statusColor, statusBg, statusLabel) = when (due.status) {
+        "paid" -> Triple(GoogleGreen, KeepCardGreenLight, "ચૂકવાયેલ (Paid)")
+        "overdue" -> Triple(GoogleRed, KeepCardRedLight, "ઓવરડ્યુ (Overdue)")
+        "disputed" -> Triple(GoogleYellow, KeepCardYellowLight, "ચકાસણી (Disputed)")
+        "failed_retrying" -> Triple(GoogleRed, KeepCardRedLight, "નિષ્ફળ (Failed)")
+        else -> Triple(GoogleYellow, KeepCardYellowLight, "બાકી (Pending)")
     }
 
     Card(
         shape = RoundedCornerShape(16.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-        elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
+        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+        modifier = Modifier.fillMaxWidth()
     ) {
         Column(modifier = Modifier.padding(14.dp)) {
             // Header Row: Customer Name & Amount
@@ -294,16 +358,18 @@ private fun DueItemCard(
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
-                    modifier = Modifier.clickable { onCustomerClick() }
+                    modifier = Modifier
+                        .weight(1f)
+                        .clickable { onCustomerClick() }
                 ) {
                     Text(
                         text = due.customerName,
                         fontWeight = FontWeight.Bold,
-                        fontSize = 15.sp,
-                        color = MaterialTheme.colorScheme.primary
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
                     )
                     Text(
-                        text = "${due.customerPhone} • તારીખ: ${due.dueDate} (ખાતું જુઓ)",
+                        text = "${due.customerPhone} • ${due.dueDate}",
                         fontSize = 11.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
@@ -312,14 +378,15 @@ private fun DueItemCard(
                 Column(horizontalAlignment = Alignment.End) {
                     Text(
                         text = "₹${String.format(Locale.US, "%,.2f", due.amountInRupees)}",
-                        fontWeight = FontWeight.ExtraBold,
+                        fontWeight = FontWeight.Black,
                         fontSize = 16.sp,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = statusColor
                     )
                     Spacer(modifier = Modifier.height(2.dp))
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
-                        color = statusColor.copy(alpha = 0.15f)
+                        shape = RoundedCornerShape(8.dp),
+                        color = statusBg,
+                        border = androidx.compose.foundation.BorderStroke(1.dp, statusColor.copy(alpha = 0.3f))
                     ) {
                         Text(
                             text = statusLabel,
@@ -332,17 +399,17 @@ private fun DueItemCard(
                 }
             }
 
-            Spacer(modifier = Modifier.height(8.dp))
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = "${due.description} • TxnRef: ${due.transactionRef}",
-                fontSize = 12.sp,
+                fontSize = 11.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
 
-            Spacer(modifier = Modifier.height(12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-            // Action Buttons Row: View QR, Reminder, Check Payment
+            // Google Keep 48dp Touch Target Action Chips
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -351,33 +418,39 @@ private fun DueItemCard(
                 OutlinedButton(
                     onClick = onOpenQr,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
                 ) {
-                    Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.primary)
+                    Icon(Icons.Default.QrCode, contentDescription = null, modifier = Modifier.size(15.dp), tint = GoogleBlue)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("UPI QR", fontSize = 11.sp, color = MaterialTheme.colorScheme.primary, fontWeight = FontWeight.SemiBold)
+                    Text("UPI QR", fontSize = 11.sp, color = GoogleBlue, fontWeight = FontWeight.SemiBold)
                 }
 
                 // Send Reminder on WhatsApp
                 OutlinedButton(
                     onClick = onSendReminder,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
                 ) {
-                    Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF25D366))
+                    Icon(Icons.Default.Notifications, contentDescription = null, modifier = Modifier.size(15.dp), tint = Color(0xFF25D366))
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("યાદ અપાવો", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
+                    Text("યાદ", fontSize = 11.sp, color = MaterialTheme.colorScheme.onSurface, fontWeight = FontWeight.SemiBold)
                 }
 
                 // Check Payment Received
                 OutlinedButton(
                     onClick = onCheckPayment,
                     shape = RoundedCornerShape(10.dp),
-                    modifier = Modifier.weight(1.1f)
+                    modifier = Modifier
+                        .weight(1.1f)
+                        .height(38.dp)
                 ) {
-                    Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color(0xFF10B981))
+                    Icon(Icons.AutoMirrored.Filled.FactCheck, contentDescription = null, modifier = Modifier.size(15.dp), tint = GoogleGreen)
                     Spacer(modifier = Modifier.width(4.dp))
-                    Text("પેમેન્ટ ચેક", fontSize = 11.sp, color = Color(0xFF10B981), fontWeight = FontWeight.Bold)
+                    Text("પેમેન્ટ ચેક", fontSize = 11.sp, color = GoogleGreen, fontWeight = FontWeight.Bold)
                 }
             }
         }

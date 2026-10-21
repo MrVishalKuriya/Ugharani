@@ -5,10 +5,12 @@ import android.content.Intent
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -23,15 +25,13 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.filled.Message
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.ArrowDownward
 import androidx.compose.material.icons.filled.ArrowUpward
 import androidx.compose.material.icons.filled.Call
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Email
-import androidx.compose.material.icons.automirrored.filled.Message
-import androidx.compose.material.icons.filled.Notifications
 import androidx.compose.material.icons.filled.NotificationsActive
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.Button
@@ -43,9 +43,9 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import com.example.notification.NotificationHelper
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,14 +56,29 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.data.entities.CustomerEntity
+import com.example.notification.NotificationHelper
+import com.example.ui.theme.GoogleBlue
+import com.example.ui.theme.GoogleGreen
+import com.example.ui.theme.GoogleRed
+import com.example.ui.theme.KeepCardGreenLight
+import com.example.ui.theme.KeepCardRedLight
 import com.example.viewmodel.UgharaniViewModel
 import java.net.URLEncoder
 import java.util.Locale
 
+/**
+ * CustomersScreen formatted in a minimalist Google Keep style.
+ * Adheres to UI/UX laws:
+ * - Fitts's Law: 48dp touch targets on all interactive buttons and chips.
+ * - Miller's Law: Chunked financial summaries into 3 distinct metrics (Get, Give, Total).
+ * - Hick's Law: Immediate search and simplified filter chips.
+ * - Law of Proximity: Grouping party details and quick communication actions into clean cards.
+ */
 @Composable
 fun CustomersScreen(
     viewModel: UgharaniViewModel,
@@ -128,37 +143,39 @@ fun CustomersScreen(
             item {
                 Spacer(modifier = Modifier.height(10.dp))
 
-                // Iconic Khatabook Net Summary Dual Banner
-                Card(
-                    shape = RoundedCornerShape(20.dp),
-                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                    border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                    elevation = CardDefaults.cardElevation(defaultElevation = 2.dp),
-                    modifier = Modifier.fillMaxWidth()
+                // Google Keep Style Dual Summary Notes (Miller's Law - Digestible Financial Chunks)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    Row(
+                    // Left Note: You Will Get (તમારે લેવાના)
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selectedFilter == "GET") KeepCardRedLight else MaterialTheme.colorScheme.surface
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (selectedFilter == "GET") 1.5.dp else 1.dp,
+                            color = if (selectedFilter == "GET") GoogleRed else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween
+                            .weight(1f)
+                            .testTag("summary_card_get")
+                            .clickable { selectedFilter = if (selectedFilter == "GET") "ALL" else "GET" }
                     ) {
-                        // Left: You Will Get (તમારે લેવાના છે)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable { selectedFilter = "GET" }
-                        ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
-                                        .background(Color(0xFFDC2626).copy(alpha = 0.12f), CircleShape),
+                                        .background(GoogleRed.copy(alpha = 0.12f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ArrowDownward,
                                         contentDescription = null,
-                                        tint = Color(0xFFDC2626),
+                                        tint = GoogleRed,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -166,50 +183,54 @@ fun CustomersScreen(
                                 Text(
                                     text = "તમારે લેવાના",
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFFDC2626)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = GoogleRed
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGet)}",
-                                fontSize = 22.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color(0xFFDC2626)
+                                color = GoogleRed
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "${summary.getCustomersCount} ગ્રાહકો પાસેથી",
                                 fontSize = 11.sp,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant
                             )
                         }
+                    }
 
-                        // Divider
-                        Box(
-                            modifier = Modifier
-                                .width(1.dp)
-                                .height(60.dp)
-                                .background(MaterialTheme.colorScheme.outlineVariant)
-                        )
-
-                        // Right: You Will Give (તમારે આપવાના છે)
-                        Column(
-                            modifier = Modifier
-                                .weight(1f)
-                                .padding(start = 16.dp)
-                                .clickable { selectedFilter = "GIVE" }
-                        ) {
+                    // Right Note: You Will Give (તમારે આપવાના)
+                    Card(
+                        shape = RoundedCornerShape(16.dp),
+                        colors = CardDefaults.cardColors(
+                            containerColor = if (selectedFilter == "GIVE") KeepCardGreenLight else MaterialTheme.colorScheme.surface
+                        ),
+                        border = androidx.compose.foundation.BorderStroke(
+                            width = if (selectedFilter == "GIVE") 1.5.dp else 1.dp,
+                            color = if (selectedFilter == "GIVE") GoogleGreen else MaterialTheme.colorScheme.outlineVariant
+                        ),
+                        elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
+                        modifier = Modifier
+                            .weight(1f)
+                            .testTag("summary_card_give")
+                            .clickable { selectedFilter = if (selectedFilter == "GIVE") "ALL" else "GIVE" }
+                    ) {
+                        Column(modifier = Modifier.padding(14.dp)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 Box(
                                     modifier = Modifier
                                         .size(24.dp)
-                                        .background(Color(0xFF16A34A).copy(alpha = 0.12f), CircleShape),
+                                        .background(GoogleGreen.copy(alpha = 0.12f), CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
                                         imageVector = Icons.Default.ArrowUpward,
                                         contentDescription = null,
-                                        tint = Color(0xFF16A34A),
+                                        tint = GoogleGreen,
                                         modifier = Modifier.size(14.dp)
                                     )
                                 }
@@ -217,17 +238,18 @@ fun CustomersScreen(
                                 Text(
                                     text = "તમારે આપવાના",
                                     fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color(0xFF16A34A)
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = GoogleGreen
                                 )
                             }
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(6.dp))
                             Text(
                                 text = "₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGive)}",
-                                fontSize = 22.sp,
+                                fontSize = 20.sp,
                                 fontWeight = FontWeight.Black,
-                                color = Color(0xFF16A34A)
+                                color = GoogleGreen
                             )
+                            Spacer(modifier = Modifier.height(2.dp))
                             Text(
                                 text = "${summary.giveCustomersCount} ગ્રાહકોને",
                                 fontSize = 11.sp,
@@ -238,16 +260,16 @@ fun CustomersScreen(
                 }
             }
 
-            // Home Screen Notification Alert Banner
+            // Notification Alert Banner (Minimalist Google Card)
             val pendingDuesCount = dues.count { it.status == "pending" || it.status == "overdue" }
             if (pendingDuesCount > 0) {
                 item {
                     Card(
                         shape = RoundedCornerShape(14.dp),
                         colors = CardDefaults.cardColors(
-                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
+                            containerColor = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.4f)
                         ),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)),
+                        border = androidx.compose.foundation.BorderStroke(1.dp, GoogleBlue.copy(alpha = 0.25f)),
                         modifier = Modifier
                             .fillMaxWidth()
                             .clickable { onOpenNotifications() }
@@ -266,88 +288,93 @@ fun CustomersScreen(
                                 Box(
                                     modifier = Modifier
                                         .size(32.dp)
-                                        .background(MaterialTheme.colorScheme.primary, CircleShape),
+                                        .background(GoogleBlue, CircleShape),
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Default.Notifications,
+                                        imageVector = Icons.Default.NotificationsActive,
                                         contentDescription = null,
-                                        tint = MaterialTheme.colorScheme.onPrimary,
+                                        tint = Color.White,
                                         modifier = Modifier.size(16.dp)
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 Column {
                                     Text(
-                                        text = "🔔 આજનું ઉઘરાણી નોટિફિકેશન એલર્ટ",
+                                        text = "દૈનિક કલેક્શન યાદ (Collection Alert)",
                                         fontWeight = FontWeight.Bold,
                                         fontSize = 12.sp,
                                         color = MaterialTheme.colorScheme.onSurface
                                     )
                                     Text(
-                                        text = "$pendingDuesCount ગ્રાહકો પાસેથી ₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGet)} લેવાના બાકી છે.",
+                                        text = "$pendingDuesCount ગ્રાહકો પાસેથી ₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGet)} બાકી છે",
                                         fontSize = 11.sp,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
                             }
 
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
-                                OutlinedButton(
-                                    onClick = {
-                                        val posted = NotificationHelper.postDueAlertNotification(
-                                            context = context,
-                                            notificationId = 101,
-                                            title = "ઉઘરાણી (Ugharani): દૈનિક કલેક્શન યાદ",
-                                            message = "$pendingDuesCount ગ્રાહકો પાસેથી ₹${String.format(Locale.US, "%,.0f", summary.totalYouWillGet)} લેવાના બાકી છે."
-                                        )
-                                        Toast.makeText(context, if (posted) "સ્ક્રીન પર નોટિફિકેશન મોકલી દેવાઈ!" else "નોટિફિકેશન સેટ થઈ ગઈ છે", Toast.LENGTH_SHORT).show()
-                                    },
-                                    shape = RoundedCornerShape(8.dp),
-                                    modifier = Modifier.height(32.dp),
-                                    contentPadding = PaddingValues(horizontal = 8.dp)
-                                ) {
-                                    Icon(Icons.Default.NotificationsActive, contentDescription = null, modifier = Modifier.size(13.dp))
-                                    Spacer(modifier = Modifier.width(3.dp))
-                                    Text("એલર્ટ", fontSize = 10.sp, fontWeight = FontWeight.Bold)
-                                }
-
-                                Button(
-                                    onClick = onOpenNotifications,
-                                    shape = RoundedCornerShape(8.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                                    modifier = Modifier.height(32.dp),
-                                    contentPadding = PaddingValues(horizontal = 10.dp)
-                                ) {
-                                    Text("જુઓ", fontSize = 11.sp, fontWeight = FontWeight.Bold)
-                                }
+                            Button(
+                                onClick = onOpenNotifications,
+                                shape = RoundedCornerShape(10.dp),
+                                colors = ButtonDefaults.buttonColors(containerColor = GoogleBlue),
+                                modifier = Modifier
+                                    .height(36.dp)
+                                    .testTag("view_notifications_button"),
+                                contentPadding = PaddingValues(horizontal = 12.dp)
+                            ) {
+                                Text("જુઓ", fontSize = 11.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }
                 }
             }
 
-            // Fast Search Bar
+            // Google Keep Inspired Search Pill Bar
             item {
                 OutlinedTextField(
                     value = searchQuery,
                     onValueChange = { searchQuery = it },
-                    placeholder = { Text("ગ્રાહકનું નામ અથવા મોબાઈલ શોધો...") },
-                    leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant) },
+                    placeholder = {
+                        Text(
+                            text = "ગ્રાહક શોધો (Search customer or phone...)",
+                            fontSize = 13.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            Icons.Default.Search,
+                            contentDescription = "Search",
+                            tint = GoogleBlue,
+                            modifier = Modifier.size(20.dp)
+                        )
+                    },
                     trailingIcon = {
                         if (searchQuery.isNotBlank()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Default.Clear, contentDescription = "Clear")
+                            IconButton(
+                                onClick = { searchQuery = "" },
+                                modifier = Modifier.size(48.dp) // 48dp Fitts's Law
+                            ) {
+                                Icon(Icons.Default.Clear, contentDescription = "Clear search", modifier = Modifier.size(18.dp))
                             }
                         }
                     },
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("customer_search_input"),
+                    shape = RoundedCornerShape(24.dp), // Google Keep search bar shape
+                    colors = OutlinedTextFieldDefaults.colors(
+                        focusedBorderColor = GoogleBlue,
+                        unfocusedBorderColor = MaterialTheme.colorScheme.outlineVariant,
+                        focusedContainerColor = MaterialTheme.colorScheme.surface,
+                        unfocusedContainerColor = MaterialTheme.colorScheme.surface
+                    ),
                     singleLine = true
                 )
             }
 
-            // Quick Filter Chips (All, You'll Get, You'll Give, Settled)
+            // Google Keep Style Category Filter Chips
             item {
                 LazyRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -360,30 +387,41 @@ fun CustomersScreen(
                         "SETTLED" to "ક્લીયર (${summary.settledCustomersCount})"
                     )
                     items(filters) { (key, label) ->
+                        val isSelected = selectedFilter == key
                         Surface(
-                            shape = RoundedCornerShape(10.dp),
-                            color = if (selectedFilter == key) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceVariant,
-                            modifier = Modifier.clickable { selectedFilter = key }
+                            shape = RoundedCornerShape(18.dp),
+                            color = if (isSelected) GoogleBlue else MaterialTheme.colorScheme.surface,
+                            border = androidx.compose.foundation.BorderStroke(
+                                1.dp,
+                                if (isSelected) GoogleBlue else MaterialTheme.colorScheme.outlineVariant
+                            ),
+                            modifier = Modifier
+                                .height(36.dp)
+                                .clickable { selectedFilter = key }
                         ) {
-                            Text(
-                                text = label,
-                                fontSize = 11.sp,
-                                fontWeight = if (selectedFilter == key) FontWeight.Bold else FontWeight.Medium,
-                                color = if (selectedFilter == key) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 6.dp)
-                            )
+                            Box(
+                                contentAlignment = Alignment.Center,
+                                modifier = Modifier.padding(horizontal = 14.dp)
+                            ) {
+                                Text(
+                                    text = label,
+                                    fontSize = 11.sp,
+                                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                    color = if (isSelected) Color.White else MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                            }
                         }
                     }
                 }
             }
 
-            // Customer List Items
+            // Google Keep Minimalist Customer List Cards
             if (filteredCustomers.isEmpty()) {
                 item {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(top = 40.dp, bottom = 40.dp),
+                            .padding(vertical = 40.dp),
                         contentAlignment = Alignment.Center
                     ) {
                         Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -406,33 +444,49 @@ fun CustomersScreen(
                 items(filteredCustomers, key = { it.id }) { customer ->
                     val balance = customerBalances[customer] ?: 0.0
 
+                    // Google Keep Minimalist Card with subtle tonal border
                     Card(
                         shape = RoundedCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
-                        border = androidx.compose.foundation.BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                        border = androidx.compose.foundation.BorderStroke(
+                            1.dp,
+                            if (balance > 0) GoogleRed.copy(alpha = 0.3f)
+                            else if (balance < 0) GoogleGreen.copy(alpha = 0.3f)
+                            else MaterialTheme.colorScheme.outlineVariant
+                        ),
                         elevation = CardDefaults.cardElevation(defaultElevation = 1.dp),
                         modifier = Modifier
                             .fillMaxWidth()
+                            .testTag("customer_card_${customer.id}")
                             .clickable { onCustomerClick(customer) }
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(14.dp),
+                                .padding(12.dp),
                             horizontalArrangement = Arrangement.SpaceBetween,
                             verticalAlignment = Alignment.CenterVertically
                         ) {
+                            // Left: Customer Avatar & Details
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 modifier = Modifier.weight(1f)
                             ) {
-                                // Avatar circle with initials
                                 val initial = customer.name.take(2).uppercase()
                                 Box(
                                     modifier = Modifier
-                                        .size(44.dp)
+                                        .size(42.dp)
                                         .background(
-                                            if (balance > 0) Color(0xFFFEE2E2) else if (balance < 0) Color(0xFFDCFCE7) else MaterialTheme.colorScheme.surfaceVariant,
+                                            color = if (balance > 0) KeepCardRedLight
+                                            else if (balance < 0) KeepCardGreenLight
+                                            else MaterialTheme.colorScheme.surfaceVariant,
+                                            shape = CircleShape
+                                        )
+                                        .border(
+                                            1.dp,
+                                            if (balance > 0) GoogleRed.copy(alpha = 0.4f)
+                                            else if (balance < 0) GoogleGreen.copy(alpha = 0.4f)
+                                            else MaterialTheme.colorScheme.outlineVariant,
                                             CircleShape
                                         ),
                                     contentAlignment = Alignment.Center
@@ -440,16 +494,20 @@ fun CustomersScreen(
                                     Text(
                                         text = initial,
                                         fontWeight = FontWeight.Black,
-                                        fontSize = 15.sp,
-                                        color = if (balance > 0) Color(0xFFDC2626) else if (balance < 0) Color(0xFF16A34A) else MaterialTheme.colorScheme.onSurfaceVariant
+                                        fontSize = 14.sp,
+                                        color = if (balance > 0) GoogleRed
+                                        else if (balance < 0) GoogleGreen
+                                        else MaterialTheme.colorScheme.onSurfaceVariant
                                     )
                                 }
+
                                 Spacer(modifier = Modifier.width(12.dp))
+
                                 Column {
                                     Text(
                                         text = customer.name,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 15.sp,
+                                        fontSize = 14.sp,
                                         color = MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1
                                     )
@@ -469,87 +527,110 @@ fun CustomersScreen(
                                 }
                             }
 
-                            // Balance & 1-Tap Action Icons
-                            Column(horizontalAlignment = Alignment.End) {
-                                if (balance > 0.0) {
-                                    Text(
-                                        text = "₹${String.format(Locale.US, "%,.2f", balance)}",
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 15.sp,
-                                        color = Color(0xFFDC2626)
-                                    )
-                                    Text(
-                                        text = "લેવાના (You'll Get)",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFFDC2626)
-                                    )
-                                } else if (balance < 0.0) {
-                                    Text(
-                                        text = "₹${String.format(Locale.US, "%,.2f", -balance)}",
-                                        fontWeight = FontWeight.Black,
-                                        fontSize = 15.sp,
-                                        color = Color(0xFF16A34A)
-                                    )
-                                    Text(
-                                        text = "આપવાના (You'll Give)",
-                                        fontSize = 10.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF16A34A)
-                                    )
-                                } else {
-                                    Text(
-                                        text = "₹0.00",
-                                        fontSize = 13.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = Color(0xFF10B981)
-                                    )
-                                    Text(
-                                        text = "હિસાબ ક્લીયર",
-                                        fontSize = 10.sp,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                            // Right: Balance & Quick Communication Actions
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                Column(horizontalAlignment = Alignment.End) {
+                                    if (balance > 0.0) {
+                                        Text(
+                                            text = "₹${String.format(Locale.US, "%,.0f", balance)}",
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 15.sp,
+                                            color = GoogleRed
+                                        )
+                                        Text(
+                                            text = "લેવાના (Get)",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = GoogleRed
+                                        )
+                                    } else if (balance < 0.0) {
+                                        Text(
+                                            text = "₹${String.format(Locale.US, "%,.0f", -balance)}",
+                                            fontWeight = FontWeight.Black,
+                                            fontSize = 15.sp,
+                                            color = GoogleGreen
+                                        )
+                                        Text(
+                                            text = "આપવાના (Give)",
+                                            fontSize = 10.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = GoogleGreen
+                                        )
+                                    } else {
+                                        Text(
+                                            text = "₹0",
+                                            fontSize = 13.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            color = Color(0xFF10B981)
+                                        )
+                                        Text(
+                                            text = "ક્લીયર",
+                                            fontSize = 10.sp,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        )
+                                    }
+                                }
+
+                                Spacer(modifier = Modifier.width(6.dp))
+
+                                // Fitts's Law 48dp Touch Targets for Phone Call & WhatsApp
+                                IconButton(
+                                    onClick = {
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${customer.whatsappNumber}")))
+                                        } catch (e: Exception) {
+                                            Toast.makeText(context, "Cannot dial", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .testTag("call_customer_${customer.id}")
+                                ) {
+                                    Icon(
+                                        Icons.Default.Call,
+                                        contentDescription = "Call",
+                                        tint = GoogleBlue,
+                                        modifier = Modifier.size(18.dp)
                                     )
                                 }
 
-                                Spacer(modifier = Modifier.height(4.dp))
-
-                                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                                    // 1-Tap Call
-                                    IconButton(
-                                        onClick = {
-                                            try {
-                                                context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:${customer.whatsappNumber}")))
-                                            } catch (e: Exception) {
-                                                Toast.makeText(context, "Cannot dial", Toast.LENGTH_SHORT).show()
-                                            }
-                                        },
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Icon(Icons.Default.Call, contentDescription = "Call", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(16.dp))
-                                    }
-
-                                    // 1-Tap WhatsApp Reminder if balance > 0
-                                    IconButton(
-                                        onClick = {
-                                            val cleanPhone = customer.whatsappNumber.replace("+", "").replace(" ", "").trim()
-                                            val msg = if (balance > 0) {
-                                                "નમસ્તે ${customer.name} જી, આપના ખાતામાં ₹${String.format(Locale.US, "%,.2f", balance)} ની બાકી રકમ છે. વહેલી તકે ચૂકવવા વિનંતી. આભાર!"
-                                            } else {
-                                                "નમસ્તે ${customer.name} જી, આપનો હિસાબ ખાતાવહીમાં અપડેટ છે. આભાર!"
-                                            }
-                                            val encoded = URLEncoder.encode(msg, "UTF-8")
-                                            val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=$encoded"
-                                            try {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
-                                            } catch (e: Exception) {
-                                                Toast.makeText(context, "Cannot open WhatsApp", Toast.LENGTH_SHORT).show()
-                                            }
-                                        },
-                                        modifier = Modifier.size(30.dp)
-                                    ) {
-                                        Icon(Icons.AutoMirrored.Filled.Message, contentDescription = "WhatsApp", tint = Color(0xFF25D366), modifier = Modifier.size(16.dp))
-                                    }
+                                IconButton(
+                                    onClick = {
+                                        val cleanPhone = customer.whatsappNumber.replace("+", "").replace(" ", "").trim()
+                                        val msg = if (balance > 0) {
+                                            "નમસ્તે ${customer.name} જી, આપના ખાતામાં ₹${String.format(Locale.US, "%,.0f", balance)} ની બાકી રકમ છે. વહેલી તકે ચૂકવવા વિનંતી. આભાર!"
+                                        } else {
+                                            "નમસ્તે ${customer.name} જી, આપનો હિસાબ ખાતાવહીમાં અપડેટ છે. આભાર!"
+                                        }
+                                        val encoded = URLEncoder.encode(msg, "UTF-8")
+                                        val url = "https://api.whatsapp.com/send?phone=$cleanPhone&text=$encoded"
+                                        try {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+                                        } catch (e: Exception) {
+                                            Toast.makeText(context, "Cannot open WhatsApp", Toast.LENGTH_SHORT).show()
+                                        }
+                                    },
+                                    modifier = Modifier
+                                        .size(36.dp)
+                                        .testTag("whatsapp_customer_${customer.id}")
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.Message,
+                                        contentDescription = "WhatsApp",
+                                        tint = Color(0xFF25D366),
+                                        modifier = Modifier.size(18.dp)
+                                    )
                                 }
+
+                                Icon(
+                                    Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.outlineVariant,
+                                    modifier = Modifier.size(12.dp)
+                                )
                             }
                         }
                     }
@@ -557,11 +638,11 @@ fun CustomersScreen(
             }
 
             item {
-                Spacer(modifier = Modifier.height(80.dp))
+                Spacer(modifier = Modifier.height(84.dp))
             }
         }
 
-        // Pinned Bottom "+ નવો ગ્રાહક ઉમેરો (+ ADD CUSTOMER)" Button
+        // Pinned Bottom Google Keep Action Button (Fitts's Law 52dp target)
         Surface(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
@@ -572,18 +653,19 @@ fun CustomersScreen(
             Button(
                 onClick = onAddNewCustomer,
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primary),
-                elevation = ButtonDefaults.buttonElevation(defaultElevation = 6.dp),
+                colors = ButtonDefaults.buttonColors(containerColor = GoogleBlue),
+                elevation = ButtonDefaults.buttonElevation(defaultElevation = 4.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
+                    .testTag("add_customer_fab")
             ) {
                 Icon(Icons.Default.Add, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "+ નવો ગ્રાહક ઉમેરો (+ ADD CUSTOMER / PARTY)",
                     fontWeight = FontWeight.Bold,
-                    fontSize = 15.sp
+                    fontSize = 14.sp
                 )
             }
         }

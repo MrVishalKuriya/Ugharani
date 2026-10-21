@@ -131,4 +131,26 @@ class ExampleRobolectricTest {
         assertEquals("DARK", storedInDb)
     }
   }
+
+  @Test
+  fun `verify QrScannerHelper decodes UPI payment QR bitmap`() {
+    val upiString = "upi://pay?pa=vishal.patel@okhdfcbank&pn=Shri%20Ganesh&am=1500.00&cu=INR&tn=Invoice123"
+    val writer = com.google.zxing.qrcode.QRCodeWriter()
+    val bitMatrix = writer.encode(upiString, com.google.zxing.BarcodeFormat.QR_CODE, 100, 100)
+    val width = bitMatrix.width
+    val height = bitMatrix.height
+    val bitmap = android.graphics.Bitmap.createBitmap(width, height, android.graphics.Bitmap.Config.ARGB_8888)
+    for (x in 0 until width) {
+      for (y in 0 until height) {
+        bitmap.setPixel(x, y, if (bitMatrix.get(x, y)) android.graphics.Color.BLACK else android.graphics.Color.WHITE)
+      }
+    }
+
+    val decoded = com.example.ui.components.QrScannerHelper.decodeQrFromBitmap(bitmap)
+    assertEquals(upiString, decoded)
+
+    val validation = UpiManager.validateAndParseUpiString(decoded!!, "vishal.patel@okhdfcbank")
+    assertTrue(validation.isValid)
+    assertEquals(1500.0, validation.parsedData?.amount ?: 0.0, 0.01)
+  }
 }

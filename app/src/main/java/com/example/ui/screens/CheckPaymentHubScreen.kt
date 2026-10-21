@@ -50,7 +50,14 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.ScrollableTabRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Tab
+import androidx.compose.material3.ExtendedFloatingActionButton
+import androidx.compose.material3.FloatingActionButtonDefaults
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.testTag
+import com.example.ui.components.QrScannerModal
+import com.example.ui.components.PaymentVerificationModal
+import com.example.ui.theme.GoogleBlue
+import com.example.ui.theme.GoogleGreen
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -104,102 +111,158 @@ fun CheckPaymentHubScreen(
         "QR કોડ ડાયગ્નોસ્ટિક" to "QR Lab"
     )
 
-    Column(
+    var showQrScannerModal by remember { mutableStateOf(false) }
+    var scannedQrForVerification by remember { mutableStateOf<String?>(null) }
+
+    Box(
         modifier = Modifier
             .fillMaxSize()
             .background(MaterialTheme.colorScheme.background)
     ) {
-        // Hub Banner Header
-        Surface(
-            color = MaterialTheme.colorScheme.surfaceVariant,
-            modifier = Modifier.fillMaxWidth()
+        Column(
+            modifier = Modifier.fillMaxSize()
         ) {
-            Column(modifier = Modifier.padding(16.dp)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(38.dp)
-                            .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Shield,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(22.dp)
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(12.dp))
-                    Column {
-                        Text(
-                            text = LocaleStrings.get("qr_check_title", profile.language),
-                            color = MaterialTheme.colorScheme.onSurface,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 16.sp
-                        )
-                        Text(
-                            text = "NPCI સ્ટાન્ડર્ડ QR & બેંક સેટલમેન્ટ વેરિફિકેશન",
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            fontSize = 12.sp
-                        )
+            // Hub Banner Header
+            Surface(
+                color = MaterialTheme.colorScheme.surfaceVariant,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(16.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Box(
+                            modifier = Modifier
+                                .size(38.dp)
+                                .background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Shield,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(12.dp))
+                        Column {
+                            Text(
+                                text = LocaleStrings.get("qr_check_title", profile.language),
+                                color = MaterialTheme.colorScheme.onSurface,
+                                fontWeight = FontWeight.Bold,
+                                fontSize = 16.sp
+                            )
+                            Text(
+                                text = "NPCI સ્ટાન્ડર્ડ QR & બેંક સેટલમેન્ટ વેરિફિકેશન",
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                fontSize = 12.sp
+                            )
+                        }
                     }
                 }
             }
-        }
 
-        // Sub Tabs
-        ScrollableTabRow(
-            selectedTabIndex = selectedSubTab,
-            containerColor = MaterialTheme.colorScheme.surface,
-            contentColor = MaterialTheme.colorScheme.primary,
-            edgePadding = 12.dp
-        ) {
-            tabs.forEachIndexed { index, (titleGu, _) ->
-                Tab(
-                    selected = selectedSubTab == index,
-                    onClick = { selectedSubTab = index },
-                    text = {
-                        Text(
-                            text = titleGu,
-                            fontWeight = if (selectedSubTab == index) FontWeight.Bold else FontWeight.Medium,
-                            fontSize = 13.sp
-                        )
-                    }
+            // Sub Tabs
+            ScrollableTabRow(
+                selectedTabIndex = selectedSubTab,
+                containerColor = MaterialTheme.colorScheme.surface,
+                contentColor = MaterialTheme.colorScheme.primary,
+                edgePadding = 12.dp
+            ) {
+                tabs.forEachIndexed { index, (titleGu, _) ->
+                    Tab(
+                        selected = selectedSubTab == index,
+                        onClick = { selectedSubTab = index },
+                        text = {
+                            Text(
+                                text = titleGu,
+                                fontWeight = if (selectedSubTab == index) FontWeight.Bold else FontWeight.Medium,
+                                fontSize = 13.sp
+                            )
+                        }
+                    )
+                }
+            }
+
+            when (selectedSubTab) {
+                0 -> UtrLookupSection(
+                    searchedUtr = searchedUtr,
+                    onUtrChanged = { viewModel.updateSearchedUtr(it) },
+                    onSearch = { viewModel.lookupUtr(searchedUtr) },
+                    lookupResult = utrLookupResult,
+                    notFound = utrNotFound,
+                    profile = profile,
+                    onUpdateStatus = { record, newStatus, notes ->
+                        viewModel.updatePaymentVerificationStatus(record, newStatus, notes)
+                    },
+                    recentPayments = payments
+                )
+                1 -> FailedTransactionsSection(
+                    dues = dues.filter { it.status == "failed_retrying" || it.status == "disputed" },
+                    payments = payments.filter {
+                        it.verificationStatus == PaymentVerificationStatus.FAILED_BOUNCED.name ||
+                                it.verificationStatus == PaymentVerificationStatus.CLAIMED_UNCONFIRMED.name
+                    },
+                    profile = profile,
+                    onRetry = { due -> onOpenQrForDue(due) }
+                )
+                2 -> QrLabSection(
+                    qrInput = qrInputString,
+                    onInputChange = { viewModel.updateQrInputString(it) },
+                    onValidate = { viewModel.validateQrString(qrInputString) },
+                    validationResult = validationResult,
+                    profile = profile,
+                    onSampleValid = { viewModel.testWithSampleValidQr() },
+                    onSampleTampered = { viewModel.testWithSampleTamperedQr() },
+                    onSampleCorrupted = { viewModel.testWithSampleCorruptedQr() },
+                    onLaunchScanner = { showQrScannerModal = true }
                 )
             }
         }
 
-        when (selectedSubTab) {
-            0 -> UtrLookupSection(
-                searchedUtr = searchedUtr,
-                onUtrChanged = { viewModel.updateSearchedUtr(it) },
-                onSearch = { viewModel.lookupUtr(searchedUtr) },
-                lookupResult = utrLookupResult,
-                notFound = utrNotFound,
-                profile = profile,
-                onUpdateStatus = { record, newStatus, notes ->
-                    viewModel.updatePaymentVerificationStatus(record, newStatus, notes)
-                },
-                recentPayments = payments
+        // Clean Floating Action Button consistent with Google Material 3 Design
+        ExtendedFloatingActionButton(
+            onClick = { showQrScannerModal = true },
+            containerColor = GoogleBlue,
+            contentColor = Color.White,
+            shape = RoundedCornerShape(16.dp),
+            elevation = FloatingActionButtonDefaults.elevation(defaultElevation = 6.dp),
+            modifier = Modifier
+                .align(Alignment.BottomEnd)
+                .padding(20.dp)
+                .testTag("scan_payment_qr_fab")
+        ) {
+            Icon(
+                imageVector = Icons.Default.QrCodeScanner,
+                contentDescription = "Scan Payment QR",
+                modifier = Modifier.size(22.dp)
             )
-            1 -> FailedTransactionsSection(
-                dues = dues.filter { it.status == "failed_retrying" || it.status == "disputed" },
-                payments = payments.filter {
-                    it.verificationStatus == PaymentVerificationStatus.FAILED_BOUNCED.name ||
-                            it.verificationStatus == PaymentVerificationStatus.CLAIMED_UNCONFIRMED.name
-                },
-                profile = profile,
-                onRetry = { due -> onOpenQrForDue(due) }
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = "QR સ્કેન કરો (Scan QR)",
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp
             )
-            2 -> QrLabSection(
-                qrInput = qrInputString,
-                onInputChange = { viewModel.updateQrInputString(it) },
-                onValidate = { viewModel.validateQrString(qrInputString) },
-                validationResult = validationResult,
-                profile = profile,
-                onSampleValid = { viewModel.testWithSampleValidQr() },
-                onSampleTampered = { viewModel.testWithSampleTamperedQr() },
-                onSampleCorrupted = { viewModel.testWithSampleCorruptedQr() }
+        }
+
+        // QR Code Scanner Modal (Live CameraX + Photo Picker)
+        if (showQrScannerModal) {
+            QrScannerModal(
+                onDismiss = { showQrScannerModal = false },
+                onQrScanned = { rawQr ->
+                    showQrScannerModal = false
+                    scannedQrForVerification = rawQr
+                }
+            )
+        }
+
+        // Payment Verification Modal (decodes payment, checks tampering, records payment in khata)
+        if (scannedQrForVerification != null) {
+            PaymentVerificationModal(
+                scannedQrString = scannedQrForVerification!!,
+                viewModel = viewModel,
+                onDismiss = { scannedQrForVerification = null },
+                onPaymentVerifiedAndRecorded = {
+                    scannedQrForVerification = null
+                }
             )
         }
     }
@@ -587,7 +650,8 @@ private fun QrLabSection(
     profile: com.example.data.entities.ProfileEntity,
     onSampleValid: () -> Unit,
     onSampleTampered: () -> Unit,
-    onSampleCorrupted: () -> Unit
+    onSampleCorrupted: () -> Unit,
+    onLaunchScanner: () -> Unit = {}
 ) {
     val context = LocalContext.current
 
@@ -636,14 +700,23 @@ private fun QrLabSection(
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
                         Button(
-                            onClick = onValidate,
+                            onClick = onLaunchScanner,
                             shape = RoundedCornerShape(10.dp),
-                            colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF1E3A8A)),
-                            modifier = Modifier.weight(1f)
+                            colors = ButtonDefaults.buttonColors(containerColor = GoogleBlue),
+                            modifier = Modifier.weight(1.2f)
                         ) {
                             Icon(Icons.Default.QrCodeScanner, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.width(6.dp))
-                            Text("QR તપાસો (Analyze)", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                            Text("કેમેરા સ્કેન", fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                        }
+
+                        Button(
+                            onClick = onValidate,
+                            shape = RoundedCornerShape(10.dp),
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.primaryContainer),
+                            modifier = Modifier.weight(1f)
+                        ) {
+                            Text("ચકાસો", fontWeight = FontWeight.Bold, fontSize = 12.sp, color = MaterialTheme.colorScheme.onPrimaryContainer)
                         }
 
                         OutlinedButton(

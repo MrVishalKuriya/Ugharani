@@ -1,0 +1,282 @@
+import React, { useState } from 'react';
+import confetti from 'canvas-confetti';
+import { CustomerEntity, DueEntity, UpiValidationResult } from '../../../shared/types';
+import { X, ShieldCheck, CheckCircle2, AlertTriangle, Building, User, IndianRupee, FileText, ArrowRight } from 'lucide-react';
+
+interface PaymentVerificationModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  validationResult: UpiValidationResult | null;
+  customers: CustomerEntity[];
+  dues: DueEntity[];
+  onConfirmSettlement: (data: {
+    customerId: string;
+    customerName: string;
+    customerPhone: string;
+    amount: number;
+    dueId?: string;
+    utr: string;
+    notes: string;
+  }) => void;
+  language: 'gu' | 'hi' | 'en';
+}
+
+export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> = ({
+  isOpen,
+  onClose,
+  validationResult,
+  customers,
+  dues,
+  onConfirmSettlement,
+  language,
+}) => {
+  if (!isOpen || !validationResult) return null;
+
+  const data = validationResult.parsedData;
+  const initialAmount = data?.amount || 0;
+
+  // Attempt to auto-match party
+  const [matchedPartyId, setMatchedPartyId] = useState<string>(() => {
+    if (!data?.payeeName) return customers[0]?.id || '';
+    const cleanPayee = data.payeeName.toLowerCase();
+    const found = customers.find(c => c.name.toLowerCase().includes(cleanPayee) || cleanPayee.includes(c.name.toLowerCase()));
+    return found ? found.id : (customers[0]?.id || '');
+  });
+
+  const [matchedDueId, setMatchedDueId] = useState<string>('');
+  const [amountInput, setAmountInput] = useState<string>(initialAmount ? initialAmount.toString() : '');
+  const [utrInput, setUtrInput] = useState<string>(() => {
+    return data?.transactionRef || (Math.floor(100000000000 + Math.random() * 900000000000).toString());
+  });
+  const [isSuccess, setIsSuccess] = useState(false);
+
+  const selectedCustomer = customers.find(c => c.id === matchedPartyId);
+  const pendingDuesForParty = dues.filter(d => d.customerId === matchedPartyId && d.status !== 'paid');
+
+  const handleConfirm = () => {
+    const numAmount = parseFloat(amountInput) || initialAmount || 0;
+    if (numAmount <= 0 || !selectedCustomer) return;
+
+    // Trigger confetti celebration
+    try {
+      confetti({
+        particleCount: 100,
+        spread: 70,
+        origin: { y: 0.6 },
+        colors: ['#1A73E8', '#1E8E3E', '#F9AB00', '#D93025'],
+      });
+    } catch {
+      // ignore
+    }
+
+    onConfirmSettlement({
+      customerId: selectedCustomer.id,
+      customerName: selectedCustomer.name,
+      customerPhone: selectedCustomer.whatsappNumber,
+      amount: numAmount,
+      dueId: matchedDueId || undefined,
+      utr: utrInput,
+      notes: data?.transactionNote || 'Scanned UPI QR Payment settlement',
+    });
+
+    setIsSuccess(true);
+    setTimeout(() => {
+      setIsSuccess(false);
+      onClose();
+    }, 1600);
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-lg overflow-hidden flex flex-col max-h-[90vh]">
+        {/* Header */}
+        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+          <div className="flex items-center gap-2.5">
+            <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center">
+              <ShieldCheck className="w-6 h-6" />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 text-lg">
+                {language === 'gu' ? 'UPI ચુકવણી ચકાસણી' : language === 'hi' ? 'UPI भुगतान सत्यापन' : 'Verify Scanned UPI Payment'}
+              </h3>
+              <p className="text-xs text-slate-500">
+                {validationResult.isValid
+                  ? (language === 'gu' ? 'NPCI પ્રમાણિત સુરક્ષિત QR કોડ' : 'NPCI Certified Authentic QR')
+                  : 'QR Format Warning'}
+              </p>
+            </div>
+          </div>
+
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-slate-200/70 text-slate-400 hover:text-slate-700 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Content */}
+        <div className="p-6 overflow-y-auto space-y-4">
+          {/* NPCI Verified Card */}
+          <div
+            className={`p-4 rounded-2xl border ${
+              validationResult.isValid
+                ? 'bg-emerald-50/40 border-emerald-200'
+                : 'bg-amber-50/40 border-amber-200'
+            }`}
+          >
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
+                {language === 'gu' ? 'સ્કેન કરેલ વિગત' : 'Scanned Payload'}
+              </span>
+              <span
+                className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold ${
+                  validationResult.isValid
+                    ? 'bg-emerald-100 text-emerald-800'
+                    : 'bg-amber-100 text-amber-800'
+                }`}
+              >
+                {validationResult.isValid ? (
+                  <>
+                    <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                    NPCI Verified
+                  </>
+                ) : (
+                  <>
+                    <AlertTriangle className="w-3.5 h-3.5 text-amber-600" />
+                    Unverified
+                  </>
+                )}
+              </span>
+            </div>
+
+            <div className="mt-3 grid grid-cols-2 gap-3 text-sm">
+              <div>
+                <span className="text-xs text-slate-400 block">Payee VPA:</span>
+                <span className="font-mono font-semibold text-slate-800 break-all">
+                  {data?.payeeVpa || 'N/A'}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Payee Name:</span>
+                <span className="font-semibold text-slate-800">
+                  {data?.payeeName || 'Unknown'}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Scanned Amount:</span>
+                <span className="font-bold text-emerald-700 text-lg">
+                  {data?.amount ? `₹${data.amount.toLocaleString('en-IN')}` : 'Variable Amount'}
+                </span>
+              </div>
+              <div>
+                <span className="text-xs text-slate-400 block">Ref / Note:</span>
+                <span className="text-slate-700 text-xs truncate block">
+                  {data?.transactionNote || data?.transactionRef || 'N/A'}
+                </span>
+              </div>
+            </div>
+          </div>
+
+          {/* Party Match Selector */}
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+              {language === 'gu' ? 'ખાતાવહી ગ્રાહક સાથે જોડો' : 'Link to Ledger Party'}
+            </label>
+            <select
+              value={matchedPartyId}
+              onChange={e => {
+                setMatchedPartyId(e.target.value);
+                setMatchedDueId('');
+              }}
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 font-medium text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            >
+              {customers.map(c => (
+                <option key={c.id} value={c.id}>
+                  {c.name} ({c.whatsappNumber})
+                </option>
+              ))}
+            </select>
+          </div>
+
+          {/* Link to specific Due if available */}
+          {pendingDuesForParty.length > 0 && (
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
+                {language === 'gu' ? 'બાકી હિસાબ સાથે મેળવો (વૈકલ્પિક)' : 'Apply to Pending Due (Optional)'}
+              </label>
+              <select
+                value={matchedDueId}
+                onChange={e => {
+                  const val = e.target.value;
+                  setMatchedDueId(val);
+                  const selectedDue = pendingDuesForParty.find(d => d.id === val);
+                  if (selectedDue) {
+                    setAmountInput(selectedDue.amountInRupees.toString());
+                  }
+                }}
+                className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+              >
+                <option value="">-- {language === 'gu' ? 'સામાન્ય જમા / નવો હિસાબ' : 'Direct Credit (No specific due)'} --</option>
+                {pendingDuesForParty.map(d => (
+                  <option key={d.id} value={d.id}>
+                    ₹{d.amountInRupees.toLocaleString('en-IN')} - {d.description || 'Due'} (Due: {d.dueDate})
+                  </option>
+                ))}
+              </select>
+            </div>
+          )}
+
+          {/* Amount and UTR Inputs */}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                {language === 'gu' ? 'ચુકવણી રકમ (₹)' : 'Credit Amount (₹)'}
+              </label>
+              <input
+                type="number"
+                value={amountInput}
+                onChange={e => setAmountInput(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <div>
+              <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+                {language === 'gu' ? 'બેંક UTR / સંદર્ભ' : 'Bank UTR / Ref'}
+              </label>
+              <input
+                type="text"
+                value={utrInput}
+                onChange={e => setUtrInput(e.target.value)}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+          </div>
+
+          {/* Settlement CTA Button */}
+          <div className="pt-3">
+            {isSuccess ? (
+              <div className="w-full py-3 bg-emerald-600 text-white rounded-2xl font-bold text-center flex items-center justify-center gap-2 animate-bounce">
+                <CheckCircle2 className="w-5 h-5" />
+                <span>{language === 'gu' ? 'ખાતામાં સફળતાપૂર્વક જમા થયું!' : 'Ledger Credited Successfully!'}</span>
+              </div>
+            ) : (
+              <button
+                onClick={handleConfirm}
+                className="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-2xl font-bold text-sm shadow-lg hover:shadow-xl transition-all flex items-center justify-center gap-2"
+              >
+                <CheckCircle2 className="w-5 h-5" />
+                <span>
+                  {language === 'gu'
+                    ? '1-ક્લિક ખાતામાં જમા કરો (Instant Credit)'
+                    : '1-Tap Credit & Settle Ledger'}
+                </span>
+                <ArrowRight className="w-4 h-4 ml-1" />
+              </button>
+            )}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+};

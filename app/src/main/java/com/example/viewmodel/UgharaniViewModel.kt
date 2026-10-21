@@ -57,6 +57,12 @@ class UgharaniViewModel(
     val registeredAccounts: StateFlow<List<UserAccount>> = authManager.registeredAccounts
     val themeMode: StateFlow<ThemeMode> = themeManager.themeMode
 
+    private val _isCloudSyncing = MutableStateFlow(false)
+    val isCloudSyncing: StateFlow<Boolean> = _isCloudSyncing.asStateFlow()
+
+    private val _lastSyncedTime = MutableStateFlow(System.currentTimeMillis())
+    val lastSyncedTime: StateFlow<Long> = _lastSyncedTime.asStateFlow()
+
     fun setThemeMode(mode: ThemeMode) {
         themeManager.setThemeMode(mode)
     }
@@ -77,7 +83,15 @@ class UgharaniViewModel(
                         upiId = user.upiId
                     )
                     repository.markOverdueDues(user.id)
-                    repository.syncWithFirestore(user.id)
+                    _isCloudSyncing.value = true
+                    try {
+                        repository.syncWithFirestore(user.id)
+                        _lastSyncedTime.value = System.currentTimeMillis()
+                    } catch (e: Exception) {
+                        e.printStackTrace()
+                    } finally {
+                        _isCloudSyncing.value = false
+                    }
                 }
             }
         }
@@ -433,8 +447,16 @@ class UgharaniViewModel(
 
     fun syncDataWithFirebase() {
         viewModelScope.launch {
-            val uid = currentUserId()
-            repository.syncWithFirestore(uid)
+            _isCloudSyncing.value = true
+            try {
+                val uid = currentUserId()
+                repository.syncWithFirestore(uid)
+                _lastSyncedTime.value = System.currentTimeMillis()
+            } catch (e: Exception) {
+                e.printStackTrace()
+            } finally {
+                _isCloudSyncing.value = false
+            }
         }
     }
 

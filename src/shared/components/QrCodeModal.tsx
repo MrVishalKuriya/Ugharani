@@ -1,0 +1,147 @@
+import React, { useEffect, useRef, useState } from 'react';
+import { BrowserQRCodeSvgWriter } from '@zxing/library';
+import { X, Copy, Check, MessageCircle, Download, ShieldCheck, IndianRupee } from 'lucide-react';
+import { DueEntity, UserAccount } from '../types';
+import { buildUpiUri } from '../utils/npciUpiValidator';
+
+interface QrCodeModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  due?: DueEntity | null;
+  merchant: UserAccount;
+  language: 'gu' | 'hi' | 'en';
+}
+
+export const QrCodeModal: React.FC<QrCodeModalProps> = ({
+  isOpen,
+  onClose,
+  due,
+  merchant,
+  language,
+}) => {
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [copied, setCopied] = useState(false);
+
+  const amount = due ? due.amountInRupees : 0;
+  const note = due ? (due.description || `Ugharani bill ref ${due.transactionRef}`) : 'Ledger Payment';
+
+  const upiPayload = buildUpiUri({
+    payeeVpa: merchant.upiVpa || merchant.upiId || 'merchant@okaxis',
+    payeeName: merchant.businessName || merchant.displayName,
+    amount: amount > 0 ? amount : 0,
+    transactionNote: note,
+    transactionRef: due ? due.transactionRef : 'UGHR' + Date.now().toString().slice(-6),
+  });
+
+  useEffect(() => {
+    if (!isOpen || !containerRef.current) return;
+
+    try {
+      const writer = new BrowserQRCodeSvgWriter();
+      const svgElement = writer.write(upiPayload, 240, 240);
+      svgElement.setAttribute('class', 'w-full h-full');
+      containerRef.current.innerHTML = '';
+      containerRef.current.appendChild(svgElement);
+    } catch (e) {
+      console.error('Failed to generate QR code SVG', e);
+    }
+  }, [isOpen, upiPayload]);
+
+  if (!isOpen) return null;
+
+  const handleCopy = () => {
+    navigator.clipboard.writeText(upiPayload);
+    setCopied(true);
+    setTimeout(() => setCopied(false), 2000);
+  };
+
+  const handleWhatsAppShare = () => {
+    const cleanPhone = due?.customerPhone.replace(/[^0-9]/g, '') || '';
+    const text = encodeURIComponent(
+      `નમસ્તે ${due?.customerName || 'ગ્રાહક'}, ઉઘરાણી ચુકવણી લિંક: ₹${amount.toLocaleString(
+        'en-IN'
+      )}\n\nUPI પેમેન્ટ કરવા માટે અહીં ક્લિક કરો:\n${upiPayload}`
+    );
+    window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
+  };
+
+  return (
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden flex flex-col text-center">
+        {/* Top Header */}
+        <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+          <div className="flex items-center gap-2 text-left">
+            <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
+            <h3 className="font-bold text-slate-900 text-sm">
+              {language === 'gu' ? 'NPCI UPI QR કોડ' : 'NPCI UPI QR Code'}
+            </h3>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1 rounded-full text-slate-400 hover:text-slate-700 hover:bg-slate-200 transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Modal Body */}
+        <div className="p-6 flex flex-col items-center">
+          {/* Amount Badge */}
+          {amount > 0 && (
+            <div className="mb-3">
+              <span className="text-xs text-slate-400 block font-medium">ચુકવવા પાત્ર રકમ</span>
+              <span className="text-2xl font-black text-slate-900">
+                ₹{amount.toLocaleString('en-IN')}
+              </span>
+            </div>
+          )}
+
+          {/* QR Code Container with nice card border */}
+          <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-64 h-64">
+            <div ref={containerRef} className="w-full h-full flex items-center justify-center" />
+          </div>
+
+          {/* Merchant VPA details */}
+          <div className="mt-4 text-xs">
+            <div className="font-bold text-slate-800 text-sm">
+              {merchant.businessName || merchant.displayName}
+            </div>
+            <div className="font-mono text-slate-500 mt-0.5">
+              {merchant.upiVpa || merchant.upiId || 'merchant@okaxis'}
+            </div>
+            {due && (
+              <div className="text-[11px] text-slate-400 mt-1 max-w-xs truncate">
+                ગ્રાહક: {due.customerName} ({due.description || 'ખાતાવહી'})
+              </div>
+            )}
+          </div>
+
+          {/* Action buttons */}
+          <div className="w-full grid grid-cols-2 gap-2 mt-5">
+            <button
+              onClick={handleCopy}
+              className="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
+            >
+              {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
+              <span>{copied ? 'લિંક કોપી થઈ' : 'લિંક કોપી કરો'}</span>
+            </button>
+
+            <button
+              onClick={handleWhatsAppShare}
+              className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>WhatsApp શેર</span>
+            </button>
+          </div>
+        </div>
+
+        {/* Footer */}
+        <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+          <span>BHIM UPI • Google Pay, PhonePe, Paytm Compatible</span>
+        </div>
+      </div>
+    </div>
+  );
+};

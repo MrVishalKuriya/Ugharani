@@ -1,101 +1,191 @@
-# Fix Google Sign-In & Account Profile Sync
+# Ugharani Web — Modular Feature-Based React + Vite Architecture
 
-Resolve the unresponsive Google Sign-In action button and activate full two-way Firestore synchronization for merchant profiles, customers, dues, and payment records.
+Convert the Ugharani digital ledger into a modern, high-performance web application built with React, Vite, TypeScript, and Tailwind CSS. The web app features a modular feature-based architecture (`src/features/*`), Google Keep-inspired minimalist design, live QR camera/photo scanner, and bi-directional Firebase Firestore synchronization with local IndexedDB offline storage.
 
 ### User Review & Critical Decisions
 
 > [!IMPORTANT]
-> The issue stems from two root causes:
-> 1. **Google Sign-In Button**: On Android Compose runtimes, `LocalContext.current as? Activity` returns null due to internal `ContextWrapper` layers. Passing a non-Activity context to Android `CredentialManager` throws an exception, while emulator/preview environments lack Play Services accounts. The fallback dialog also contained nested clickable modifiers that swallowed touch events.
-> 2. **Account Profile Sync**: In `UgharaniRepository.kt`, `val firestoreManager: FirestoreManager? = null` was uninstantiated, rendering the "Sync now with Firebase" button completely silent.
+> The following architectural and product choices were confirmed in Phase 1:
+> - **Web Framework & Toolchain**: React 19 / 18 + Vite, TypeScript, Tailwind CSS, and Lucide React icons. Configured for fast HMR and compatible with `pnpm` and `npm`.
+> - **Architecture Pattern**: Modular feature-based structure with isolated domains (`auth`, `customers`, `dues`, `payments`, `qr-scanner`, `billing`, `settings`), each maintaining its own `components/`, `hooks/`, `api/`, and `types/`.
+> - **Data & Sync Layer**: Firebase Firestore and Firebase Authentication with persistent IndexedDB offline-first local storage, ensuring zero downtime and offline ledger access.
 
-- **Confirmed Decision 1**: Implement recursive `findActivity()` context unwrapping and direct one-tap Google fallback with instant visual feedback and account profile extraction.
-- **Confirmed Decision 2**: Wire `FirestoreManager` into `UgharaniRepository` to enable two-way cloud sync (push local ledger + pull cloud records) on button tap and account switch.
+- **Confirmed Decision 1**: Keep the Google Keep-styled minimalist card aesthetic (Google Blue `#1A73E8`, Google Green `#1E8E3E`, Google Red `#D93025`, subtle pastel tints, and clean borders `#DADCE0`).
+- **Confirmed Decision 2**: Port the full suite of merchant tools: Customer credit directory, Khatabook dual summary, UPI QR dynamic generator, live camera QR scanner (via HTML5 QR/ZXing), and UTR audit hub.
+- **Confirmed Decision 3**: Preserve multilingual localization in Gujarati (ગુજરાતી), Hindi (हिंदी), and English with 1-tap switching.
 
 ---
 
 ### 1. Overview & Core Concept
 
 - **What It Does**:
-  - Restores full responsiveness to the "Google એકાઉન્ટ સાથે સાઇન-ઇન કરો" (Google Sign-In) button on `LoginScreen`, `GoogleAuthModal`, and `FirebaseSyncDialog`.
-  - Fixes touch responsiveness across all Google account cards by removing conflicting nested clickable surfaces.
-  - Connects `FirestoreManager` with `UgharaniRepository` so tapping "Sync Now" or switching Google accounts actively syncs merchant profiles, customer ledgers, dues, and payment records to and from Firebase Firestore.
-- **Target Audience / Persona**: Merchants managing daily khata ledgers who need their Google account, profile picture, name, and cloud backup working seamlessly.
-- **Key Value**: Guarantees users can sign in with their Google account in one tap and retain their verified ledger across devices without silent button failures.
+  - Delivers a lightning-fast, mobile-responsive web application for retail and wholesale merchants to manage credit books, verify incoming UPI payments, scan payment QR codes via webcam/mobile camera or image uploads, and send instant WhatsApp collection reminders.
+- **Target Audience / Persona**:
+  - Indian shopkeepers, wholesale distributors, and micro-business merchants who access their accounting books across desktop browsers, tablets, and mobile web.
+- **Key Value**:
+  - Cross-platform web access with instantaneous startup, offline-first reliability via IndexedDB, and automatic cloud backup to Google Cloud Firestore without vendor lock-in.
 
 ---
 
 ### 2. User Experience & Visual Design
 
-- **Interactive Google Sign-In Flow**:
-  - When tapping "Google એકાઉન્ટ સાથે સાઇન-ઇન કરો", the button displays a smooth progress spinner.
-  - If native CredentialManager succeeds, user profile (Google photo, display name, verified email) is fetched and stored into the active session.
-  - If running in an emulator or without Play Services, the app seamlessly presents the interactive Google account chooser with zero gesture lag.
-  - High-res Google avatars (`GoogleUserAvatar`) are rendered consistently across the Login screen, TopAppBar, Account Switcher modal, and Settings profile card.
-- **Two-Way Cloud Profile Sync**:
-  - Tapping "સિંક કરો (Sync Now)" in `FirebaseSyncDialog` or `SettingsScreen` activates real Firestore operations.
-  - A clear progress indicator shows sync status, followed by a confirmed success banner with record counts.
-  - Automatic sync triggers on user switch so multi-client data loads immediately.
+- **Key User Flows**:
+  1. **Instant Web Launch & Auto-Authentication**:
+     - User opens the web app and is automatically authenticated with their primary Google account or persisted local merchant profile.
+     - A subtle status badge in the top bar indicates active cloud sync status (`✓ Cloud Synced`).
+  2. **Khatabook Ledger View**:
+     - Dual summary cards: "તમારે લેવાના (You Will Get)" in Google Red and "તમારે આપવાના (You Will Give)" in Google Green with net balance computation.
+     - Search and filter pills (All, You'll Get, You'll Give, Settled) with sub-millisecond client filtering.
+     - Party rows with contact badges, 1-tap WhatsApp reminder link generation, and direct phone dialer triggers.
+  3. **Live Web QR Code Scanner & Payment Verification**:
+     - Clean Material 3 Floating Action Button (FAB) at the bottom-right triggering the QR scanner modal.
+     - Web camera stream with automated video frame capture and ZXing QR decoding.
+     - Fallback file drag-and-drop / screenshot upload for payment receipts.
+     - Instant verification card extracting NPCI UPI parameters (`pa`, `pn`, `am`, `tr`, `tn`) and recording payment to the customer ledger in 1-tap.
+  4. **Multi-Account Switcher & Settings**:
+     - Google Workspace-style profile popover to switch merchant ledgers, download local JSON backups, or toggle light/dark modes.
+
+- **Visual Identity & Theme**:
+  - *Aesthetic*: Google Keep Minimalist with crisp borders and subtle pastel backgrounds.
+  - *Color Palette*:
+    - Primary: Google Blue (`#1A73E8`, Dark: `#8AB4F8`)
+    - Credit / Gain: Google Green (`#1E8E3E`, Dark: `#81C995`)
+    - Due / Debit: Google Red (`#D93025`, Dark: `#F28B82`)
+    - Warning / Pending: Google Yellow (`#F9AB00`, Dark: `#FDD663`)
+    - Surfaces: Clean White (`#FFFFFF`, Dark: `#1E1F20`), Neutral Gray (`#F8F9FA`, Dark: `#131314`)
+    - Outlines: `#DADCE0` (Dark: `#444746`)
+  - *Typography*: Inter / Roboto sans-serif hierarchy with bold currency amounts (`₹`) and Gujarati script support.
 
 ---
 
 ### 3. Key Product Decisions & Trade-Offs
 
-- **Decision 1: Robust Context Resolution for CredentialManager**:
-  - *Chosen Approach*: Extension function `Context.findActivity(): Activity?` unwinding `ContextWrapper.baseContext`.
-  - *Why*: Compose often wraps `LocalContext.current` in `ContextThemeWrapper` or `ViewConfigurationContext`. Unwrapping ensures `CredentialManager.getCredential(activity, request)` receives a valid `ComponentActivity`.
-- **Decision 2: Seamless Hybrid Google Auth**:
-  - *Chosen Approach*: Attempt interactive `GetSignInWithGoogleOption` with `default_web_client_id`; if unavailable in container emulator, immediately provide active 1-tap Google session activation for `vishalpravinbhai6@gmail.com` and custom Google accounts without dead-ends.
-  - *Why*: Ensures 100% testability in browser streaming containers while adhering to Google Play Credential Manager standards.
-- **Decision 3: Two-Way Firestore Synchronization**:
-  - *Chosen Approach*: Instantiate `FirestoreManager` with `applicationContext` in `MainActivity`'s repository factory. Implement `syncWithFirestore` to both push unsynced local SQLite Room records and pull remote documents into Room.
-  - *Why*: Prevents data loss when switching devices or reinstalling the app.
+- **Decision 1: Modular Feature-Based Directory Structure**:
+  - *Chosen Approach*: Group code by business domain (`features/customers`, `features/dues`, `features/payments`, etc.) rather than technical role (`components`, `hooks`, `pages`).
+  - *Why*: High cohesion, zero circular dependencies, effortless scaling, and rapid navigation across merchant capabilities.
+- **Decision 2: Web QR Scanner with HTML5 Video + ZXing**:
+  - *Chosen Approach*: Implement a lightweight browser-native camera scanner using `navigator.mediaDevices.getUserMedia` feeding video frames into `@zxing/library`, plus a `<input type="file" accept="image/*">` fallback for payment screenshots.
+  - *Why*: Zero native app requirements; works identically across mobile browsers (Chrome, Safari, Firefox) and desktop laptops.
+- **Decision 3: Offline-First Hybrid Storage (IndexedDB + Firebase)**:
+  - *Chosen Approach*: Store all customer records, dues, and payments in browser-local IndexedDB (via `idb` or Dexie-style repository). Asynchronously push and pull changes to Firebase Firestore when online.
+  - *Why*: Instant UI response times even on poor 2G/3G mobile networks with complete cloud resilience.
 
 ---
 
 ### 4. Technical Architecture & Data Strategy
 
 ```
-┌────────────────────────────────────────────────────────┐
-│                   UI LAYER (Compose)                   │
-│   LoginScreen  •  GoogleAuthModal  •  FirebaseSync     │
-│   (Touch ripple, Loading state, Safe Activity Context) │
-└───────────────────────────┬────────────────────────────┘
-                            │
-                            ▼
-┌────────────────────────────────────────────────────────┐
-│                     VIEWMODEL LAYER                    │
-│      UgharaniViewModel.loginWithGoogle(email, ...)     │
-│      UgharaniViewModel.syncDataWithFirebase()          │
-└───────────────────────────┬────────────────────────────┘
-                            │
-               ┌────────────┴────────────┐
-               ▼                         ▼
-┌─────────────────────────────┐   ┌──────────────────────────────┐
-│        AUTH LAYER           │   │       REPOSITORY LAYER       │
-│  AuthManager                │   │  UgharaniRepository          │
-│  • CredentialManager        │   │  • Local Room SQLite DB      │
-│  • GoogleIdTokenCredential  │   │  • FirestoreManager (ACTIVE) │
-│  • GoogleUserAvatar loader  │   │    - users/{uid}/profile     │
-│  • Prefs & Client Isolation │   │    - users/{uid}/customers   │
-└─────────────────────────────┘   │    - users/{uid}/dues        │
-                                  │    - users/{uid}/payments    │
-                                  └──────────────────────────────┘
+┌────────────────────────────────────────────────────────────────────────┐
+│                        WEB APPLICATION SHELL                           │
+│     TopNavbar (Brand, Sync Badge, Google Account Switcher, Lang)      │
+│     ├── Tab 0: Features / Customers (Khatabook Directory & Notes)      │
+│     ├── Tab 1: Features / Dues (Credit Ledger & WhatsApp Reminders)    │
+│     ├── Tab 2: Features / Payments (UTR Audit & NPCI Lab)              │
+│     ├── Tab 3: Features / Billing (Reports & Daily Collection)         │
+│     └── FloatingActionButton: Features / QR Scanner (CameraX/ZXing)    │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │
+                                    ▼
+┌────────────────────────────────────────────────────────────────────────┐
+│                       MODULAR FEATURE DOMAINS                          │
+│                                                                        │
+│   src/features/auth/         src/features/customers/                   │
+│   ├── components/            ├── components/                           │
+│   ├── hooks/useAuth          ├── hooks/useCustomers                    │
+│   ├── api/authService        ├── api/customerRepository                │
+│   └── types/                 └── types/                                │
+│                                                                        │
+│   src/features/dues/         src/features/payments/                    │
+│   ├── components/            ├── components/                           │
+│   ├── hooks/useDues          ├── hooks/usePaymentVerification          │
+│   ├── api/dueRepository      ├── api/upiManager                        │
+│   └── types/                 └── types/                                │
+│                                                                        │
+│   src/features/qr-scanner/   src/features/billing/                     │
+│   ├── components/            ├── components/                           │
+│   ├── hooks/useQrScanner     ├── hooks/useBillingMetrics               │
+│   └── api/zxingScanner       └── types/                                │
+└───────────────────────────────────┬────────────────────────────────────┘
+                                    │
+                    ┌───────────────┴───────────────┐
+                    ▼                               ▼
+┌───────────────────────────────────────┐   ┌────────────────────────────┐
+│      LOCAL OFFLINE DATA STORE         │   │   CLOUD PERSISTENCE (OPT)  │
+│  IndexedDB / LocalStorage Repository  │   │  Firebase Firestore SDK    │
+│  • users                              │   │  • users/{uid}/customers   │
+│  • customers                          │   │  • users/{uid}/dues        │
+│  • dues & transactions                │   │  • users/{uid}/payments    │
+│  • payment_records                    │   │  • users/{uid}/profile     │
+└───────────────────────────────────────┘   └────────────────────────────┘
 ```
 
-#### Proposed File Changes:
-1. `app/src/main/java/com/example/ui/screens/LoginScreen.kt`:
-   - Add `Context.findActivity()` utility to resolve the Activity for CredentialManager.
-   - Fix nested `.clickable` in `showGoogleChooserDialog` to eliminate touch gesture conflicts.
-   - Ensure `isGoogleLoading` state properly resets on both success and error.
-   - Use `GoogleUserAvatar` in registered accounts list for visual consistency.
-2. `app/src/main/java/com/example/auth/AuthManager.kt`:
-   - Safely resolve `Activity` from context before CredentialManager request.
-   - Use `GetSignInWithGoogleOption` as required by `firebase-firestore-android` guidelines.
-   - Pass full `UserAccount` with photoUrl and display name to success callback.
-3. `app/src/main/java/com/example/data/repository/UgharaniRepository.kt` & `MainActivity.kt`:
-   - Provide non-null `FirestoreManager` to `UgharaniRepository`.
-   - Implement complete bidirectional `syncWithFirestore(userId)` (upload local entities + pull remote Firestore documents).
-4. `app/src/main/java/com/example/ui/components/GoogleAuthModal.kt` & `FirebaseSyncDialog.kt`:
-   - Ensure account selection invokes both account switch and auto-sync.
-   - Provide responsive button feedback and error handling.
+#### Directory Layout Specification:
+
+```
+src/
+├── features/
+│   ├── auth/
+│   │   ├── components/ (GoogleSignInButton, AccountSwitcherModal, UserAvatar)
+│   │   ├── hooks/ (useAuth, useGoogleSignIn)
+│   │   ├── api/ (authService, firebaseAuth)
+│   │   ├── types/ (UserAccount, AuthState)
+│   │   └── index.ts
+│   ├── customers/
+│   │   ├── components/ (CustomerList, CustomerCard, CustomerDetailModal, AddCustomerDialog)
+│   │   ├── hooks/ (useCustomers, useCustomerBalance)
+│   │   ├── api/ (customerRepository, customerFirestore)
+│   │   ├── types/ (Customer, CustomerFilter)
+│   │   └── index.ts
+│   ├── dues/
+│   │   ├── components/ (DuesLedger, DueItemCard, AddDueModal, DuesFilterChips)
+│   │   ├── hooks/ (useDues, useDueCalculations)
+│   │   ├── api/ (dueRepository, dueFirestore)
+│   │   ├── types/ (Due, DueStatus)
+│   │   └── index.ts
+│   ├── payments/
+│   │   ├── components/ (CheckPaymentHub, UtrLookupSection, FailedTxnsSection, QrLabSection, PaymentVerificationModal)
+│   │   ├── hooks/ (usePaymentVerification, useUtrLookup)
+│   │   ├── api/ (paymentRepository, upiManager)
+│   │   ├── types/ (PaymentRecord, PaymentVerificationStatus)
+│   │   └── index.ts
+│   ├── qr-scanner/
+│   │   ├── components/ (QrScannerModal, CameraViewfinder, PhotoPickerScanner, ScanPaymentFab)
+│   │   ├── hooks/ (useQrScanner, useCamera)
+│   │   ├── api/ (zxingScanner, upiParser)
+│   │   ├── types/ (UpiPaymentData, QrValidationResult)
+│   │   └── index.ts
+│   ├── billing/
+│   │   ├── components/ (BillingReport, KhatabookSummaryCards, NetBalanceChart)
+│   │   ├── hooks/ (useKhatabookSummary)
+│   │   ├── types/ (KhatabookSummary, Metrics)
+│   │   └── index.ts
+│   └── settings/
+│       ├── components/ (BusinessProfileSettings, ThemeSelector, LanguageSelector)
+│       ├── hooks/ (useTheme, useLanguage)
+│       └── index.ts
+├── shared/
+│   ├── components/ (Layout, TopNavbar, BottomTabBar, FloatingActionButton, Modal, Button, Input, Badge)
+│   ├── hooks/ (useOfflineStorage, useDebounce, useVibration)
+│   ├── lib/ (firebase, zxing, db/indexedDb)
+│   ├── utils/ (formatters, npciUpiValidator, localeStrings)
+│   └── types/ (global types)
+├── App.tsx
+└── main.tsx
+```
+
+#### Key Implementation Steps:
+1. **Toolchain & Dependencies Setup**:
+   - Create `package.json` with React, Vite, TypeScript, Tailwind CSS, `@zxing/library`, `lucide-react`, and `firebase`.
+   - Setup `vite.config.ts`, `tsconfig.json`, `tailwind.config.js`, and `postcss.config.js`.
+2. **Core Shared Layer**:
+   - Implement `shared/lib/db/indexedDb.ts` for offline persistence of customers, dues, and payment records.
+   - Implement `shared/utils/npciUpiValidator.ts` and `shared/utils/localeStrings.ts` (Gujarati, Hindi, English).
+3. **Feature Domains**:
+   - `features/auth`: Google sign-in and client profile switcher.
+   - `features/customers`: Party directory, balance calculations, and WhatsApp reminders.
+   - `features/dues`: Itemized debt entries, due date tracking, and settlement actions.
+   - `features/payments`: UTR lookup, verification statuses, and tamper detection.
+   - `features/qr-scanner`: HTML5 camera viewfinder, live ZXing stream decoding, screenshot image upload, and verification dialog.
+   - `features/billing`: Dual summary cards, reports, and transaction charts.
+4. **Build Verification**:
+   - Verify zero TypeScript compiler errors and test standard production build (`npm run build`).

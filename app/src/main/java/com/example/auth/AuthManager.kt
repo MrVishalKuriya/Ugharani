@@ -85,10 +85,11 @@ class AuthManager(private val context: Context) {
                 .putString("current_user_id", DemoAccounts.VISHAL_GOOGLE.id)
                 .apply()
             _currentUser.value = DemoAccounts.VISHAL_GOOGLE
-        } else {
-            val currentId = prefs.getString("current_user_id", null)
-            _currentUser.value = if (currentId != null) list.find { it.id == currentId } else null
         }
+        val currentId = prefs.getString("current_user_id", null)
+        _currentUser.value = (if (currentId != null) list.find { it.id == currentId } else null)
+            ?: list.firstOrNull()
+            ?: DemoAccounts.VISHAL_GOOGLE
     }
 
     private fun saveAccountsToPrefs(list: List<UserAccount>) {
