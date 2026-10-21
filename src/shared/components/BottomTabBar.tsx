@@ -1,7 +1,7 @@
 import React from 'react';
-import { Users, FileText, ShieldCheck, BarChart3, Settings } from 'lucide-react';
+import { Users, FileText, ShieldCheck, BarChart3, Settings, Receipt } from 'lucide-react';
 
-export type MainTabType = 'customers' | 'dues' | 'check_payment' | 'billing' | 'settings';
+export type MainTabType = 'customers' | 'dues' | 'invoices' | 'check_payment' | 'billing' | 'settings';
 
 interface BottomTabBarProps {
   activeTab: MainTabType;
@@ -22,15 +22,16 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     labelEn: string;
   }[] = [
     { id: 'dues', icon: FileText, labelGu: 'હિસાબ', labelHi: 'हिसाब', labelEn: 'Dues' },
-    { id: 'customers', icon: Users, labelGu: 'ગ્રાહકો', labelHi: 'पार्टी', labelEn: 'Parties' },
-    { id: 'check_payment', icon: ShieldCheck, labelGu: 'તપાસો', labelHi: 'सत्यापन', labelEn: 'Verify Hub' },
+    { id: 'customers', icon: Users, labelGu: 'પાર્ટી', labelHi: 'पार्टी', labelEn: 'Parties' },
+    { id: 'invoices', icon: Receipt, labelGu: 'ઇન્વૉઇસ', labelHi: 'बिलिंग', labelEn: 'Invoices' },
+    { id: 'check_payment', icon: ShieldCheck, labelGu: 'તપાસો', labelHi: 'सत्यापन', labelEn: 'Verify' },
     { id: 'billing', icon: BarChart3, labelGu: 'રિપોર્ટ', labelHi: 'रिपोर्ट', labelEn: 'Reports' },
     { id: 'settings', icon: Settings, labelGu: 'સેટિંગ્સ', labelHi: 'सेटिंग्स', labelEn: 'Settings' },
   ];
 
   return (
     <nav className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200">
-      <div className="max-w-md mx-auto px-3 py-1 flex items-center justify-around">
+      <div className="max-w-lg mx-auto px-2 py-1 flex items-center justify-around">
         {tabs.map(tab => {
           const isActive = activeTab === tab.id;
           const Icon = tab.icon;
@@ -40,10 +41,10 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
             <button
               key={tab.id}
               onClick={() => onTabChange(tab.id)}
-              className="flex flex-col items-center justify-center py-1.5 px-3 min-w-[60px] group transition-all"
+              className="flex flex-col items-center justify-center py-1 px-2 min-w-[50px] group transition-all"
             >
               <div
-                className={`flex items-center justify-center px-4 py-1 rounded-full transition-all duration-200 ${
+                className={`flex items-center justify-center px-3 py-1 rounded-full transition-all duration-200 ${
                   isActive
                     ? 'bg-blue-100 text-blue-700 font-bold scale-105'
                     : 'text-slate-500 group-hover:text-slate-800'

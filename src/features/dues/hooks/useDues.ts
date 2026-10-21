@@ -79,6 +79,11 @@ export function useDues(userId: string) {
     loadDues();
   };
 
+  const updateDue = (updated: DueEntity) => {
+    db.saveDue(updated);
+    loadDues();
+  };
+
   const filteredDues = dues.filter(due => {
     const matchesSearch = 
       due.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
@@ -118,6 +123,7 @@ export function useDues(userId: string) {
     setSearchQuery,
     loading,
     addDue,
+    updateDue,
     markDueAsPaid,
     deleteDue,
     refreshDues: loadDues,

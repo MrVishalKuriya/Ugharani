@@ -71,7 +71,15 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             title="Google Account Switcher"
           >
             <img
-              src={currentUser.photoUrl || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?w=100&auto=format&fit=crop&q=80'}
+              src={currentUser.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=1a73e8&color=fff`}
+              referrerPolicy="no-referrer"
+              crossOrigin="anonymous"
+              onError={e => {
+                const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=1a73e8&color=fff`;
+                if (e.currentTarget.src !== fallbackUrl) {
+                  e.currentTarget.src = fallbackUrl;
+                }
+              }}
               alt={currentUser.displayName}
               className="w-7 h-7 rounded-full object-cover border border-blue-500/40"
             />

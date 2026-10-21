@@ -16,7 +16,8 @@ import {
   IndianRupee, 
   ExternalLink,
   Copy,
-  Check
+  Check,
+  Trash2,
 } from 'lucide-react';
 
 interface CheckPaymentHubProps {
@@ -32,7 +33,7 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
   onOpenScanner,
   language,
 }) => {
-  const { payments, lookupUtr } = usePayments(userId);
+  const { payments, lookupUtr, deletePayment } = usePayments(userId);
   const [activeTab, setActiveTab] = useState<PaymentTab>('history');
 
   // UTR lookup state
@@ -212,9 +213,22 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
                       <span className="text-[10px] text-slate-400 block font-mono">12-Digit Bank UTR</span>
                       <span className="text-xs font-mono font-bold text-slate-700">{p.bankReferenceNumber}</span>
                     </div>
-                    <div className="text-right">
-                      <span className="text-[10px] text-slate-400 block">જમા થયેલ રકમ</span>
-                      <span className="text-lg font-bold text-emerald-700">₹{p.amountRupees.toLocaleString('en-IN')}</span>
+                    <div className="flex items-center gap-3">
+                      <div className="text-right">
+                        <span className="text-[10px] text-slate-400 block">જમા થયેલ રકમ</span>
+                        <span className="text-lg font-bold text-emerald-700">₹{p.amountRupees.toLocaleString('en-IN')}</span>
+                      </div>
+                      <button
+                        onClick={() => {
+                          if (window.confirm(`શું તમે ખરેખર આ પેમેન્ટ વાઉચર (${p.bankReferenceNumber}) ડિલીટ કરવા માંગો છો?`)) {
+                            deletePayment(p.id);
+                          }
+                        }}
+                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
+                        title="Delete voucher"
+                      >
+                        <Trash2 size={15} />
+                      </button>
                     </div>
                   </div>
                 </div>

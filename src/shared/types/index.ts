@@ -1,3 +1,5 @@
+export type AppLanguage = 'gu' | 'hi' | 'en';
+
 export interface UserAccount {
   id: string;
   email: string;
@@ -5,27 +7,71 @@ export interface UserAccount {
   photoUrl: string | null;
   authProvider: 'GOOGLE' | 'DEMO';
   businessName: string;
+  gstin?: string;
+  pan?: string;
+  address?: string;
+  city?: string;
   upiId: string;
   upiVpa?: string;
 }
 
-export interface ProfileEntity {
-  id: string;
-  businessName: string;
-  ownerName: string;
-  upiId: string;
-  phone: string;
-  language: 'gu' | 'hi' | 'en';
-}
+export type PartyType = 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
 
 export interface CustomerEntity {
   id: string;
   userId: string;
   name: string;
+  partyType?: PartyType;
   whatsappNumber: string;
+  email?: string;
+  gstin?: string;
+  pan?: string;
+  city?: string;
+  address?: string;
+  creditLimit?: number;
+  paymentTermsDays?: number;
   notes: string;
   createdAt: string;
 }
+
+export interface InvoiceLineItem {
+  id: string;
+  description: string;
+  hsnCode?: string;
+  quantity: number;
+  unit: string;
+  rate: number;
+  gstPercent: number; // 0, 5, 12, 18, 28
+  amount: number;
+}
+
+export type InvoiceType = 'SALE' | 'PURCHASE';
+export type InvoiceStatus = 'PAID' | 'PARTIAL' | 'UNPAID' | 'OVERDUE';
+
+export interface InvoiceEntity {
+  id: string;
+  invoiceNumber: string;
+  userId: string;
+  partyId: string;
+  partyName: string;
+  partyPhone: string;
+  partyGstin?: string;
+  type: InvoiceType;
+  invoiceDate: string;
+  dueDate: string;
+  lineItems: InvoiceLineItem[];
+  subtotal: number;
+  taxAmount: number;
+  totalAmount: number;
+  paidAmount: number;
+  balanceDue: number;
+  status: InvoiceStatus;
+  paymentRef?: string;
+  notes?: string;
+  createdAt: string;
+}
+
+export type DueStatus = 'pending' | 'overdue' | 'paid' | 'failed_retrying' | 'disputed';
 
 export interface DueEntity {
   id: string;
@@ -34,37 +80,49 @@ export interface DueEntity {
   customerName: string;
   customerPhone: string;
   amountInRupees: number;
-  transactionType: 'GIVE' | 'GET'; // GIVE = You gave (Customer owes you / લેવાના), GET = You took (You owe customer / આપવાના)
+  transactionType: 'GIVE' | 'GET'; // GIVE = You gave (Customer owes you / લેવાના), GET = You took (You owe supplier / આપવાના)
   description: string;
   dueDate: string;
-  status: 'pending' | 'overdue' | 'paid' | 'failed_retrying' | 'disputed';
+  status: DueStatus;
   transactionRef: string;
+  invoiceId?: string;
   createdAt: string;
 }
 
+export type VoucherType = 'RECEIPT' | 'PAYMENT';
+export type PaymentMethod = 'UPI' | 'CASH' | 'BANK_TRANSFER' | 'CHEQUE';
+export type VerificationStatus = 'VERIFIED_RECEIVED' | 'CLAIMED_UNCONFIRMED' | 'FAILED_BOUNCED';
+
 export interface PaymentRecordEntity {
   id: string;
+  voucherNumber?: string;
   userId: string;
   dueId?: string;
+  invoiceId?: string;
   customerId: string;
   customerName: string;
   customerPhone: string;
   amountRupees: number;
-  paymentMethod: 'UPI' | 'CASH' | 'BANK_TRANSFER';
-  verificationStatus: 'VERIFIED_RECEIVED' | 'CLAIMED_UNCONFIRMED' | 'FAILED_BOUNCED';
-  bankReferenceNumber: string; // 12-digit UTR
+  type?: VoucherType;
+  paymentMethod: PaymentMethod;
+  verificationStatus: VerificationStatus;
+  bankReferenceNumber: string; // 12-digit UTR or Cheque number
   date: string;
   notes: string;
   createdAt: string;
 }
 
-export interface KhatabookSummary {
-  totalYouWillGet: number;
-  totalYouWillGive: number;
-  netBalance: number;
-  getCustomersCount: number;
-  giveCustomersCount: number;
-  settledCustomersCount: number;
+export interface ErpSummaryStats {
+  totalReceivables: number;
+  totalPayables: number;
+  netCashFlow: number;
+  overdueReceivables: number;
+  overduePayables: number;
+  totalSalesTurnover: number;
+  totalPurchases: number;
+  activeCustomersCount: number;
+  activeSuppliersCount: number;
+  unpaidInvoicesCount: number;
 }
 
 export interface UpiPaymentData {
@@ -82,7 +140,7 @@ export enum QrSecurityStatus {
   VERIFIED_SAFE = 'VERIFIED_SAFE',
   VPA_MISMATCH_TAMPERED = 'VPA_MISMATCH_TAMPERED',
   MALFORMED_URI = 'MALFORMED_URI',
-  MISSING_REQUIRED_FIELDS = 'MISSING_REQUIRED_FIELDS'
+  MISSING_REQUIRED_FIELDS = 'MISSING_REQUIRED_FIELDS',
 }
 
 export interface UpiValidationResult {

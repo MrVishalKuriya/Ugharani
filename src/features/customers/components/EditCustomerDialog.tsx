@@ -1,0 +1,194 @@
+import React, { useState, useEffect } from 'react';
+import { CustomerEntity } from '../../../shared/types';
+import { X, UserCheck, AlertCircle } from 'lucide-react';
+import { useToast } from '../../../shared/components/Toast';
+
+interface EditCustomerDialogProps {
+  isOpen: boolean;
+  customer: CustomerEntity;
+  onUpdate: (updated: CustomerEntity) => void;
+  onClose: () => void;
+}
+
+export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
+  isOpen,
+  customer,
+  onUpdate,
+  onClose,
+}) => {
+  const toast = useToast();
+  const [name, setName] = useState(customer.name);
+  const [phone, setPhone] = useState(customer.whatsappNumber);
+  const [notes, setNotes] = useState(customer.notes || '');
+  const [gstin, setGstin] = useState(customer.gstin || '');
+  const [address, setAddress] = useState(customer.address || '');
+  const [validationErr, setValidationErr] = useState<string | null>(null);
+
+  useEffect(() => {
+    setName(customer.name);
+    setPhone(customer.whatsappNumber);
+    setNotes(customer.notes || '');
+    setGstin(customer.gstin || '');
+    setAddress(customer.address || '');
+  }, [customer]);
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen) return null;
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = name.trim();
+    const cleanPhone = phone.trim();
+
+    if (!cleanName) {
+      setValidationErr('ગ્રાહકનું નામ દાખલ કરવું જરૂરી છે.');
+      toast.error('ગ્રાહકનું નામ જરૂરી છે');
+      return;
+    }
+    if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
+      setValidationErr('કૃપા કરીને માન્ય 10 અંકનો મોબાઈલ નંબર દાખલ કરો.');
+      toast.error('માન્ય 10 અંકનો મોબાઈલ નંબર જરૂરી છે');
+      return;
+    }
+
+    const updatedCustomer: CustomerEntity = {
+      ...customer,
+      name: cleanName,
+      whatsappNumber: cleanPhone,
+      notes: notes.trim(),
+      gstin: gstin.trim().toUpperCase() || undefined,
+      address: address.trim() || undefined,
+    };
+
+    onUpdate(updatedCustomer);
+    toast.success(`ગ્રાહક "${cleanName}" ની વિગતો અપડેટ થઈ!`);
+    onClose();
+  };
+
+  return (
+    <div
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+    >
+      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 p-6 overflow-hidden">
+        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
+              <UserCheck size={18} />
+            </div>
+            <div>
+              <h3 className="font-bold text-slate-900 text-base">પાર્ટી વિગત સુધારો (Edit Customer)</h3>
+              <p className="text-xs text-slate-400">ID: {customer.id}</p>
+            </div>
+          </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
+          >
+            <X size={18} />
+          </button>
+        </div>
+
+        {validationErr && (
+          <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
+            <AlertCircle size={16} className="text-rose-600 shrink-0" />
+            <span>{validationErr}</span>
+          </div>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-3.5">
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              ગ્રાહક / પેઢીનું નામ (Party Name) *
+            </label>
+            <input
+              type="text"
+              required
+              value={name}
+              onChange={e => setName(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              મોબાઇલ / WhatsApp નંબર *
+            </label>
+            <input
+              type="tel"
+              required
+              value={phone}
+              onChange={e => setPhone(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              GSTIN નંબર (વૈકલ્પિક)
+            </label>
+            <input
+              type="text"
+              value={gstin}
+              onChange={e => setGstin(e.target.value)}
+              placeholder="24AACCM4321H1Z9"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              સરનામું / શહેર (Address)
+            </label>
+            <input
+              type="text"
+              value={address}
+              onChange={e => setAddress(e.target.value)}
+              placeholder="સુરત, ગુજરાત"
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div>
+            <label className="text-xs font-semibold text-slate-700 block mb-1">
+              નોંધ (Notes / Terms)
+            </label>
+            <input
+              type="text"
+              value={notes}
+              onChange={e => setNotes(e.target.value)}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+          </div>
+
+          <div className="flex gap-2.5 pt-3">
+            <button
+              type="button"
+              onClick={onClose}
+              className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+            >
+              રદ કરો
+            </button>
+            <button
+              type="submit"
+              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all"
+            >
+              વિગતો અપડેટ કરો
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  );
+};

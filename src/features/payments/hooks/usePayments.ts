@@ -61,10 +61,22 @@ export function usePayments(userId: string) {
     };
   };
 
+  const updatePayment = (updated: PaymentRecordEntity) => {
+    db.savePayment(updated);
+    loadPayments();
+  };
+
+  const deletePayment = (id: string) => {
+    db.deletePayment(id);
+    loadPayments();
+  };
+
   return {
     payments,
     loading,
     addPayment,
+    updatePayment,
+    deletePayment,
     lookupUtr,
     refreshPayments: loadPayments,
   };

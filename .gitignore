@@ -1,19 +1,48 @@
-*.iml
-.gradle
-.kotlin
+# Dependencies
+node_modules/
+.pnp
+.pnp.js
+
+# Production build outputs
+dist/
+/build
+.output/
+/captures
+.externalNativeBuild
+.cxx
+
+# Environment and secrets
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+local.properties
 /local.properties
+debug.keystore
+
+# Server data & runtime
+server/data/
+server/dist/
+
+# IDE & Editor files
+.vscode/
 /.idea/caches
 /.idea/libraries
 /.idea/modules.xml
 /.idea/workspace.xml
 /.idea/navEditor.xml
 /.idea/assetWizardSettings.xml
+*.iml
+.gradle
+.kotlin
 .DS_Store
-/build
-/captures
-.externalNativeBuild
-.cxx
-local.properties
-.env
-debug.keystore
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
 *-debug.log
+
+# AI / Cache artifacts
+.gemini/

@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { CustomerEntity, DueEntity } from '../../../shared/types';
 import { db } from '../../../shared/lib/db/indexedDb';
 
@@ -71,11 +71,27 @@ export function useCustomers(userId: string, dues: DueEntity[]) {
     setCustomers(prev => prev.filter(c => c.id !== id));
   };
 
+  const updateCustomer = (updated: CustomerEntity) => {
+    db.saveCustomer(updated);
+    setCustomers(prev => prev.map(c => (c.id === updated.id ? updated : c)));
+  };
+
+  const refreshCustomers = () => {
+    setCustomers(db.getCustomers(userId));
+  };
+
+  // Reload customers whenever userId changes
+  useEffect(() => {
+    refreshCustomers();
+  }, [userId]);
+
   return {
     customers,
     customerBalances,
     summary,
     addCustomer,
+    updateCustomer,
     deleteCustomer,
+    refreshCustomers,
   };
 }

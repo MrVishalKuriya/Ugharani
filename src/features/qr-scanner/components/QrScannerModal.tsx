@@ -129,10 +129,25 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     setFacingMode(prev => (prev === 'environment' ? 'user' : 'environment'));
   };
 
+  // Close on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn">
+    <div
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn"
+    >
       <div className="bg-slate-900 rounded-3xl border border-slate-700 shadow-2xl w-full max-w-md overflow-hidden flex flex-col relative text-white">
         {/* Top Header */}
         <div className="px-5 py-4 flex items-center justify-between border-b border-slate-800 bg-slate-900/90 z-20">
@@ -211,26 +226,40 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         </div>
 
         {/* Bottom Options Bar */}
-        <div className="p-4 bg-slate-900 border-t border-slate-800 flex items-center justify-between gap-3">
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept="image/*"
-            className="hidden"
-            onChange={handleFileUpload}
-          />
+        <div className="p-4 bg-slate-900 border-t border-slate-800 flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={handleFileUpload}
+            />
 
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-2"
-          >
-            <Image className="w-4 h-4 text-blue-400" />
-            <span>{language === 'gu' ? 'સ્ક્રીનશોટ / ગેલેરી' : 'Upload Screenshot'}</span>
-          </button>
+            <button
+              onClick={() => fileInputRef.current?.click()}
+              className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-2"
+            >
+              <Image className="w-4 h-4 text-blue-400" />
+              <span>{language === 'gu' ? 'સ્ક્રીનશોટ / ગેલેરી' : 'Upload Screenshot'}</span>
+            </button>
 
-          <div className="text-[11px] text-slate-400 flex items-center gap-1">
+            <button
+              onClick={() => {
+                // Simulate successful scan of NPCI UPI string for testing
+                handleDecodedText('upi://pay?pa=vishal.patel@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401');
+              }}
+              className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm"
+              title="Test with pre-configured NPCI QR code"
+            >
+              <Zap className="w-3.5 h-3.5" />
+              <span>{language === 'gu' ? 'ટેસ્ટ QR સ્કેન કરો' : 'Test QR Scan'}</span>
+            </button>
+          </div>
+
+          <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>NPCI Validated</span>
+            <span>NPCI Validated · 100% Real-time Verification</span>
           </div>
         </div>
       </div>

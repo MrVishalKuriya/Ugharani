@@ -1,0 +1,286 @@
+import React, { useEffect, useState } from 'react';
+import { InvoiceEntity, UserAccount } from '../../../shared/types';
+import { X, Printer, MessageCircle, CheckCircle2, ShieldCheck, Building2, QrCode } from 'lucide-react';
+import { formatPartyName, formatDescription, AppLanguage } from '../../../shared/utils/localeStrings';
+
+interface InvoiceViewModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  invoice: InvoiceEntity | null;
+  merchant: UserAccount;
+  onSettle: (invoiceId: string, utr: string) => void;
+  onShowQr?: (amount: number, ref: string, name: string) => void;
+  language: AppLanguage;
+}
+
+export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
+  isOpen,
+  onClose,
+  invoice,
+  merchant,
+  onSettle,
+  onShowQr,
+  language,
+}) => {
+  const [showSettleInput, setShowSettleInput] = useState(false);
+  const [utr, setUtr] = useState('');
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
+  if (!isOpen || !invoice) return null;
+
+  const isSale = invoice.type === 'SALE';
+  const partyDisplayName = formatPartyName(invoice.partyName, language);
+
+  const handlePrint = () => {
+    window.print();
+  };
+
+  const handleWhatsApp = () => {
+    const cleanPhone = invoice.partyPhone.replace(/[^0-9]/g, '');
+    const upiLink = `upi://pay?pa=${merchant.upiVpa || merchant.upiId}&pn=${encodeURIComponent(merchant.businessName)}&am=${invoice.balanceDue}&cu=INR&tr=${invoice.invoiceNumber}`;
+    const text = encodeURIComponent(
+      `નમસ્તે ${partyDisplayName},\n\nતમારું ઇન્વૉઇસ #${invoice.invoiceNumber} (રકમ ₹${invoice.totalAmount.toLocaleString('en-IN')}) તૈયાર છે.\nબાકી રકમ: ₹${invoice.balanceDue.toLocaleString('en-IN')}\n\nUPI દ્વારા ચુકવણી કરવા:\n${upiLink}\n\nઆભાર,\n${merchant.businessName}`
+    );
+    window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
+  };
+
+  const handleConfirmSettle = () => {
+    if (!utr.trim()) return;
+    onSettle(invoice.id, utr.trim());
+    setShowSettleInput(false);
+    setUtr('');
+  };
+
+  return (
+    <div
+      onClick={e => {
+        if (e.target === e.currentTarget) onClose();
+      }}
+      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+    >
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[92vh]">
+        {/* Top Action Toolbar */}
+        <div className="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+          <div className="flex items-center gap-2">
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+                isSale ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
+              }`}
+            >
+              {isSale ? 'ટેક્સ ઇન્વૉઇસ (Tax Invoice)' : 'ખરીદી બિલ (Purchase Bill)'}
+            </span>
+            <span
+              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+                invoice.status === 'PAID'
+                  ? 'bg-emerald-100 text-emerald-800'
+                  : invoice.status === 'OVERDUE'
+                  ? 'bg-rose-100 text-rose-800'
+                  : 'bg-amber-100 text-amber-800'
+              }`}
+            >
+              {invoice.status}
+            </span>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <button
+              onClick={handlePrint}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+              title="Print Invoice"
+            >
+              <Printer className="w-3.5 h-3.5" />
+              <span>પ્રિન્ટ (Print)</span>
+            </button>
+
+            <button
+              onClick={handleWhatsApp}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors border border-emerald-200"
+            >
+              <MessageCircle className="w-3.5 h-3.5" />
+              <span>WhatsApp શેર</span>
+            </button>
+
+            <button
+              onClick={onClose}
+              className="p-1.5 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700"
+            >
+              <X className="w-5 h-5" />
+            </button>
+          </div>
+        </div>
+
+        {/* Invoice Printable Viewport */}
+        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 print:p-0">
+          {/* Letterhead & Invoice Metadata */}
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
+            <div>
+              <div className="flex items-center gap-2 mb-1">
+                <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm">
+                  ઉ
+                </div>
+                <h2 className="font-extrabold text-slate-900 text-xl">{merchant.businessName}</h2>
+              </div>
+              <p className="text-xs text-slate-500">{merchant.address || 'Surat Textile Market, Surat, Gujarat'}</p>
+              <p className="text-xs text-slate-500 font-mono mt-0.5">GSTIN: {merchant.gstin || '24AAACP1234F1Z8'}</p>
+              <p className="text-xs text-blue-600 font-mono">UPI VPA: {merchant.upiVpa || merchant.upiId}</p>
+            </div>
+
+            <div className="text-left sm:text-right space-y-1">
+              <span className="text-2xl font-black text-slate-900 font-mono block">
+                #{invoice.invoiceNumber}
+              </span>
+              <p className="text-xs text-slate-500">
+                તારીખ (Date): <span className="font-semibold text-slate-800">{invoice.invoiceDate}</span>
+              </p>
+              <p className="text-xs text-rose-600 font-semibold">
+                ચુકવણી મુદત (Due Date): {invoice.dueDate}
+              </p>
+            </div>
+          </div>
+
+          {/* Billed To / Party Section */}
+          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200/80">
+            <span className="text-[10px] font-bold text-slate-400 uppercase tracking-wider block mb-1">
+              બિલ મેળવનાર (Billed To):
+            </span>
+            <h4 className="font-bold text-slate-900 text-base">{partyDisplayName}</h4>
+            <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-slate-600 mt-1">
+              <span>મોબાઇલ: <strong className="text-slate-800">{invoice.partyPhone}</strong></span>
+              {invoice.partyGstin && <span>GSTIN: <strong className="font-mono text-slate-800">{invoice.partyGstin}</strong></span>}
+            </div>
+          </div>
+
+          {/* Line Items Table */}
+          <div className="border border-slate-200 rounded-2xl overflow-hidden">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                <tr>
+                  <th className="p-3">ક્રમ</th>
+                  <th className="p-3">આઇટમ વિગત (Description)</th>
+                  <th className="p-3 text-center">HSN</th>
+                  <th className="p-3 text-center">જથ્થો (Qty)</th>
+                  <th className="p-3 text-right">ભાવ (Rate ₹)</th>
+                  <th className="p-3 text-center">GST</th>
+                  <th className="p-3 text-right">કુલ (Amount ₹)</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-slate-100">
+                {invoice.lineItems.map((item, idx) => (
+                  <tr key={item.id} className="hover:bg-slate-50/50">
+                    <td className="p-3 font-semibold text-slate-400">{idx + 1}</td>
+                    <td className="p-3 font-semibold text-slate-900">{formatDescription(item.description, language)}</td>
+                    <td className="p-3 text-center font-mono text-slate-500">{item.hsnCode || '-'}</td>
+                    <td className="p-3 text-center font-bold text-slate-800">{item.quantity} {item.unit}</td>
+                    <td className="p-3 text-right text-slate-700">₹{item.rate.toLocaleString('en-IN')}</td>
+                    <td className="p-3 text-center font-medium text-slate-600">{item.gstPercent}%</td>
+                    <td className="p-3 text-right font-black text-slate-900">₹{item.amount.toLocaleString('en-IN')}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Calculations & Summary */}
+          <div className="flex flex-col sm:flex-row justify-between items-start gap-4">
+            <div className="text-xs text-slate-500 space-y-1">
+              {invoice.notes && <p>નોંધ: {invoice.notes}</p>}
+              <div className="flex items-center gap-1.5 text-emerald-700 font-semibold">
+                <ShieldCheck className="w-4 h-4" />
+                <span>NPCI સર્ટિફાઇડ ડિજિટલ ઇન્વૉઇસ</span>
+              </div>
+            </div>
+
+            <div className="w-full sm:w-64 space-y-2 text-xs text-right">
+              <div className="flex justify-between text-slate-500">
+                <span>સબટોટલ (Subtotal):</span>
+                <span className="font-semibold text-slate-800">₹{invoice.subtotal.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between text-slate-500">
+                <span>GST કર રકમ:</span>
+                <span className="font-semibold text-slate-800">₹{invoice.taxAmount.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between text-sm font-bold text-slate-900 pt-2 border-t border-slate-200">
+                <span>કુલ રકમ (Total):</span>
+                <span>₹{invoice.totalAmount.toLocaleString('en-IN')}</span>
+              </div>
+              <div className="flex justify-between text-sm font-black text-emerald-700 pt-1">
+                <span>બાકી રકમ (Balance Due):</span>
+                <span>₹{invoice.balanceDue.toLocaleString('en-IN')}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Footer Payment & Settlement Bar */}
+        <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+          {invoice.balanceDue > 0 ? (
+            <>
+              {!showSettleInput ? (
+                <div className="flex items-center gap-2 w-full sm:w-auto">
+                  {onShowQr && (
+                    <button
+                      onClick={() => onShowQr(invoice.balanceDue, invoice.invoiceNumber, partyDisplayName)}
+                      className="flex-1 sm:flex-none py-2 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shadow-sm"
+                    >
+                      <QrCode className="w-4 h-4" />
+                      <span>UPI QR બતાવો</span>
+                    </button>
+                  )}
+
+                  <button
+                    onClick={() => setShowSettleInput(true)}
+                    className="flex-1 sm:flex-none py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition-colors flex items-center justify-center gap-2 shadow-sm"
+                  >
+                    <CheckCircle2 className="w-4 h-4" />
+                    <span>ચુકવણી નોંધો (Record Payment)</span>
+                  </button>
+                </div>
+              ) : (
+                <div className="flex items-center gap-2 w-full">
+                  <input
+                    type="text"
+                    placeholder="12-અંકનો UTR અથવા ચેક નંબર લખો..."
+                    value={utr}
+                    onChange={e => setUtr(e.target.value)}
+                    className="flex-1 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-mono"
+                  />
+                  <button
+                    onClick={handleConfirmSettle}
+                    disabled={!utr.trim()}
+                    className="py-2 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold disabled:opacity-50"
+                  >
+                    સેટલ કરો
+                  </button>
+                  <button
+                    onClick={() => setShowSettleInput(false)}
+                    className="py-2 px-3 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600"
+                  >
+                    રદ
+                  </button>
+                </div>
+              )}
+            </>
+          ) : (
+            <div className="flex items-center gap-2 text-emerald-700 text-xs font-bold">
+              <CheckCircle2 className="w-4 h-4" />
+              <span>આ ઇન્વૉઇસ પૂર્ણપણે ચુકવાઈ ગયેલ છે (Fully Settled)</span>
+            </div>
+          )}
+
+          <span className="text-[11px] text-slate-400">
+            Ref: {invoice.paymentRef || invoice.invoiceNumber}
+          </span>
+        </div>
+      </div>
+    </div>
+  );
+};

@@ -3,13 +3,15 @@ import { useDues } from '../hooks/useDues';
 import { CustomerEntity, DueEntity, DueFilter } from '../types';
 import { DueItemCard } from './DueItemCard';
 import { AddDueModal } from './AddDueModal';
-import { Search, Plus, Filter, AlertCircle, ArrowDownLeft, ArrowUpRight, CheckCircle2 } from 'lucide-react';
+import { EditDueModal } from './EditDueModal';
+import { Search, Plus, AlertCircle } from 'lucide-react';
+import { t, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface DuesLedgerProps {
   userId: string;
   customers: CustomerEntity[];
   onShowQr: (due: DueEntity) => void;
-  language: 'gu' | 'hi' | 'en';
+  language: AppLanguage;
 }
 
 export const DuesLedger: React.FC<DuesLedgerProps> = ({
@@ -26,11 +28,13 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
     searchQuery,
     setSearchQuery,
     addDue,
+    updateDue,
     markDueAsPaid,
     deleteDue,
   } = useDues(userId);
 
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
+  const [editingDue, setEditingDue] = useState<DueEntity | null>(null);
 
   const filters: { key: DueFilter; labelGu: string; labelHi: string; labelEn: string; count?: number }[] = [
     { key: 'all', labelGu: 'બધા હિસાબ', labelHi: 'सभी', labelEn: 'All Dues' },
@@ -49,13 +53,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
           <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
           <input
             type="text"
-            placeholder={
-              language === 'gu'
-                ? 'ગ્રાહક, ફોન નંબર અથવા બિલ વિગત શોધો...'
-                : language === 'hi'
-                ? 'ग्राहक, फोन या विवरण खोजें...'
-                : 'Search party name, phone, or bill description...'
-            }
+            placeholder={t('searchDuesPlaceholder', language)}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
             className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
@@ -67,7 +65,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
           className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold shadow-md hover:shadow-lg transition-all"
         >
           <Plus className="w-4 h-4" />
-          <span>{language === 'gu' ? 'નવો હિસાબ ઉમેરો' : language === 'hi' ? 'नया हिसाब जोड़ें' : 'Add Due Entry'}</span>
+          <span>{t('addDueEntry', language)}</span>
         </button>
       </div>
 
@@ -108,20 +106,18 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
             <AlertCircle className="w-8 h-8" />
           </div>
           <h4 className="text-base font-bold text-slate-800">
-            {language === 'gu' ? 'કોઈ હિસાબ મળ્યો નથી' : 'No dues found'}
+            {t('noDuesFound', language)}
           </h4>
           <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
             {searchQuery
-              ? 'તમારી શોધ માટે કોઈ મેળ ખાતો હિસાબ નથી.'
-              : language === 'gu'
-              ? 'ખાતાવહીમાં નવો વ્યવહાર દાખલ કરવા "નવો હિસાબ ઉમેરો" પર ક્લિક કરો.'
-              : 'Add your first ledger credit or debit entry.'}
+              ? (language === 'gu' ? 'તમારી શોધ માટે કોઈ મેળ ખાતો હિસાબ નથી.' : language === 'hi' ? 'आपकी खोज के लिए कोई हिसाब नहीं मिला।' : 'No dues match your search filter.')
+              : t('noDuesFoundDesc', language)}
           </p>
           <button
             onClick={() => setIsAddModalOpen(true)}
             className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700"
           >
-            {language === 'gu' ? '+ નવો હિસાબ ઉમેરો' : '+ Add Due Entry'}
+            {t('addDueEntry', language)}
           </button>
         </div>
       ) : (
@@ -132,6 +128,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
               due={due}
               onMarkPaid={dueId => markDueAsPaid(dueId)}
               onShowQr={dueItem => onShowQr(dueItem)}
+              onEdit={dueItem => setEditingDue(dueItem)}
               onDelete={dueId => deleteDue(dueId)}
               language={language}
             />
@@ -147,6 +144,19 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
         customers={customers}
         language={language}
       />
+
+      {/* Edit Due Modal */}
+      {editingDue && (
+        <EditDueModal
+          isOpen={Boolean(editingDue)}
+          due={editingDue}
+          onUpdate={updated => {
+            updateDue(updated);
+            setEditingDue(null);
+          }}
+          onClose={() => setEditingDue(null)}
+        />
+      )}
     </div>
   );
 };

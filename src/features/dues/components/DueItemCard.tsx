@@ -1,19 +1,22 @@
 import React from 'react';
 import { DueEntity } from '../types';
-import { Calendar, Phone, ArrowUpRight, ArrowDownLeft, CheckCircle2, MessageCircle, QrCode, Trash2, Clock, AlertTriangle } from 'lucide-react';
+import { Calendar, Phone, ArrowUpRight, ArrowDownLeft, CheckCircle2, MessageCircle, QrCode, Trash2, AlertTriangle, Pencil } from 'lucide-react';
+import { formatPartyName, formatDescription, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface DueItemCardProps {
   due: DueEntity;
   onMarkPaid: (dueId: string) => void;
   onShowQr: (due: DueEntity) => void;
+  onEdit?: (due: DueEntity) => void;
   onDelete: (dueId: string) => void;
-  language: 'gu' | 'hi' | 'en';
+  language: AppLanguage;
 }
 
 export const DueItemCard: React.FC<DueItemCardProps> = ({
   due,
   onMarkPaid,
   onShowQr,
+  onEdit,
   onDelete,
   language,
 }) => {
@@ -21,22 +24,29 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
   const isOverdue = due.status === 'overdue';
   const isPaid = due.status === 'paid';
 
+  const formattedName = formatPartyName(due.customerName, language);
+  const formattedDesc = formatDescription(due.description, language);
+
   const sendWhatsAppReminder = (e: React.MouseEvent) => {
     e.stopPropagation();
     const cleanPhone = due.customerPhone.replace(/[^0-9]/g, '');
     let msg = '';
 
     if (language === 'gu') {
-      msg = `નમસ્તે ${due.customerName}, ઉઘરાણી ડિજિટલ ખાતાવહી યાદી: આપની પાસે ₹${due.amountInRupees.toLocaleString('en-IN')} બાકી છે (${due.description}). કૃપા કરીને સમયસર ચુકવણી કરશોજી. આભાર!`;
+      msg = `નમસ્તે ${formattedName}, ઉઘરાણી ડિજિટલ ખાતાવહી યાદી: આપની પાસે ₹${due.amountInRupees.toLocaleString('en-IN')} બાકી છે (${formattedDesc}). કૃપા કરીને સમયસર ચુકવણી કરશોજી. આભાર!`;
     } else if (language === 'hi') {
-      msg = `नमस्ते ${due.customerName}, उगाही डिजिटल बहीखाता स्मरण: आपका ₹${due.amountInRupees.toLocaleString('en-IN')} का भुगतान बकाया है (${due.description})। कृपया समय पर भुगतान करें। धन्यवाद!`;
+      msg = `नमस्ते ${formattedName}, उघराणी डिजिटल बहीखाता स्मरण: आपका ₹${due.amountInRupees.toLocaleString('en-IN')} का भुगतान बकाया है (${formattedDesc})। कृपया समय पर भुगतान करें। धन्यवाद!`;
     } else {
-      msg = `Hello ${due.customerName}, payment reminder from Ugharani Ledger: You have a pending due of ₹${due.amountInRupees.toLocaleString('en-IN')} for (${due.description}). Please settle at your earliest convenience. Thank you!`;
+      msg = `Hello ${formattedName}, payment reminder from Ugharani Ledger: You have a pending due of ₹${due.amountInRupees.toLocaleString('en-IN')} for (${formattedDesc}). Please settle at your earliest convenience. Thank you!`;
     }
 
     const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`;
     window.open(url, '_blank');
   };
+
+  const amountLabel = isGive
+    ? (language === 'gu' ? 'લેવાની રકમ' : language === 'hi' ? 'लेने की राशि' : 'RECEIVABLE AMOUNT')
+    : (language === 'gu' ? 'આપવાની રકમ' : language === 'hi' ? 'देने की राशि' : 'PAYABLE AMOUNT');
 
   return (
     <div
@@ -61,12 +71,12 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
             {isGive ? (
               <>
                 <ArrowDownLeft className="w-3.5 h-3.5" />
-                {language === 'gu' ? 'લેવાના (GIVE)' : language === 'hi' ? 'लेना है' : 'You Will Get'}
+                {language === 'gu' ? 'તમારે લેવાના' : language === 'hi' ? 'आपको मिलेगा' : 'You Will Get'}
               </>
             ) : (
               <>
                 <ArrowUpRight className="w-3.5 h-3.5" />
-                {language === 'gu' ? 'આપવાના (GET)' : language === 'hi' ? 'देना है' : 'You Will Give'}
+                {language === 'gu' ? 'તમારે આપવાના' : language === 'hi' ? 'आपको देना है' : 'You Will Give'}
               </>
             )}
           </span>
@@ -94,24 +104,24 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
 
       {/* Middle row: Customer info & Amount */}
       <div className="flex items-start justify-between gap-3 my-2">
-        <div>
-          <h4 className="font-semibold text-slate-900 text-base leading-tight">
-            {due.customerName}
+        <div className="min-w-0 flex-1">
+          <h4 className="font-semibold text-slate-900 text-base leading-tight truncate">
+            {formattedName}
           </h4>
           <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-            <Phone className="w-3 h-3" />
+            <Phone className="w-3 h-3 shrink-0" />
             <span>{due.customerPhone}</span>
           </div>
           {due.description && (
             <p className="text-xs text-slate-600 mt-1.5 line-clamp-2 bg-slate-50 px-2 py-1 rounded-md border border-slate-100">
-              {due.description}
+              {formattedDesc}
             </p>
           )}
         </div>
 
         <div className="text-right flex-shrink-0">
-          <span className="text-xs font-medium text-slate-400 block uppercase tracking-wider">
-            {isGive ? 'રકમ (Amount)' : 'બાકી રકમ'}
+          <span className="text-[11px] font-medium text-slate-400 block uppercase tracking-wider">
+            {amountLabel}
           </span>
           <span
             className={`text-xl font-bold tracking-tight ${
@@ -121,7 +131,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
             ₹{due.amountInRupees.toLocaleString('en-IN')}
           </span>
           <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-            Ref: {due.transactionRef}
+            {language === 'gu' ? 'સંદર્ભ' : language === 'hi' ? 'संदर्भ' : 'Ref'}: {due.transactionRef}
           </div>
         </div>
       </div>
@@ -137,7 +147,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
               title="Send WhatsApp Reminder"
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              <span>{language === 'gu' ? 'યાદી મોકલો' : 'WhatsApp'}</span>
+              <span>{language === 'gu' ? 'વોટ્સએપ' : language === 'hi' ? 'व्हाट्सएप' : 'WhatsApp'}</span>
             </button>
           )}
 
@@ -148,7 +158,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
             title="Generate UPI QR"
           >
             <QrCode className="w-3.5 h-3.5 text-indigo-600" />
-            <span>QR Code</span>
+            <span>{language === 'gu' ? 'QR કોડ' : language === 'hi' ? 'QR कोड' : 'QR Code'}</span>
           </button>
         </div>
 
@@ -160,7 +170,18 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
               className="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 shadow-sm transition-colors"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{language === 'gu' ? 'ચુકવાઈ ગયું' : 'Mark Paid'}</span>
+              <span>{language === 'gu' ? 'ચુકવાઈ ગયું' : language === 'hi' ? 'पूर्ण मार्क करें' : 'Mark Paid'}</span>
+            </button>
+          )}
+
+          {/* Edit button */}
+          {onEdit && (
+            <button
+              onClick={() => onEdit(due)}
+              className="p-1.5 rounded-lg text-slate-400 hover:text-blue-600 hover:bg-blue-50 transition-colors"
+              title="Edit record"
+            >
+              <Pencil className="w-3.5 h-3.5" />
             </button>
           )}
 
