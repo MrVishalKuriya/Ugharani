@@ -12,6 +12,7 @@ import { TopNavbar, BottomTabBar, MainTabType, QrCodeModal, SecurityLockScreen }
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
 import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
 import { db, DEMO_ACCOUNTS } from './shared/lib/db/indexedDb';
+import { formatPartyName, formatNotes } from './shared/utils/localeStrings';
 
 export function App() {
   const navigate = useNavigate();
@@ -74,12 +75,19 @@ export function App() {
     else if (tab === 'settings') navigate('/settings');
   };
 
-  // Filtered customers
-  const filteredCustomers = customersHook.customers.filter(c =>
-    c.name.toLowerCase().includes(customerSearch.toLowerCase()) ||
-    c.whatsappNumber.includes(customerSearch) ||
-    c.notes.toLowerCase().includes(customerSearch.toLowerCase())
-  );
+  // Filtered customers (supports searching in original name as well as translated Gujarati/Hindi name)
+  const filteredCustomers = customersHook.customers.filter(c => {
+    const q = customerSearch.toLowerCase();
+    const formattedName = formatPartyName(c.name, language).toLowerCase();
+    const formattedNotes = formatNotes(c.notes, language).toLowerCase();
+    return (
+      c.name.toLowerCase().includes(q) ||
+      formattedName.includes(q) ||
+      c.whatsappNumber.includes(customerSearch) ||
+      c.notes.toLowerCase().includes(q) ||
+      formattedNotes.includes(q)
+    );
+  });
 
   // Handle scanned payment verification confirm
   const handleConfirmSettlement = (data: {

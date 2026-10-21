@@ -27,6 +27,7 @@ import { EditCustomerDialog } from './EditCustomerDialog';
 import { KhatabookEntryModal } from './KhatabookEntryModal';
 import { KhatabookStatementModal } from './KhatabookStatementModal';
 import { EditDueModal } from '../../dues/components/EditDueModal';
+import { formatPartyName, formatNotes } from '../../../shared/utils/localeStrings';
 
 interface CustomerDetailModalProps {
   customer: CustomerEntity;
@@ -222,8 +223,12 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
         {/* Top Header with Khatabook Action Controls */}
         <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
           <div className="min-w-0 pr-2">
-            <h3 className="font-bold text-slate-900 text-lg leading-tight truncate">{customer.name}</h3>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">{customer.whatsappNumber}</p>
+            <h3 className="font-bold text-slate-900 text-lg leading-tight truncate">
+              {formatPartyName(customer.name, language)}
+            </h3>
+            <p className="text-xs text-slate-500 font-mono mt-0.5">
+              {customer.whatsappNumber} {customer.notes && `• ${formatNotes(customer.notes, language)}`}
+            </p>
           </div>
           <div className="flex items-center gap-1 shrink-0">
             {/* Khatabook PDF Statement Button */}
