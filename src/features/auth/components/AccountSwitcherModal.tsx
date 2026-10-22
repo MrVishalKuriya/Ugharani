@@ -177,15 +177,9 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    if (
-                      window.confirm(
-                        `શું તમે "${currentUser.businessName || currentUser.displayName}" નું ખાતું સાઇન-આઉટ કરી આ ડિવાઇસમાંથી હટાવવા માંગો છો?`
-                      )
-                    ) {
-                      if (onRemoveAccount) onRemoveAccount(currentUser.id);
-                      else onSignOut();
-                      toast.info('ખાતું હટાવી દેવામાં આવ્યું');
-                    }
+                    if (onRemoveAccount) onRemoveAccount(currentUser.id);
+                    else onSignOut();
+                    toast.info('ખાતું હટાવી દેવામાં આવ્યું');
                   }}
                   className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1.5 py-1 px-2.5 rounded-lg hover:bg-rose-50 transition-colors"
                 >
@@ -294,14 +288,8 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                           type="button"
                           onClick={e => {
                             e.stopPropagation();
-                            if (
-                              window.confirm(
-                                `શું તમે "${acc.businessName || acc.displayName}" નું ખાતું આ લિસ્ટમાંથી હટાવવા માંગો છો?`
-                              )
-                            ) {
-                              onRemoveAccount(acc.id);
-                              toast.info('ખાતું લિસ્ટમાંથી હટાવી દીધું');
-                            }
+                            onRemoveAccount(acc.id);
+                            toast.info('ખાતું લિસ્ટમાંથી હટાવી દીધું');
                           }}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors ml-1"
                           title="ખાતું હટાવો (Remove Account)"

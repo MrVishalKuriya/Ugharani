@@ -79,10 +79,8 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
   };
 
   const handleDelete = (id: string, num: string) => {
-    if (window.confirm(language === 'gu' ? `શું તમે ખરેખર ઇન્વૉઇસ #${num} ડિલીટ કરવા માંગો છો?` : `Are you sure you want to delete Invoice #${num}?`)) {
-      deleteInvoice(id);
-      toast.info(language === 'gu' ? `ઇન્વૉઇસ #${num} ડિલીટ કર્યું` : `Invoice #${num} deleted`);
-    }
+    deleteInvoice(id);
+    toast.info(language === 'gu' ? `ઇન્વૉઇસ #${num} ડિલીટ કર્યું` : `Invoice #${num} deleted`);
   };
 
   const shareViaWhatsApp = (inv: InvoiceEntity) => {

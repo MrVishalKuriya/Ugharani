@@ -274,10 +274,8 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             {onDeleteCustomer && (
               <button
                 onClick={() => {
-                  if (window.confirm(`શું તમે ખરેખર "${customer.name}" નું ખાતું ડિલીટ કરવા માંગો છો?`)) {
-                    onDeleteCustomer(customer.id);
-                    onClose();
-                  }
+                  onDeleteCustomer(customer.id);
+                  onClose();
                 }}
                 className="p-1.5 sm:p-2 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
                 title="Delete customer"
@@ -568,11 +566,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                       {/* Delete Entry */}
                       {onDeleteDue && (
                         <button
-                          onClick={() => {
-                            if (window.confirm('શું તમે ખરેખર આ એન્ટ્રી ડિલીટ કરવા માંગો છો?')) {
-                              onDeleteDue(due.id);
-                            }
-                          }}
+                          onClick={() => onDeleteDue(due.id)}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                           title="Delete entry"
                         >

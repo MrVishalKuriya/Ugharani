@@ -219,11 +219,7 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
                         <span className="text-lg font-bold text-emerald-700">₹{p.amountRupees.toLocaleString('en-IN')}</span>
                       </div>
                       <button
-                        onClick={() => {
-                          if (window.confirm(`શું તમે ખરેખર આ પેમેન્ટ વાઉચર (${p.bankReferenceNumber}) ડિલીટ કરવા માંગો છો?`)) {
-                            deletePayment(p.id);
-                          }
-                        }}
+                        onClick={() => deletePayment(p.id)}
                         className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors"
                         title="Delete voucher"
                       >

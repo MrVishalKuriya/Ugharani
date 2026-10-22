@@ -221,15 +221,7 @@ export function App() {
         onToggleCloudSync={auth.toggleCloudSync}
         onOpenTour={() => setIsTourOpen(true)}
         onSignOut={() => {
-          if (
-            window.confirm(
-              language === 'gu'
-                ? 'શું તમે ખરેખર Google એકાઉન્ટમાંથી લોગ-આઉટ કરવા માંગો છો?'
-                : 'Are you sure you want to log out from Google?'
-            )
-          ) {
-            auth.signOut();
-          }
+          auth.signOut();
         }}
       />
 
@@ -413,15 +405,7 @@ export function App() {
                 onUpdateSecurityPin={auth.updateSecurityPin}
                 onLockApp={auth.lockApp}
                 onSignOut={() => {
-                  if (
-                    window.confirm(
-                      language === 'gu'
-                        ? 'શું તમે ખરેખર Google એકાઉન્ટમાંથી લોગ-આઉટ કરવા માંગો છો?'
-                        : 'Are you sure you want to log out from Google?'
-                    )
-                  ) {
-                    auth.signOut();
-                  }
+                  auth.signOut();
                 }}
               />
             }
