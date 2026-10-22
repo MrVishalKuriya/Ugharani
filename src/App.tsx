@@ -8,10 +8,17 @@ import { QrScannerModal, ScanPaymentFab } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
 import { InvoiceList } from './features/invoices';
 import { SettingsScreen } from './features/settings';
-import { TopNavbar, BottomTabBar, MainTabType, QrCodeModal, SecurityLockScreen } from './shared/components';
+import { 
+  TopNavbar, 
+  BottomTabBar, 
+  MainTabType, 
+  QrCodeModal, 
+  SecurityLockScreen,
+  FeatureTourModal 
+} from './shared/components';
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
 import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
-import { db, DEMO_ACCOUNTS } from './shared/lib/db/indexedDb';
+import { db } from './shared/lib/db/indexedDb';
 import { formatPartyName, formatNotes } from './shared/utils/localeStrings';
 import { LandingPage } from './features/landing';
 import { ProPlanModal } from './features/subscription/components/ProPlanModal';
@@ -31,6 +38,7 @@ export function App() {
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
+  const [isTourOpen, setIsTourOpen] = useState(false);
 
   // Customer search state for customers tab
   const [customerSearch, setCustomerSearch] = useState('');
@@ -40,6 +48,20 @@ export function App() {
   const duesHook = useDues(currentUserId);
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
+
+  // Auto-launch interactive tour on first-time app entry
+  useEffect(() => {
+    if (auth.currentUser) {
+      try {
+        const completed = localStorage.getItem('ugharani_tour_completed');
+        if (!completed) {
+          setIsTourOpen(true);
+        }
+      } catch {
+        // Ignore
+      }
+    }
+  }, [auth.currentUser]);
 
   // Auto-refresh data on screen when background auto-sync pulls changes from other devices
   useEffect(() => {
@@ -189,8 +211,10 @@ export function App() {
         onOpenProModal={() => setIsProModalOpen(true)}
         onTriggerSync={auth.triggerCloudSync}
         isSyncing={auth.isSyncing}
+        syncState={auth.syncState}
         isCloudSyncEnabled={auth.isCloudSyncEnabled}
         onToggleCloudSync={auth.toggleCloudSync}
+        onOpenTour={() => setIsTourOpen(true)}
         onSignOut={() => {
           if (
             window.confirm(
@@ -233,12 +257,14 @@ export function App() {
                   onViewDues={type => duesHook.setFilter(type)}
                 />
 
-                <DuesLedger
-                  userId={currentUser.id}
-                  customers={customersHook.customers}
-                  onShowQr={due => setSelectedDueForQr(due)}
-                  language={language}
-                />
+                <div id="tour-dues-ledger">
+                  <DuesLedger
+                    userId={currentUser.id}
+                    customers={customersHook.customers}
+                    onShowQr={due => setSelectedDueForQr(due)}
+                    language={language}
+                  />
+                </div>
               </div>
             }
           />
@@ -247,7 +273,7 @@ export function App() {
           <Route
             path="/customers"
             element={
-              <div className="space-y-4">
+              <div id="tour-customers-section" className="space-y-4">
                 <KhatabookSummaryCards
                   youWillGet={duesHook.totals.youWillGet}
                   youWillGive={duesHook.totals.youWillGive}
@@ -606,6 +632,14 @@ export function App() {
           customersHook.refreshCustomers();
           paymentsHook.refreshPayments();
         }}
+      />
+
+      {/* 9. Interactive First-Time App Tour & Feature Walkthrough */}
+      <FeatureTourModal
+        isOpen={isTourOpen}
+        language={language}
+        onClose={() => setIsTourOpen(false)}
+        onNavigateTab={(route) => navigate(route)}
       />
     </div>
   );

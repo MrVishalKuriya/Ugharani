@@ -8,7 +8,7 @@ interface ScanPaymentFabProps {
 
 export const ScanPaymentFab: React.FC<ScanPaymentFabProps> = ({ onClick, language }) => {
   return (
-    <div className="fixed bottom-20 right-4 sm:right-6 z-40">
+    <div id="tour-qr-fab" className="fixed bottom-20 right-4 sm:right-6 z-40">
       <button
         onClick={onClick}
         aria-label="Scan Payment QR Code"

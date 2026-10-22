@@ -18,7 +18,7 @@ export const KhatabookSummaryCards: React.FC<KhatabookSummaryCardsProps> = ({
   const netBalance = youWillGet - youWillGive;
 
   return (
-    <div className="space-y-3">
+    <div id="tour-khatabook-cards" className="space-y-3">
       {/* Top 2 Google Keep-style cards */}
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
         {/* You Will Get Card (લેવાના) */}

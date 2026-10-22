@@ -6,7 +6,8 @@ import {
   syncService, 
   getDeterministicUserId, 
   isValidProCode,
-  SyncState 
+  SyncState,
+  DeviceMutation
 } from '../../../shared/lib/syncService';
 import { GoogleJwtPayload, parseGoogleJwt, requestGoogleOAuthDirect } from '../utils/googleIdentity';
 
@@ -79,41 +80,22 @@ export function useAuth() {
         let hasNewData = false;
 
         if (cloudData) {
-          if (cloudData.customers && cloudData.customers.length > 0) {
-            db.mergeCustomers(effectiveUser.id, cloudData.customers);
+          if (cloudData.customers) {
+            db.setCustomers(effectiveUser.id, cloudData.customers);
             hasNewData = true;
           }
-          if (cloudData.invoices && cloudData.invoices.length > 0) {
-            db.mergeInvoices(effectiveUser.id, cloudData.invoices);
+          if (cloudData.invoices) {
+            db.setInvoices(effectiveUser.id, cloudData.invoices);
             hasNewData = true;
           }
-          if (cloudData.dues && cloudData.dues.length > 0) {
-            db.mergeDues(effectiveUser.id, cloudData.dues);
+          if (cloudData.dues) {
+            db.setDues(effectiveUser.id, cloudData.dues);
             hasNewData = true;
           }
-          if (cloudData.payments && cloudData.payments.length > 0) {
-            db.mergePayments(effectiveUser.id, cloudData.payments);
+          if (cloudData.payments) {
+            db.setPayments(effectiveUser.id, cloudData.payments);
             hasNewData = true;
           }
-        }
-
-        // 4. Automatically upload all locally stored data to Supabase if user is Pro
-        const localCustomers = db.getCustomers(effectiveUser.id);
-        const localInvoices = db.getInvoices(effectiveUser.id);
-        const localDues = db.getDues(effectiveUser.id);
-        const localPayments = db.getPayments(effectiveUser.id);
-
-        if (
-          effectiveUser.isPro &&
-          (localCustomers.length > 0 || localInvoices.length > 0 || localDues.length > 0 || localPayments.length > 0)
-        ) {
-          await syncService.pushAllLocalData(
-            effectiveUser.id,
-            localCustomers,
-            localInvoices,
-            localDues,
-            localPayments
-          );
         }
 
         if (hasNewData) {
@@ -143,18 +125,18 @@ export function useAuth() {
    * 4. Manual Refresh: User can always tap ( ⟳ ) in navbar for full on-demand sync
    */
   useEffect(() => {
-    if (!currentUser || !currentUser.isPro || !isCloudSyncEnabled) return;
+    if (!currentUser || !isCloudSyncEnabled) return;
 
     let lastSyncTime = Date.now();
     let realtimeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    // 1. Smart Tab focus trigger (throttled to max once every 5 minutes)
+    // 1. Smart Tab focus trigger (refetch fresh server data when user returns to tab)
     const onVisibilityChange = () => {
       const now = Date.now();
       if (
         document.visibilityState === 'visible' &&
         syncService.isSyncEnabled() &&
-        now - lastSyncTime > 300000 // 5 minutes threshold
+        now - lastSyncTime > 15000 // 15 seconds threshold
       ) {
         lastSyncTime = now;
         performCloudHydration(currentUser);
@@ -171,21 +153,64 @@ export function useAuth() {
     };
     window.addEventListener('online', onOnline);
 
-    // 3. Supabase Realtime WebSocket (Instant push from other devices, debounced to avoid thrashing)
+    // 3. Supabase Realtime WebSocket (Instant Sub-50ms delta push from other devices)
     let unsubscribeRealtime = () => {};
-    if (isSupabaseConfigured && isCloudSyncEnabled && currentUser?.isPro) {
-      unsubscribeRealtime = syncService.subscribeToRealtimeChanges(currentUser.id, () => {
-        if (!syncService.isSyncEnabled()) return;
-        if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
-        realtimeDebounceTimer = setTimeout(() => {
-          lastSyncTime = Date.now();
-          performCloudHydration(currentUser);
-        }, 1200);
-      });
+    if (isSupabaseConfigured && isCloudSyncEnabled && currentUser?.id) {
+      unsubscribeRealtime = syncService.subscribeToRealtimeChanges(
+        currentUser.id,
+        (mutation: DeviceMutation) => {
+          if (!syncService.isSyncEnabled()) return;
+          // Sub-50ms instant delta application
+          const { table, eventType, data } = mutation;
+          if (table === 'customers') {
+            if (eventType === 'DELETE') {
+              db.deleteCustomer(data.id, true);
+            } else {
+              db.saveCustomer(data, true);
+            }
+          } else if (table === 'dues') {
+            if (eventType === 'DELETE') {
+              db.deleteDue(data.id, true);
+            } else {
+              db.saveDue(data, true);
+            }
+          } else if (table === 'invoices') {
+            if (eventType === 'DELETE') {
+              db.deleteInvoice(data.id, true);
+            } else {
+              db.saveInvoice(data, true);
+            }
+          } else if (table === 'payments') {
+            if (eventType === 'DELETE') {
+              db.deletePayment(data.id, true);
+            } else {
+              db.savePayment(data, true);
+            }
+          }
+          setSyncTick(t => t + 1);
+        },
+        () => {
+          // Fallback if full sync is needed
+          if (!syncService.isSyncEnabled()) return;
+          if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+          realtimeDebounceTimer = setTimeout(() => {
+            lastSyncTime = Date.now();
+            performCloudHydration(currentUser);
+          }, 1500);
+        }
+      );
     }
+
+    // 4. Background Fallback Refetch (every 15s to guarantee fresh state if tab is active - Rule 4)
+    const fallbackInterval = setInterval(() => {
+      if (document.visibilityState === 'visible' && syncService.isSyncEnabled()) {
+        performCloudHydration(currentUser);
+      }
+    }, 15000);
 
     return () => {
       if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+      clearInterval(fallbackInterval);
       window.removeEventListener('visibilitychange', onVisibilityChange);
       window.removeEventListener('online', onOnline);
       unsubscribeRealtime();
@@ -507,6 +532,9 @@ export function useAuth() {
     } catch (err) {
       console.warn('Supabase signOut notice:', err);
     } finally {
+      if (currentUser?.id) {
+        db.clearUserCache(currentUser.id);
+      }
       setCurrentUser(null);
       db.setCurrentUser(null);
       setIsLoading(false);

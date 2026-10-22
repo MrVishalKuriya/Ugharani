@@ -1,6 +1,7 @@
 import { useState, useMemo, useEffect } from 'react';
 import { CustomerEntity, DueEntity } from '../../../shared/types';
 import { db } from '../../../shared/lib/db/indexedDb';
+import { generateUuid } from '../../../shared/lib/syncService';
 
 export function useCustomers(userId: string, dues: DueEntity[]) {
   const [customers, setCustomers] = useState<CustomerEntity[]>(() => db.getCustomers(userId));
@@ -54,7 +55,7 @@ export function useCustomers(userId: string, dues: DueEntity[]) {
 
   const addCustomer = (name: string, phone: string, notes: string = '') => {
     const newCust: CustomerEntity = {
-      id: `cust_${Date.now()}`,
+      id: generateUuid(),
       userId,
       name: name.trim(),
       whatsappNumber: phone.trim(),

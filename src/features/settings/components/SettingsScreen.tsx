@@ -1,5 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { UserAccount } from '../../../shared/types';
+import { SyncState } from '../../../shared/lib/syncService';
 import { db } from '../../../shared/lib/db/indexedDb';
 import { 
   Building2, 
@@ -32,6 +33,7 @@ interface SettingsScreenProps {
   onOpenProModal?: () => void;
   onTriggerSync?: () => void;
   isSyncing?: boolean;
+  syncState?: SyncState;
   isCloudSyncEnabled?: boolean;
   onToggleCloudSync?: (val?: boolean) => void;
   onUpdateMerchantProfile: (updated: Partial<UserAccount>) => void;
@@ -49,6 +51,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onOpenProModal,
   onTriggerSync,
   isSyncing = false,
+  syncState,
   isCloudSyncEnabled = false,
   onToggleCloudSync,
   onUpdateMerchantProfile,
@@ -209,6 +212,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       ? 'ઓફ છે: એપ્લિકેશન ૧૦૦% ઓફલાઇન મોડમાં છે. બધો જ ડેટા તમારા ડિવાઇસમાં સ્થાનિક રીતે સુરક્ષિત છે.'
                       : 'Disabled: 100% offline local mode. All data is saved strictly on this device.')}
               </p>
+
+              {/* Connected Device & Last Update Indicator */}
+              {isCloudSyncEnabled && (
+                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
+                    💻 {language === 'gu' ? 'આ ડિવાઇસ:' : 'This device:'} {syncState?.currentDeviceName || 'Current Client'}
+                  </span>
+                  {syncState?.lastUpdatedByDevice && (
+                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-medium border border-emerald-200">
+                      ⚡ {language === 'gu' ? 'છેલ્લું અપડેટ:' : 'Last update:'} {syncState.lastUpdatedByDevice}
+                    </span>
+                  )}
+                </div>
+              )}
             </div>
           </div>
 

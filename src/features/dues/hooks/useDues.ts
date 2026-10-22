@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { DueEntity, DueFilter, DueFormData } from '../types';
 import { db } from '../../../shared/lib/db/indexedDb';
+import { generateUuid } from '../../../shared/lib/syncService';
 
 export function useDues(userId: string) {
   const [dues, setDues] = useState<DueEntity[]>([]);
@@ -29,7 +30,7 @@ export function useDues(userId: string) {
     const isOverdue = formData.dueDate && formData.dueDate < today;
     
     const newDue: DueEntity = {
-      id: 'due_' + Date.now(),
+      id: generateUuid(),
       userId,
       customerId: formData.customerId,
       customerName: formData.customerName,

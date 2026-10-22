@@ -1,5 +1,6 @@
 import React from 'react';
 import { UserAccount } from '../types';
+import { SyncState } from '../lib/syncService';
 import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles } from 'lucide-react';
 
 interface TopNavbarProps {
@@ -10,9 +11,11 @@ interface TopNavbarProps {
   onOpenProModal?: () => void;
   onTriggerSync?: () => void;
   isSyncing?: boolean;
+  syncState?: SyncState;
   isCloudSyncEnabled?: boolean;
   onToggleCloudSync?: (val?: boolean) => void;
   onSignOut?: () => void;
+  onOpenTour?: () => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
@@ -23,9 +26,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onOpenProModal,
   onTriggerSync,
   isSyncing = false,
+  syncState,
   isCloudSyncEnabled = false,
   onToggleCloudSync,
   onSignOut,
+  onOpenTour,
 }) => {
   const isPro = Boolean(currentUser.isPro);
 
@@ -108,7 +113,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
           {/* Desktop Real-time Cloud Sync Pill Badge */}
           <button
-            onClick={isPro && onTriggerSync ? onTriggerSync : onOpenProModal}
+            id="tour-sync-badge"
+            onClick={onTriggerSync || onOpenProModal}
             disabled={isSyncing}
             className={`hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all shadow-xs ${
               !isCloudSyncEnabled
@@ -122,6 +128,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             title={
               !isCloudSyncEnabled
                 ? (language === 'gu' ? 'ક્લાઉડ સિંક બંધ છે (ક્લિક કરી ચાલુ કરો)' : 'Cloud Sync is OFF (Click to manage)')
+                : syncState?.lastUpdatedByDevice
+                ? `${language === 'gu' ? 'છેલ્લું અપડેટ:' : 'Last update from:'} ${syncState.lastUpdatedByDevice} • ${language === 'gu' ? 'આ ડિવાઇસ:' : 'This device:'} ${syncState.currentDeviceName || 'Current'}`
                 : (language === 'gu' ? 'ક્લાઉડ સિંક કરવા ક્લિક કરો' : 'Click to Sync with Cloud')
             }
           >
@@ -130,7 +138,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             ) : !isCloudSyncEnabled ? (
               <span className="w-2 h-2 rounded-full bg-slate-400" />
             ) : (
-              <span className={`w-2 h-2 rounded-full ${isPro ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500'}`} />
+              <span className={`w-2 h-2 rounded-full ${isPro ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500 animate-pulse'}`} />
             )}
             <Cloud className={`w-3.5 h-3.5 ${!isCloudSyncEnabled ? 'text-slate-400' : 'text-blue-600'}`} />
             <span>
@@ -138,9 +146,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 ? (language === 'gu' ? 'સિંક બંધ છે (OFF)' : 'Sync: OFF')
                 : isSyncing 
                 ? (language === 'gu' ? 'સિંક થઈ રહ્યું છે...' : 'Syncing...') 
-                : (isPro 
-                    ? (language === 'gu' ? 'લાઇવ સિંક ચાલુ' : 'Cloud Sync Live') 
-                    : (language === 'gu' ? 'Google સિંક' : 'Google Sync'))}
+                : syncState?.lastUpdatedByDevice && syncState.lastUpdatedByDevice !== 'This Device'
+                ? `⚡ ${syncState.lastUpdatedByDevice}`
+                : (language === 'gu' ? 'લાઇવ સિંક ચાલુ' : 'Live Sync Active')}
             </span>
           </button>
 
@@ -152,6 +160,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           >
             <span>{language === 'gu' ? 'મુખ્ય પેજ' : 'Home'}</span>
           </a>
+
+          {/* App Feature Tour Button */}
+          {onOpenTour && (
+            <button
+              onClick={onOpenTour}
+              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-blue-200 hover:border-blue-300 bg-blue-50/80 hover:bg-blue-100/80 text-blue-700 text-xs font-semibold transition-all shadow-xs"
+              title={language === 'gu' ? 'એપની વિશેષતાઓ અને ઉપયોગ માર્ગદર્શિકા' : 'App Features Guide & Tour'}
+            >
+              <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-pulse" />
+              <span className="hidden sm:inline">{language === 'gu' ? 'એપ ટૂર' : 'Tour'}</span>
+            </button>
+          )}
 
           {/* Language selector toggle */}
           <div className="relative flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">

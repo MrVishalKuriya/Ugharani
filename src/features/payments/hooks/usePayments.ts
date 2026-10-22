@@ -1,6 +1,7 @@
 import { useState, useEffect, useCallback } from 'react';
 import { PaymentRecordEntity, UtrLookupResult } from '../types';
 import { db } from '../../../shared/lib/db/indexedDb';
+import { generateUuid } from '../../../shared/lib/syncService';
 
 export function usePayments(userId: string) {
   const [payments, setPayments] = useState<PaymentRecordEntity[]>([]);
@@ -25,7 +26,7 @@ export function usePayments(userId: string) {
   const addPayment = (payment: Omit<PaymentRecordEntity, 'id' | 'userId' | 'createdAt'>): PaymentRecordEntity => {
     const newRecord: PaymentRecordEntity = {
       ...payment,
-      id: 'pay_' + Date.now(),
+      id: generateUuid(),
       userId,
       createdAt: new Date().toISOString().split('T')[0],
     };
