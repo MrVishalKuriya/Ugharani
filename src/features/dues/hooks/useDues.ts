@@ -90,13 +90,22 @@ export function useDues(userId: string) {
   };
 
   const filteredDues = dues.filter(due => {
-    const matchesSearch = 
-      due.customerName.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      due.customerPhone.includes(searchQuery) ||
-      due.description.toLowerCase().includes(searchQuery.toLowerCase()) ||
-      due.transactionRef.toLowerCase().includes(searchQuery.toLowerCase());
+    if (!due) return false;
+    const q = (searchQuery || '').toLowerCase().trim();
+    if (q) {
+      const customerName = (due.customerName || '').toLowerCase();
+      const customerPhone = (due.customerPhone || '');
+      const description = (due.description || '').toLowerCase();
+      const transactionRef = (due.transactionRef || '').toLowerCase();
 
-    if (!matchesSearch) return false;
+      const matchesSearch = 
+        customerName.includes(q) ||
+        customerPhone.includes(q) ||
+        description.includes(q) ||
+        transactionRef.includes(q);
+
+      if (!matchesSearch) return false;
+    }
 
     if (filter === 'give') return due.transactionType === 'GIVE';
     if (filter === 'get') return due.transactionType === 'GET';

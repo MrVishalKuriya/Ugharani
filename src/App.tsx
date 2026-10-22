@@ -150,14 +150,19 @@ export function App() {
 
   // Filtered customers (supports searching in original name as well as translated Gujarati/Hindi name)
   const filteredCustomers = customersHook.customers.filter(c => {
-    const q = customerSearch.toLowerCase();
-    const formattedName = formatPartyName(c.name, language).toLowerCase();
-    const formattedNotes = formatNotes(c.notes, language).toLowerCase();
+    if (!c) return false;
+    const q = (customerSearch || '').toLowerCase().trim();
+    if (!q) return true;
+    const name = (c.name || '').toLowerCase();
+    const phone = c.whatsappNumber || '';
+    const notes = (c.notes || '').toLowerCase();
+    const formattedName = (formatPartyName(c.name || '', language) || '').toLowerCase();
+    const formattedNotes = (formatNotes(c.notes || '', language) || '').toLowerCase();
     return (
-      c.name.toLowerCase().includes(q) ||
+      name.includes(q) ||
       formattedName.includes(q) ||
-      c.whatsappNumber.includes(customerSearch) ||
-      c.notes.toLowerCase().includes(q) ||
+      phone.includes(q) ||
+      notes.includes(q) ||
       formattedNotes.includes(q)
     );
   });

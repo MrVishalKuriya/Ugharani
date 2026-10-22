@@ -50,13 +50,19 @@ export function useInvoices(userId: string) {
   // Filtered invoices
   const filteredInvoices = useMemo(() => {
     return invoices.filter(inv => {
-      const q = searchQuery.toLowerCase().trim();
+      if (!inv) return false;
+      const q = (searchQuery || '').toLowerCase().trim();
+      const invoiceNumber = (inv.invoiceNumber || '').toLowerCase();
+      const partyName = (inv.partyName || '').toLowerCase();
+      const partyPhone = inv.partyPhone || '';
+      const partyGstin = (inv.partyGstin || '').toLowerCase();
+
       const matchesSearch =
         !q ||
-        inv.invoiceNumber.toLowerCase().includes(q) ||
-        inv.partyName.toLowerCase().includes(q) ||
-        inv.partyPhone.includes(q) ||
-        (inv.partyGstin && inv.partyGstin.toLowerCase().includes(q));
+        invoiceNumber.includes(q) ||
+        partyName.includes(q) ||
+        partyPhone.includes(q) ||
+        partyGstin.includes(q);
 
       if (!matchesSearch) return false;
 
