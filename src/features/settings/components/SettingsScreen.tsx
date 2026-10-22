@@ -130,9 +130,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   return (
     <div className="space-y-4 max-w-2xl mx-auto">
       {/* Google Account Profile Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-3">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
+          <div className="flex items-center gap-3 min-w-0">
             <img
               src={currentUser.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=1a73e8&color=fff`}
               referrerPolicy="no-referrer"
@@ -144,14 +144,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 }
               }}
               alt={currentUser.displayName}
-              className="w-14 h-14 rounded-full border-2 border-blue-500/30 object-cover shadow-sm"
+              className="w-12 h-12 sm:w-14 sm:h-14 rounded-full border-2 border-blue-500/30 object-cover shadow-sm shrink-0"
             />
-            <div>
-              <div className="flex items-center gap-1.5">
-                <h3 className="font-bold text-slate-900 text-lg leading-tight">
+            <div className="min-w-0 flex-1">
+              <div className="flex flex-wrap items-center gap-1.5">
+                <h3 className="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">
                   {currentUser.displayName}
                 </h3>
-                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
                   currentUser.isPro 
                     ? 'bg-amber-100 text-amber-900 border border-amber-300' 
                     : 'bg-blue-100 text-blue-700'
@@ -159,15 +159,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   {currentUser.isPro ? 'PRO ACCOUNT' : 'Google Sync'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium">{currentUser.email}</p>
+              <p className="text-xs text-slate-500 font-medium truncate mt-0.5">{currentUser.email}</p>
             </div>
           </div>
 
           <button
             onClick={onOpenAccountSwitcher}
-            className="px-3.5 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5"
+            className="self-end sm:self-auto px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0"
           >
-            <UserCheck className="w-4 h-4 text-blue-600" />
+            <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
             <span>{language === 'gu' ? 'ખાતું બદલો' : 'Switch'}</span>
           </button>
         </div>

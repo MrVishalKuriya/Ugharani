@@ -454,10 +454,12 @@ export function App() {
       </main>
 
       {/* Extended Google Material 3 Floating Action Button (FAB) */}
-      <ScanPaymentFab
-        onClick={() => setIsQrScannerOpen(true)}
-        language={language}
-      />
+      {location.pathname !== '/settings' && !isLandingRoute && (
+        <ScanPaymentFab
+          onClick={() => setIsQrScannerOpen(true)}
+          language={language}
+        />
+      )}
 
       {/* Bottom Material 3 Navigation Bar linked to router */}
       <BottomTabBar

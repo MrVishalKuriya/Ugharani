@@ -34,16 +34,16 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-      <div className="max-w-6xl mx-auto px-2.5 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="max-w-6xl mx-auto px-2 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4">
         {/* Brand / Logo */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          <a href="/" className="flex items-center gap-2 sm:gap-2.5 hover:opacity-95 transition-opacity cursor-pointer">
+        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          <a href="/" className="flex items-center gap-1.5 sm:gap-2.5 hover:opacity-95 transition-opacity cursor-pointer">
             <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
               <span className="font-extrabold text-base sm:text-lg tracking-tight">ઉ</span>
             </div>
             <div>
-              <div className="flex items-center gap-1.5">
-                <h1 className="font-extrabold text-slate-900 text-base sm:text-lg tracking-tight">
+              <div className="flex items-center gap-1">
+                <h1 className="font-extrabold text-slate-900 text-sm sm:text-lg tracking-tight">
                   {language === 'gu' ? 'ઉઘરાણી' : 'Ugharani'}
                 </h1>
               </div>
@@ -160,12 +160,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </a>
 
           {/* Language selector toggle */}
-          <div className="relative flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">
+          <div className="relative flex items-center bg-slate-100 rounded-lg sm:rounded-xl p-0.5 border border-slate-200 shrink-0">
             {(['gu', 'hi', 'en'] as const).map(l => (
               <button
                 key={l}
                 onClick={() => onLanguageChange(l)}
-                className={`px-2 py-1 rounded-lg text-xs font-semibold transition-all ${
+                className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold transition-all ${
                   language === l
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-500 hover:text-slate-800'
@@ -179,7 +179,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {/* Account Switcher Avatar Pill */}
           <button
             onClick={onOpenAccountSwitcher}
-            className="flex items-center gap-2 p-1 pl-2 sm:pr-2.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-xs"
+            className="flex items-center gap-1 sm:gap-2 p-0.5 pl-1 sm:pl-2 sm:pr-2.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-xs shrink-0"
             title="Google Account Switcher"
           >
             <img
@@ -193,12 +193,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 }
               }}
               alt={currentUser.displayName}
-              className="w-7 h-7 rounded-full object-cover border border-blue-500/40"
+              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-blue-500/40"
             />
             <span className="text-xs font-semibold text-slate-700 hidden sm:inline max-w-[100px] truncate">
               {currentUser.displayName.split(' ')[0]}
             </span>
-            <ChevronDown className="w-3 h-3 text-slate-400" />
+            <ChevronDown className="w-3 h-3 text-slate-400 hidden sm:inline" />
           </button>
 
           {/* Direct Google Log Out Action */}

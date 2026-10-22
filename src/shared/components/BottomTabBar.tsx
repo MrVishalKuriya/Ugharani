@@ -44,7 +44,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
               className="flex-1 py-1 px-0.5 sm:px-1.5 flex flex-col items-center justify-center group active:scale-95 transition-all focus:outline-none"
             >
               <div
-                className={`flex items-center justify-center px-2.5 sm:px-3 py-1 rounded-full transition-all duration-200 ${
+                className={`flex items-center justify-center px-2 sm:px-3 py-1 rounded-full transition-all duration-200 ${
                   isActive
                     ? 'bg-blue-100 text-blue-700 font-bold scale-105 shadow-xs'
                     : 'text-slate-500 group-hover:text-slate-800'
@@ -53,7 +53,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
                 <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'}`} />
               </div>
               <span
-                className={`text-[9px] sm:text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full transition-colors ${
+                className={`text-[8.5px] sm:text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full transition-colors ${
                   isActive ? 'font-bold text-blue-700' : 'text-slate-500'
                 }`}
               >
