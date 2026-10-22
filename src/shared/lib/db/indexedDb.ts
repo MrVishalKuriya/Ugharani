@@ -275,9 +275,23 @@ class LocalDatabase {
     }
   }
 
+  private changeListeners = new Set<() => void>();
+
+  public subscribe(listener: () => void): () => void {
+    this.changeListeners.add(listener);
+    return () => this.changeListeners.delete(listener);
+  }
+
+  public notifyChange(): void {
+    this.changeListeners.forEach(fn => {
+      try { fn(); } catch (e) { console.warn('DB listener error:', e); }
+    });
+  }
+
   private setStorage<T>(key: string, value: T): void {
     try {
       localStorage.setItem(key, JSON.stringify(value));
+      this.notifyChange();
     } catch (e) {
       console.error('Storage write error', e);
     }

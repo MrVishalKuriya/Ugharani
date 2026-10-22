@@ -81,7 +81,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
           {/* Mobile compact Sync Icon Button */}
           <button
-            onClick={onOpenProModal || onTriggerSync}
+            onClick={isPro && onTriggerSync ? onTriggerSync : onOpenProModal}
             disabled={isSyncing}
             className={`flex md:hidden p-1.5 rounded-full border transition-all ${
               !isCloudSyncEnabled
@@ -108,7 +108,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
           {/* Desktop Real-time Cloud Sync Pill Badge */}
           <button
-            onClick={onOpenProModal || onTriggerSync}
+            onClick={isPro && onTriggerSync ? onTriggerSync : onOpenProModal}
             disabled={isSyncing}
             className={`hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all shadow-xs ${
               !isCloudSyncEnabled

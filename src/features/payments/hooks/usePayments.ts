@@ -16,6 +16,10 @@ export function usePayments(userId: string) {
 
   useEffect(() => {
     loadPayments();
+    const unsub = db.subscribe(() => {
+      loadPayments();
+    });
+    return unsub;
   }, [loadPayments]);
 
   const addPayment = (payment: Omit<PaymentRecordEntity, 'id' | 'userId' | 'createdAt'>): PaymentRecordEntity => {

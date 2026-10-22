@@ -80,9 +80,13 @@ export function useCustomers(userId: string, dues: DueEntity[]) {
     setCustomers(db.getCustomers(userId));
   };
 
-  // Reload customers whenever userId changes
+  // Reload customers whenever userId changes or when database updates from cloud
   useEffect(() => {
     refreshCustomers();
+    const unsub = db.subscribe(() => {
+      refreshCustomers();
+    });
+    return unsub;
   }, [userId]);
 
   return {

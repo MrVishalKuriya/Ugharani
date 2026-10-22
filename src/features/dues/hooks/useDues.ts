@@ -18,6 +18,10 @@ export function useDues(userId: string) {
 
   useEffect(() => {
     loadDues();
+    const unsub = db.subscribe(() => {
+      loadDues();
+    });
+    return unsub;
   }, [loadDues]);
 
   const addDue = (formData: DueFormData): DueEntity => {
