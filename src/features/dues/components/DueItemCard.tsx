@@ -137,8 +137,8 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
       </div>
 
       {/* Bottom action row */}
-      <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
+        <div className="flex items-center gap-1.5 flex-wrap">
           {/* WhatsApp Reminder Button */}
           {isGive && !isPaid && (
             <button

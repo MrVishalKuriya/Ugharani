@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { CustomerEntity, DueFormData } from '../types';
 import { X, ArrowDownLeft, ArrowUpRight, Calendar, User, FileText, IndianRupee, Sparkles } from 'lucide-react';
+import { convertIndicText } from '../../../shared/utils/localeStrings';
 
 interface AddDueModalProps {
   isOpen: boolean;
@@ -20,9 +21,36 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
   const [selectedCustomerId, setSelectedCustomerId] = useState<string>(customers[0]?.id || '');
   const [customName, setCustomName] = useState('');
   const [customPhone, setCustomPhone] = useState('');
+  const [googleSuggestedName, setGoogleSuggestedName] = useState('');
   const [amount, setAmount] = useState<string>('');
   const [transactionType, setTransactionType] = useState<'GIVE' | 'GET'>('GIVE');
   const [description, setDescription] = useState('');
+
+  // Live Google Transliteration / Translation suggestion
+  useEffect(() => {
+    const trimmed = customName.trim();
+    if (!trimmed || trimmed.length < 2) {
+      setGoogleSuggestedName('');
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const hasLatin = /[a-zA-Z]/.test(trimmed);
+        const targetLang = language === 'hi' ? 'hi' : hasLatin ? 'gu' : 'en';
+        const converted = await convertIndicText(trimmed, targetLang);
+        if (converted && converted.toLowerCase() !== trimmed.toLowerCase()) {
+          setGoogleSuggestedName(converted);
+        } else {
+          setGoogleSuggestedName('');
+        }
+      } catch {
+        setGoogleSuggestedName('');
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [customName, language]);
   const [dueDate, setDueDate] = useState<string>(() => {
     const d = new Date();
     d.setDate(d.getDate() + 15);
@@ -169,23 +197,35 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
               </select>
 
               {selectedCustomerId === 'new' && (
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-1 animate-fadeIn">
-                  <input
-                    type="text"
-                    required
-                    placeholder={language === 'gu' ? 'ગ્રાહકનું પૂરું નામ' : 'Customer Name'}
-                    value={customName}
-                    onChange={e => setCustomName(e.target.value)}
-                    className="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
-                  <input
-                    type="tel"
-                    required
-                    placeholder="+91 98765 43210"
-                    value={customPhone}
-                    onChange={e => setCustomPhone(e.target.value)}
-                    className="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-                  />
+                <div className="pt-1 animate-fadeIn space-y-1.5">
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                    <input
+                      type="text"
+                      required
+                      placeholder={language === 'gu' ? 'દા.ત. Prajapati / સુરેશભાઈ' : 'Customer Name'}
+                      value={customName}
+                      onChange={e => setCustomName(e.target.value)}
+                      className="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <input
+                      type="tel"
+                      required
+                      placeholder="+91 98765 43210"
+                      value={customPhone}
+                      onChange={e => setCustomPhone(e.target.value)}
+                      className="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
+                    />
+                  </div>
+                  {googleSuggestedName && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomName(googleSuggestedName)}
+                      className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-all"
+                    >
+                      <Sparkles size={13} className="text-blue-600 animate-pulse" />
+                      <span>Google રૂપાંતર: <strong>{googleSuggestedName}</strong> (વાપરવા ક્લિક કરો)</span>
+                    </button>
+                  )}
                 </div>
               )}
             </div>

@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import { CustomerEntity } from '../../../shared/types';
-import { X, UserCheck, AlertCircle } from 'lucide-react';
+import { X, UserCheck, AlertCircle, Sparkles } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
+import { convertIndicText } from '../../../shared/utils/localeStrings';
 
 interface EditCustomerDialogProps {
   isOpen: boolean;
@@ -23,6 +24,33 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   const [gstin, setGstin] = useState(customer.gstin || '');
   const [address, setAddress] = useState(customer.address || '');
   const [validationErr, setValidationErr] = useState<string | null>(null);
+  const [googleSuggestedName, setGoogleSuggestedName] = useState('');
+
+  // Live Google Transliteration / Translation suggestion
+  useEffect(() => {
+    const trimmed = name.trim();
+    if (!trimmed || trimmed.length < 2) {
+      setGoogleSuggestedName('');
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      try {
+        const hasLatin = /[a-zA-Z]/.test(trimmed);
+        const targetLang = hasLatin ? 'gu' : 'en';
+        const converted = await convertIndicText(trimmed, targetLang);
+        if (converted && converted.toLowerCase() !== trimmed.toLowerCase()) {
+          setGoogleSuggestedName(converted);
+        } else {
+          setGoogleSuggestedName('');
+        }
+      } catch {
+        setGoogleSuggestedName('');
+      }
+    }, 250);
+
+    return () => clearTimeout(timer);
+  }, [name]);
 
   useEffect(() => {
     setName(customer.name);
@@ -119,6 +147,16 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
               onChange={e => setName(e.target.value)}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
             />
+            {googleSuggestedName && (
+              <button
+                type="button"
+                onClick={() => setName(googleSuggestedName)}
+                className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-all"
+              >
+                <Sparkles size={13} className="text-blue-600 animate-pulse" />
+                <span>Google રૂપાંતર: <strong>{googleSuggestedName}</strong> (વાપરવા ક્લિક કરો)</span>
+              </button>
+            )}
           </div>
 
           <div>

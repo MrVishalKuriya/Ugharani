@@ -14,6 +14,7 @@ import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
 import { db, DEMO_ACCOUNTS } from './shared/lib/db/indexedDb';
 import { formatPartyName, formatNotes } from './shared/utils/localeStrings';
 import { LandingPage } from './features/landing';
+import { ProPlanModal } from './features/subscription/components/ProPlanModal';
 
 export function App() {
   const navigate = useNavigate();
@@ -29,6 +30,7 @@ export function App() {
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState<CustomerEntity | null>(null);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isProModalOpen, setIsProModalOpen] = useState(false);
 
   // Customer search state for customers tab
   const [customerSearch, setCustomerSearch] = useState('');
@@ -38,6 +40,15 @@ export function App() {
   const duesHook = useDues(currentUserId);
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
+
+  // Auto-refresh data on screen when background auto-sync pulls changes from other devices
+  useEffect(() => {
+    if (auth.syncTick > 0) {
+      duesHook.refreshDues();
+      customersHook.refreshCustomers();
+      paymentsHook.refreshPayments();
+    }
+  }, [auth.syncTick]);
 
   // Check if current route is Landing, Privacy, Terms, or Pricing
   const isLandingRoute =
@@ -168,13 +179,18 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans pb-24 select-none">
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans pb-28 sm:pb-24 select-none">
       {/* Top Google Header */}
       <TopNavbar
         currentUser={currentUser}
         language={language}
         onLanguageChange={setLanguage}
         onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
+        onOpenProModal={() => setIsProModalOpen(true)}
+        onTriggerSync={auth.triggerCloudSync}
+        isSyncing={auth.isSyncing}
+        isCloudSyncEnabled={auth.isCloudSyncEnabled}
+        onToggleCloudSync={auth.toggleCloudSync}
         onSignOut={() => {
           if (
             window.confirm(
@@ -189,7 +205,7 @@ export function App() {
       />
 
       {/* Main Content Area connected to Real Routes */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-4 py-4 sm:py-6">
+      <main className="flex-1 max-w-6xl w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-6">
         <Routes>
           {/* Default Route: Landing Page */}
           <Route
@@ -356,6 +372,11 @@ export function App() {
                 language={language}
                 onLanguageChange={setLanguage}
                 onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
+                onOpenProModal={() => setIsProModalOpen(true)}
+                onTriggerSync={auth.triggerCloudSync}
+                isSyncing={auth.isSyncing}
+                isCloudSyncEnabled={auth.isCloudSyncEnabled}
+                onToggleCloudSync={auth.toggleCloudSync}
                 onUpdateMerchantProfile={handleUpdateMerchantProfile}
                 securityPin={auth.securityPin}
                 onUpdateSecurityPin={auth.updateSecurityPin}
@@ -553,6 +574,39 @@ export function App() {
           onBypassWithGoogle={auth.signInWithGoogleOAuth}
         />
       )}
+
+      {/* 8. Business Pro Plan & Activation Code Modal */}
+      <ProPlanModal
+        isOpen={isProModalOpen}
+        onClose={() => setIsProModalOpen(false)}
+        currentUser={currentUser}
+        language={language}
+        isSyncing={auth.isSyncing}
+        syncState={auth.syncState}
+        isCloudSyncEnabled={auth.isCloudSyncEnabled}
+        onToggleCloudSync={auth.toggleCloudSync}
+        onActivatePro={async (code) => {
+          const res = await auth.activateProPlan(code);
+          if (res.success) {
+            duesHook.refreshDues();
+            customersHook.refreshCustomers();
+            paymentsHook.refreshPayments();
+          }
+          return res;
+        }}
+        onTogglePro={async () => {
+          await auth.toggleProPlan();
+          duesHook.refreshDues();
+          customersHook.refreshCustomers();
+          paymentsHook.refreshPayments();
+        }}
+        onTriggerSync={async () => {
+          await auth.triggerCloudSync();
+          duesHook.refreshDues();
+          customersHook.refreshCustomers();
+          paymentsHook.refreshPayments();
+        }}
+      />
     </div>
   );
 }

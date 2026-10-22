@@ -20,27 +20,27 @@ export const KhatabookSummaryCards: React.FC<KhatabookSummaryCardsProps> = ({
   return (
     <div className="space-y-3">
       {/* Top 2 Google Keep-style cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 sm:gap-3">
         {/* You Will Get Card (લેવાના) */}
         <div
           onClick={() => onViewDues('give')}
-          className="cursor-pointer group relative overflow-hidden bg-white hover:bg-emerald-50/30 rounded-3xl p-5 border border-emerald-200/80 shadow-sm hover:shadow-md transition-all duration-200"
+          className="cursor-pointer group relative overflow-hidden bg-white hover:bg-emerald-50/30 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-emerald-200/80 shadow-xs hover:shadow-md transition-all duration-200"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-emerald-100 text-emerald-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-emerald-100 text-emerald-800">
               <ArrowDownLeft className="w-3.5 h-3.5" />
               {t('youWillGet', language)}
             </span>
-            <div className="w-8 h-8 rounded-full bg-emerald-50 group-hover:bg-emerald-100 flex items-center justify-center text-emerald-700 transition-colors">
-              <ArrowDownLeft className="w-4 h-4" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-emerald-50 group-hover:bg-emerald-100 flex items-center justify-center text-emerald-700 transition-colors">
+              <ArrowDownLeft className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-2.5 sm:mt-3">
             <span className="text-2xl sm:text-3xl font-extrabold text-emerald-700 tracking-tight block">
               ₹{youWillGet.toLocaleString('en-IN')}
             </span>
-            <span className="text-xs text-slate-500 mt-1 block">
+            <span className="text-[11px] sm:text-xs text-slate-500 mt-1 block">
               {t('receivablesNote', language)}
             </span>
           </div>
@@ -49,23 +49,23 @@ export const KhatabookSummaryCards: React.FC<KhatabookSummaryCardsProps> = ({
         {/* You Will Give Card (આપવાના) */}
         <div
           onClick={() => onViewDues('get')}
-          className="cursor-pointer group relative overflow-hidden bg-white hover:bg-rose-50/30 rounded-3xl p-5 border border-rose-200/80 shadow-sm hover:shadow-md transition-all duration-200"
+          className="cursor-pointer group relative overflow-hidden bg-white hover:bg-rose-50/30 rounded-2xl sm:rounded-3xl p-4 sm:p-5 border border-rose-200/80 shadow-xs hover:shadow-md transition-all duration-200"
         >
           <div className="flex items-center justify-between">
-            <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
+            <span className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1 rounded-full text-[11px] sm:text-xs font-semibold bg-rose-100 text-rose-800">
               <ArrowUpRight className="w-3.5 h-3.5" />
               {t('youWillGive', language)}
             </span>
-            <div className="w-8 h-8 rounded-full bg-rose-50 group-hover:bg-rose-100 flex items-center justify-center text-rose-700 transition-colors">
-              <ArrowUpRight className="w-4 h-4" />
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-rose-50 group-hover:bg-rose-100 flex items-center justify-center text-rose-700 transition-colors">
+              <ArrowUpRight className="w-3.5 h-3.5 sm:w-4 sm:h-4" />
             </div>
           </div>
 
-          <div className="mt-3">
+          <div className="mt-2.5 sm:mt-3">
             <span className="text-2xl sm:text-3xl font-extrabold text-rose-700 tracking-tight block">
               ₹{youWillGive.toLocaleString('en-IN')}
             </span>
-            <span className="text-xs text-slate-500 mt-1 block">
+            <span className="text-[11px] sm:text-xs text-slate-500 mt-1 block">
               {t('payablesNote', language)}
             </span>
           </div>

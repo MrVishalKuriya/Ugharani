@@ -1,5 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { UserAccount } from '../../../shared/types';
+import { db } from '../../../shared/lib/db/indexedDb';
 import { 
   Building2, 
   Globe, 
@@ -15,7 +16,12 @@ import {
   Lock,
   KeyRound,
   Database,
-  Upload
+  Upload,
+  Crown,
+  RefreshCw,
+  Cloud,
+  Sparkles,
+  FileCheck
 } from 'lucide-react';
 
 interface SettingsScreenProps {
@@ -23,6 +29,11 @@ interface SettingsScreenProps {
   language: 'gu' | 'hi' | 'en';
   onLanguageChange: (lang: 'gu' | 'hi' | 'en') => void;
   onOpenAccountSwitcher: () => void;
+  onOpenProModal?: () => void;
+  onTriggerSync?: () => void;
+  isSyncing?: boolean;
+  isCloudSyncEnabled?: boolean;
+  onToggleCloudSync?: (val?: boolean) => void;
   onUpdateMerchantProfile: (updated: Partial<UserAccount>) => void;
   onSignOut?: () => void;
   securityPin?: string | null;
@@ -35,6 +46,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   language,
   onLanguageChange,
   onOpenAccountSwitcher,
+  onOpenProModal,
+  onTriggerSync,
+  isSyncing = false,
+  isCloudSyncEnabled = false,
+  onToggleCloudSync,
   onUpdateMerchantProfile,
   onSignOut,
   securityPin,
@@ -44,6 +60,58 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [businessName, setBusinessName] = useState(currentUser.businessName || '');
   const [vpa, setVpa] = useState(currentUser.upiVpa || currentUser.upiId || '');
   const [savedSuccess, setSavedSuccess] = useState(false);
+  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const handleExportBackup = () => {
+    try {
+      const jsonStr = db.exportFullDatabaseJson();
+      const blob = new Blob([jsonStr], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      const dateStr = new Date().toISOString().split('T')[0];
+      link.href = url;
+      link.download = `ugharani_ledger_backup_${dateStr}.json`;
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      URL.revokeObjectURL(url);
+      setBackupMessage(
+        language === 'gu'
+          ? 'બેકઅપ ફાઈલ સફળતાપૂર્વક ડાઉનલોડ થઈ ગઈ!'
+          : 'Backup JSON downloaded successfully!'
+      );
+      setTimeout(() => setBackupMessage(null), 4000);
+    } catch (err: any) {
+      alert('Export error: ' + err.message);
+    }
+  };
+
+  const handleImportFile = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = (event) => {
+      const content = event.target?.result as string;
+      if (content) {
+        const res = db.importFullDatabaseJson(content);
+        if (res.success) {
+          setBackupMessage(res.message);
+          if (onTriggerSync) onTriggerSync();
+          setTimeout(() => {
+            setBackupMessage(null);
+            window.location.reload();
+          }, 1500);
+        } else {
+          alert(res.message);
+        }
+      }
+    };
+    reader.readAsText(file);
+    // Reset file input so selecting same file again works
+    e.target.value = '';
+  };
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
@@ -80,8 +148,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <h3 className="font-bold text-slate-900 text-lg leading-tight">
                   {currentUser.displayName}
                 </h3>
-                <span className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700">
-                  Google Sync
+                <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                  currentUser.isPro 
+                    ? 'bg-amber-100 text-amber-900 border border-amber-300' 
+                    : 'bg-blue-100 text-blue-700'
+                }`}>
+                  {currentUser.isPro ? 'PRO ACCOUNT' : 'Google Sync'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium">{currentUser.email}</p>
@@ -95,6 +167,146 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <UserCheck className="w-4 h-4 text-blue-600" />
             <span>{language === 'gu' ? 'ખાતું બદલો' : 'Switch'}</span>
           </button>
+        </div>
+      </div>
+
+      {/* Dedicated Cloud Auto-Sync Master Switch */}
+      <div className={`rounded-3xl border p-5 shadow-sm transition-all ${
+        isCloudSyncEnabled
+          ? 'bg-white border-emerald-200 ring-1 ring-emerald-500/10'
+          : 'bg-slate-50/90 border-slate-200'
+      }`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className={`p-3 rounded-2xl shrink-0 transition-colors ${
+              isCloudSyncEnabled 
+                ? 'bg-emerald-600 text-white shadow-xs' 
+                : 'bg-slate-200 text-slate-500'
+            }`}>
+              <Cloud className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                  {language === 'gu' ? 'ક્લાઉડ ઓટો-સિંક ફીચર (Cloud Auto-Sync)' : 'Cloud Auto-Sync Feature'}
+                </h4>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
+                  isCloudSyncEnabled
+                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
+                    : 'bg-slate-200 text-slate-700 border border-slate-300'
+                }`}>
+                  {isCloudSyncEnabled 
+                    ? (language === 'gu' ? 'ચાલુ (ON)' : 'ACTIVE (ON)') 
+                    : (language === 'gu' ? 'બંધ (OFF)' : 'DISABLED (OFF)')}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-1">
+                {isCloudSyncEnabled
+                  ? (language === 'gu' 
+                      ? 'ઓન છે: મોબાઇલ, ટેબ્લેટ અને કોમ્પ્યુટર વચ્ચે રિયલ-ટાઇમ ક્લાઉડ સિંક ચાલુ છે.' 
+                      : 'Enabled: Real-time background sync across all devices is active.')
+                  : (language === 'gu'
+                      ? 'ઓફ છે: એપ્લિકેશન ૧૦૦% ઓફલાઇન મોડમાં છે. બધો જ ડેટા તમારા ડિવાઇસમાં સ્થાનિક રીતે સુરક્ષિત છે.'
+                      : 'Disabled: 100% offline local mode. All data is saved strictly on this device.')}
+              </p>
+            </div>
+          </div>
+
+          {/* Interactive Switch Button */}
+          {onToggleCloudSync && (
+            <div className="flex items-center gap-3 self-end sm:self-auto">
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isCloudSyncEnabled && !currentUser.isPro) {
+                    if (onOpenProModal) onOpenProModal();
+                    return;
+                  }
+                  onToggleCloudSync(!isCloudSyncEnabled);
+                }}
+                className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                  isCloudSyncEnabled ? 'bg-emerald-600' : 'bg-slate-300'
+                }`}
+                role="switch"
+                aria-checked={isCloudSyncEnabled}
+              >
+                <span
+                  className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
+                    isCloudSyncEnabled ? 'translate-x-7' : 'translate-x-0'
+                  }`}
+                />
+              </button>
+              <span className="text-xs font-bold text-slate-700 min-w-[32px]">
+                {isCloudSyncEnabled ? 'ON' : 'OFF'}
+              </span>
+            </div>
+          )}
+        </div>
+      </div>
+
+      {/* Business Pro & Multi-Device Cloud Sync Card */}
+      <div className={`rounded-3xl border p-5 shadow-sm transition-all ${
+        currentUser.isPro 
+          ? 'bg-gradient-to-br from-amber-50/80 via-white to-amber-50/40 border-amber-200' 
+          : 'bg-white border-slate-200'
+      }`}>
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className={`p-3 rounded-2xl shrink-0 ${currentUser.isPro ? 'bg-amber-500 text-white shadow-xs' : 'bg-slate-100 text-slate-700'}`}>
+              <Crown className="w-6 h-6" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                  {language === 'gu' ? 'ઉઘરાણી બિઝનેસ પ્રો (Business Pro)' : 'Ugharani Business Pro'}
+                </h4>
+                <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
+                  currentUser.isPro 
+                    ? 'bg-amber-400 text-amber-950 shadow-xs' 
+                    : 'bg-slate-100 text-slate-600 border border-slate-300'
+                }`}>
+                  {currentUser.isPro ? 'PRO ACTIVE' : 'STARTER'}
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {currentUser.isPro
+                  ? (language === 'gu' ? 'પ્રો પ્લાન સક્રિય છે - અનલિમિટેડ ડેટા અને મલ્ટી-ડિવાઇસ ફીચર્સ' : 'Pro plan active - unlimited parties and multi-device access')
+                  : (language === 'gu' ? 'મલ્ટી-ડિવાઇસ સિંક અને પ્રીમિયમ સુવિધાઓ માટે પ્રો કોડ વાપરો' : 'Redeem code to enable live multi-device sync')}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            {onTriggerSync && isCloudSyncEnabled && (
+              <button
+                type="button"
+                onClick={onTriggerSync}
+                disabled={isSyncing}
+                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5"
+                title={language === 'gu' ? 'ક્લાઉડ સિંક કરો' : 'Sync Now'}
+              >
+                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
+                <span className="hidden sm:inline">{isSyncing ? (language === 'gu' ? 'સિંક...' : 'Syncing...') : (language === 'gu' ? 'સિંક' : 'Sync')}</span>
+              </button>
+            )}
+
+            {onOpenProModal && (
+              <button
+                type="button"
+                onClick={onOpenProModal}
+                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 ${
+                  currentUser.isPro
+                    ? 'bg-amber-600 hover:bg-amber-700 text-white'
+                    : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white'
+                }`}
+              >
+                <KeyRound className="w-3.5 h-3.5" />
+                <span>{currentUser.isPro 
+                  ? (language === 'gu' ? 'પ્લાન વિગત' : 'Manage Pro') 
+                  : (language === 'gu' ? 'કોડ સક્રિય કરો' : 'Redeem Code')}</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -400,7 +612,79 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </div>
 
-      {/* 5. Google Logout Card */}
+      {/* 5. Data Safety & Backup / Restore Card */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+        <div className="flex items-center justify-between mb-3">
+          <div className="flex items-center gap-2">
+            <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+              <Database className="w-5 h-5" />
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-900 text-base">
+                {language === 'gu' ? 'ડેટા સુરક્ષા & ઑફલાઇન બેકઅપ' : 'Data Safety & Local Backup'}
+              </h4>
+              <p className="text-xs text-slate-500">
+                {language === 'gu'
+                  ? 'તમારો લોકલ ખાતાવહી ડેટા ક્યારેય ન ખોવાય તે માટે ડાઉનલોડ અથવા રિસ્ટોર કરો'
+                  : 'Download or restore your complete ledger database securely'}
+              </p>
+            </div>
+          </div>
+          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">
+            <ShieldCheck size={13} className="text-emerald-600" />
+            <span>{language === 'gu' ? 'ઓટો-સ્નેપશોટ ચાલુ' : 'Zero Data Loss'}</span>
+          </span>
+        </div>
+
+        {backupMessage && (
+          <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-2 animate-fadeIn">
+            <FileCheck size={16} className="text-emerald-600 shrink-0" />
+            <span>{backupMessage}</span>
+          </div>
+        )}
+
+        {/* Hidden File Input for Restore */}
+        <input
+          ref={fileInputRef}
+          type="file"
+          accept=".json,application/json"
+          onChange={handleImportFile}
+          className="hidden"
+        />
+
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
+          {/* Download Backup */}
+          <button
+            type="button"
+            onClick={handleExportBackup}
+            className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs transition-all shadow-xs"
+          >
+            <Download size={16} className="text-blue-600" />
+            <span>{language === 'gu' ? 'સંપૂર્ણ બેકઅપ ડાઉનલોડ (JSON)' : 'Download Full Backup (JSON)'}</span>
+          </button>
+
+          {/* Restore Backup */}
+          <button
+            type="button"
+            onClick={() => fileInputRef.current?.click()}
+            className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs transition-all shadow-xs"
+          >
+            <Upload size={16} className="text-emerald-600" />
+            <span>{language === 'gu' ? 'બેકઅપ ફાઈલમાંથી રિસ્ટોર કરો' : 'Restore from Backup File'}</span>
+          </button>
+        </div>
+
+        <div className="mt-3.5 p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-[11px] text-slate-500 leading-relaxed flex items-start gap-2">
+          <ShieldCheck size={14} className="text-blue-500 shrink-0 mt-0.5" />
+          <span>
+            {language === 'gu'
+              ? 'ખાતરી: લૉગિન વખતે આપના લોકલ ખાતાવહીનો આપોઆપ બેકઅપ લેવાય છે. આપ ગમે ત્યારે ઉપરોક્ત બટનથી મોબાઈલ કે કમ્પ્યુટરમાં ઓફલાઈન ફાઈલ સાચવી શકો છો.'
+              : 'Safety Guarantee: Automatic snapshots protect your data before every login or cloud sync. Download a backup file anytime to keep your own offline copy.'}
+          </span>
+        </div>
+      </div>
+
+      {/* 6. Google Logout Card */}
       {onSignOut && (
         <div className="bg-white rounded-3xl border border-rose-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">

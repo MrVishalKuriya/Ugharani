@@ -1,5 +1,7 @@
 export type AppLanguage = 'gu' | 'hi' | 'en';
 
+export type SubscriptionTier = 'STARTER' | 'PRO';
+
 export interface UserAccount {
   id: string;
   email: string;
@@ -13,6 +15,10 @@ export interface UserAccount {
   city?: string;
   upiId: string;
   upiVpa?: string;
+  isPro?: boolean;
+  planTier?: SubscriptionTier;
+  proCode?: string;
+  proActivatedAt?: string;
 }
 
 export type PartyType = 'CUSTOMER' | 'SUPPLIER' | 'BOTH';

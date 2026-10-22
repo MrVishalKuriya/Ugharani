@@ -221,20 +221,20 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
       <div className="bg-white rounded-3xl w-full max-w-xl shadow-2xl border border-slate-200 flex flex-col max-h-[92vh] overflow-hidden">
         
         {/* Top Header with Khatabook Action Controls */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
-          <div className="min-w-0 pr-2">
-            <h3 className="font-bold text-slate-900 text-lg leading-tight truncate">
+        <div className="p-3.5 sm:p-5 border-b border-slate-100 flex items-center justify-between gap-2 bg-slate-50/70">
+          <div className="min-w-0 pr-1 sm:pr-2 flex-1">
+            <h3 className="font-bold text-slate-900 text-base sm:text-lg leading-tight truncate">
               {formatPartyName(customer.name, language)}
             </h3>
-            <p className="text-xs text-slate-500 font-mono mt-0.5">
+            <p className="text-[11px] sm:text-xs text-slate-500 font-mono mt-0.5 truncate">
               {customer.whatsappNumber} {customer.notes && `• ${formatNotes(customer.notes, language)}`}
             </p>
           </div>
-          <div className="flex items-center gap-1 shrink-0">
+          <div className="flex items-center gap-0.5 sm:gap-1 shrink-0">
             {/* Khatabook PDF Statement Button */}
             <button
               onClick={() => setIsStatementOpen(true)}
-              className="px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition-colors"
+              className="p-1.5 sm:px-2.5 sm:py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1 transition-colors"
               title="View & Download PDF Statement"
             >
               <FileText size={15} className="text-blue-600" />
@@ -244,29 +244,29 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             {/* Call */}
             <button
               onClick={() => window.open(`tel:${customer.whatsappNumber}`, '_self')}
-              className="p-2 rounded-full hover:bg-blue-50 text-blue-600 transition-colors"
+              className="p-1.5 sm:p-2 rounded-full hover:bg-blue-50 text-blue-600 transition-colors"
               title="Call customer"
             >
-              <Phone size={17} />
+              <Phone size={16} className="sm:w-[17px] sm:h-[17px]" />
             </button>
 
             {/* WhatsApp */}
             <button
               onClick={() => handleSendWhatsAppReminder(balance > 0 ? balance : 0)}
-              className="p-2 rounded-full hover:bg-emerald-50 text-emerald-600 transition-colors"
+              className="p-1.5 sm:p-2 rounded-full hover:bg-emerald-50 text-emerald-600 transition-colors"
               title="Send WhatsApp Message"
             >
-              <MessageCircle size={17} />
+              <MessageCircle size={16} className="sm:w-[17px] sm:h-[17px]" />
             </button>
 
             {/* Edit Customer */}
             {onUpdateCustomer && (
               <button
                 onClick={() => setIsEditCustomerOpen(true)}
-                className="p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors"
+                className="p-1.5 sm:p-2 rounded-full hover:bg-slate-100 text-slate-500 hover:text-blue-600 transition-colors"
                 title="Edit customer details"
               >
-                <Pencil size={17} />
+                <Pencil size={16} className="sm:w-[17px] sm:h-[17px]" />
               </button>
             )}
 
@@ -279,19 +279,19 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                     onClose();
                   }
                 }}
-                className="p-2 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
+                className="p-1.5 sm:p-2 rounded-full hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
                 title="Delete customer"
               >
-                <Trash2 size={17} />
+                <Trash2 size={16} className="sm:w-[17px] sm:h-[17px]" />
               </button>
             )}
 
             {/* Close */}
             <button
               onClick={onClose}
-              className="p-2 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors ml-0.5"
+              className="p-1.5 sm:p-2 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors ml-0.5"
             >
-              <X size={18} />
+              <X size={17} className="sm:w-[18px] sm:h-[18px]" />
             </button>
           </div>
         </div>
@@ -588,21 +588,21 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
         </div>
 
         {/* Khatabook Iconic Bottom Sticky Action Bar (YOU GAVE / YOU GOT) */}
-        <div className="p-3 sm:p-4 bg-white border-t border-slate-200/90 shadow-lg grid grid-cols-2 gap-3 shrink-0">
+        <div className="p-2.5 sm:p-4 bg-white border-t border-slate-200/90 shadow-lg grid grid-cols-2 gap-2 sm:gap-3 shrink-0">
           <button
             onClick={() => handleOpenAddEntry('GIVE')}
-            className="py-3 px-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.99] text-white rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-rose-600/20 transition-all"
+            className="py-2.5 sm:py-3 px-2 sm:px-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white rounded-2xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-rose-600/20 transition-all truncate"
           >
-            <ArrowUpRight size={18} />
-            <span>{language === 'gu' ? 'તમે આપ્યા ₹ (YOU GAVE)' : 'YOU GAVE ₹ (-)'}</span>
+            <ArrowUpRight size={17} className="shrink-0" />
+            <span className="truncate">{language === 'gu' ? 'તમે આપ્યા ₹ (GAVE)' : 'YOU GAVE ₹ (-)'}</span>
           </button>
 
           <button
             onClick={() => handleOpenAddEntry('GET')}
-            className="py-3 px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.99] text-white rounded-2xl text-xs sm:text-sm font-bold flex items-center justify-center gap-2 shadow-md shadow-emerald-600/20 transition-all"
+            className="py-2.5 sm:py-3 px-2 sm:px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-emerald-600/20 transition-all truncate"
           >
-            <ArrowDownRight size={18} />
-            <span>{language === 'gu' ? 'તમે લીધા ₹ (YOU GOT)' : 'YOU GOT ₹ (+)'}</span>
+            <ArrowDownRight size={17} className="shrink-0" />
+            <span className="truncate">{language === 'gu' ? 'તમે લીધા ₹ (GOT)' : 'YOU GOT ₹ (+)'}</span>
           </button>
         </div>
       </div>

@@ -1,15 +1,24 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { UserAccount } from '../../../shared/types';
 import { db } from '../../../shared/lib/db/indexedDb';
-import { supabase } from '../../../shared/lib/supabaseClient';
+import { supabase, isSupabaseConfigured } from '../../../shared/lib/supabaseClient';
+import { 
+  syncService, 
+  getDeterministicUserId, 
+  isValidProCode,
+  SyncState 
+} from '../../../shared/lib/syncService';
 import { GoogleJwtPayload, parseGoogleJwt, requestGoogleOAuthDirect } from '../utils/googleIdentity';
 
 export function useAuth() {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => db.getCurrentUser());
   const [accounts, setAccounts] = useState<UserAccount[]>(() => db.getUsers());
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
+  const [syncState, setSyncState] = useState<SyncState>(() => syncService.getState());
+  const [syncTick, setSyncTick] = useState<number>(0);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
+  const [isCloudSyncEnabled, setIsCloudSyncEnabled] = useState<boolean>(() => syncService.isSyncEnabled());
 
   // Security App Lock PIN State
   const [securityPin, setSecurityPinState] = useState<string | null>(() => {
@@ -19,15 +28,162 @@ export function useAuth() {
     return Boolean(localStorage.getItem('ugharani_security_pin'));
   });
 
+  // Track if initial sync has executed
+  const hasInitializedSyncRef = useRef<boolean>(false);
+
+  // Subscribe to syncService state
+  useEffect(() => {
+    const unsubscribe = syncService.subscribe((state) => {
+      setSyncState(state);
+      setIsSyncing(state.isSyncing);
+    });
+    return unsubscribe;
+  }, []);
+
   // Sync state changes with local storage
   useEffect(() => {
     db.setCurrentUser(currentUser);
   }, [currentUser]);
 
-  const syncSupabaseUser = useCallback((user: any) => {
+  /**
+   * Cloud Data Synchronizer
+   * Pulls customers, invoices, dues, payments from Supabase and hydrates local storage
+   */
+  const performCloudHydration = useCallback(async (user: UserAccount) => {
+    if (!user || !user.id || !isSupabaseConfigured) return;
+    setIsSyncing(true);
+    try {
+      // 1. Ensure any offline guest/demo records are claimed by this user
+      db.migrateDemoOrGuestData(user.id);
+
+      // 2. Sync / fetch profile first - auto-detects Pro status and enables cloud sync on new devices
+      const cloudProfile = await syncService.syncProfile(user);
+      let effectiveUser = user;
+      if (cloudProfile) {
+        effectiveUser = {
+          ...user,
+          isPro: cloudProfile.isPro ?? user.isPro,
+          planTier: (cloudProfile.planTier as any) ?? user.planTier ?? 'STARTER',
+          proCode: cloudProfile.proCode ?? user.proCode,
+          proActivatedAt: cloudProfile.proActivatedAt ?? user.proActivatedAt,
+        };
+        setCurrentUser(effectiveUser);
+        const allUsers = db.getUsers().map(u => (u.id === effectiveUser.id ? effectiveUser : u));
+        db.saveUsers(allUsers);
+        setAccounts(allUsers);
+      }
+
+      // 3. If user is Pro or Cloud Sync is active, pull all records from cloud and merge locally
+      if (effectiveUser.isPro || syncService.isSyncEnabled()) {
+        const cloudData = await syncService.pullAllData(effectiveUser.id);
+        let hasNewData = false;
+
+        if (cloudData) {
+          if (cloudData.customers && cloudData.customers.length > 0) {
+            db.mergeCustomers(effectiveUser.id, cloudData.customers);
+            hasNewData = true;
+          }
+          if (cloudData.invoices && cloudData.invoices.length > 0) {
+            db.mergeInvoices(effectiveUser.id, cloudData.invoices);
+            hasNewData = true;
+          }
+          if (cloudData.dues && cloudData.dues.length > 0) {
+            db.mergeDues(effectiveUser.id, cloudData.dues);
+            hasNewData = true;
+          }
+          if (cloudData.payments && cloudData.payments.length > 0) {
+            db.mergePayments(effectiveUser.id, cloudData.payments);
+            hasNewData = true;
+          }
+        }
+
+        // 4. Automatically upload all locally stored data to Supabase if user is Pro
+        const localCustomers = db.getCustomers(effectiveUser.id);
+        const localInvoices = db.getInvoices(effectiveUser.id);
+        const localDues = db.getDues(effectiveUser.id);
+        const localPayments = db.getPayments(effectiveUser.id);
+
+        if (
+          effectiveUser.isPro &&
+          (localCustomers.length > 0 || localInvoices.length > 0 || localDues.length > 0 || localPayments.length > 0)
+        ) {
+          await syncService.pushAllLocalData(
+            effectiveUser.id,
+            localCustomers,
+            localInvoices,
+            localDues,
+            localPayments
+          );
+        }
+
+        if (hasNewData) {
+          setSyncTick(t => t + 1);
+        }
+      }
+    } catch (e) {
+      console.warn('Hydration exception:', e);
+    } finally {
+      setIsSyncing(false);
+    }
+  }, []);
+
+  // Initial cloud hydration on mount
+  useEffect(() => {
+    if (currentUser && !hasInitializedSyncRef.current) {
+      hasInitializedSyncRef.current = true;
+      performCloudHydration(currentUser);
+    }
+  }, [currentUser, performCloudHydration]);
+
+  /**
+   * PRO PLAN REAL-TIME AUTO-SYNC ENGINE
+   * If user has Pro Plan:
+   * 1. Auto-syncs every 15 seconds in the background
+   * 2. Auto-syncs immediately when tab regains focus or visibility
+   * 3. Subscribes to Supabase Realtime channel for live updates from other devices
+   */
+  useEffect(() => {
+    if (!currentUser || !currentUser.isPro || !isCloudSyncEnabled) return;
+
+    // 1. Periodic 60s background sync interval (only when sync is explicitly enabled)
+    const intervalId = setInterval(() => {
+      if (syncService.isSyncEnabled()) {
+        performCloudHydration(currentUser);
+      }
+    }, 60000);
+
+    // 2. Tab focus & visibility change trigger
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible' && syncService.isSyncEnabled()) {
+        performCloudHydration(currentUser);
+      }
+    };
+    window.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('focus', onVisibilityChange);
+
+    // 3. Supabase Realtime Channel (Only if configured and user is Pro with sync ON)
+    let unsubscribeRealtime = () => {};
+    if (isSupabaseConfigured && isCloudSyncEnabled && currentUser?.isPro) {
+      unsubscribeRealtime = syncService.subscribeToRealtimeChanges(currentUser.id, () => {
+        if (syncService.isSyncEnabled()) {
+          performCloudHydration(currentUser);
+        }
+      });
+    }
+
+    return () => {
+      clearInterval(intervalId);
+      window.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('focus', onVisibilityChange);
+      unsubscribeRealtime();
+    };
+  }, [currentUser, isCloudSyncEnabled, performCloudHydration]);
+
+  const syncSupabaseUser = useCallback(async (user: any) => {
     const email = (user.email || '').toLowerCase().trim();
     if (!email) return;
 
+    const deterministicId = getDeterministicUserId(email);
     const displayName =
       user.user_metadata?.full_name ||
       user.user_metadata?.name ||
@@ -41,16 +197,25 @@ export function useAuth() {
     const upiId = `${cleanHandle}@okhdfcbank`;
 
     const existingUsers = db.getUsers();
-    const existing = existingUsers.find(a => a.email.toLowerCase() === email || a.id === user.id);
+    const existing = existingUsers.find(a => a.email.toLowerCase() === email || a.id === deterministicId);
+
+    // Auto-migrate local data from old ID to deterministic ID if needed
+    if (existing && existing.id !== deterministicId) {
+      db.migrateUserData(existing.id, deterministicId);
+    }
 
     const updatedAccount: UserAccount = {
-      id: user.id || existing?.id || `usr_g_${Date.now()}`,
+      id: deterministicId,
       email,
       displayName,
       photoUrl,
       authProvider: 'GOOGLE',
       businessName: existing?.businessName || businessName,
       upiId: existing?.upiId || upiId,
+      isPro: existing?.isPro || false,
+      planTier: existing?.planTier || (existing?.isPro ? 'PRO' : 'STARTER'),
+      proCode: existing?.proCode,
+      proActivatedAt: existing?.proActivatedAt,
     };
 
     const newAccountsList = existingUsers.some(a => a.id === updatedAccount.id)
@@ -60,34 +225,41 @@ export function useAuth() {
     setAccounts(newAccountsList);
     db.saveUsers(newAccountsList);
     setCurrentUser(updatedAccount);
-  }, []);
+    await performCloudHydration(updatedAccount);
+  }, [performCloudHydration]);
 
-  // Listen to Supabase Auth state changes (e.g. from Google OAuth redirect)
+  // Listen to Supabase Auth state changes & Google Direct OAuth URL hash check
   useEffect(() => {
-    // 1. Get initial session
-    supabase.auth.getSession().then(({ data: { session }, error }) => {
-      if (error) {
-        console.warn('Supabase getSession notice:', error.message);
-        return;
-      }
-      if (session?.user) {
-        syncSupabaseUser(session.user);
-      }
-    });
+    let unsubscribeSupabase = () => {};
 
-    // 2. Listen to auth changes
-    const {
-      data: { subscription },
-    } = supabase.auth.onAuthStateChange((event, session) => {
-      if (event === 'SIGNED_IN' && session?.user) {
-        syncSupabaseUser(session.user);
-      } else if (event === 'SIGNED_OUT') {
-        setCurrentUser(null);
-        db.setCurrentUser(null);
-      }
-    });
+    if (isSupabaseConfigured) {
+      supabase.auth.getSession().then(({ data: { session }, error }) => {
+        if (error) {
+          console.warn('Supabase getSession notice:', error.message);
+          return;
+        }
+        if (session?.user) {
+          syncSupabaseUser(session.user);
+        }
+      });
 
-    // 3. Check for Google Direct OAuth URL hash (#access_token=...)
+      const {
+        data: { subscription },
+      } = supabase.auth.onAuthStateChange((event, session) => {
+        if (event === 'SIGNED_IN' && session?.user) {
+          syncSupabaseUser(session.user);
+        } else if (event === 'SIGNED_OUT') {
+          setCurrentUser(null);
+          db.setCurrentUser(null);
+        }
+      });
+
+      unsubscribeSupabase = () => {
+        subscription?.unsubscribe?.();
+      };
+    }
+
+    // Google Direct OAuth URL hash check
     if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
       try {
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
@@ -109,7 +281,6 @@ export function useAuth() {
                   email_verified: userInfo.email_verified,
                 };
                 loginWithGoogleCredential(payload);
-                window.history.replaceState({}, document.title, window.location.pathname);
               }
             })
             .catch(err => {
@@ -122,20 +293,21 @@ export function useAuth() {
     }
 
     return () => {
-      subscription.unsubscribe();
+      unsubscribeSupabase();
     };
   }, [syncSupabaseUser]);
 
   const switchAccount = (account: UserAccount) => {
     setIsSyncing(true);
     setCurrentUser(account);
+    performCloudHydration(account);
     setTimeout(() => {
       setIsSyncing(false);
     }, 500);
   };
 
   /**
-   * 1-Click Google Sign-in Handler for Google Identity Services / One-Tap / ID Token
+   * 1-Click Google Sign-in Handler
    */
   const loginWithGoogleCredential = async (
     payload: GoogleJwtPayload,
@@ -145,13 +317,14 @@ export function useAuth() {
     setAuthError(null);
     try {
       const email = payload.email.trim().toLowerCase();
+      const deterministicId = getDeterministicUserId(email);
       const displayName = payload.name?.trim() || email.split('@')[0];
       const photoUrl =
         payload.picture ||
         `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=1a73e8&color=fff`;
       const cleanHandle = email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
 
-      // Optional backend server verification with client secret
+      // Optional backend server verification
       if (idToken) {
         try {
           await fetch('/api/auth/google', {
@@ -163,7 +336,6 @@ export function useAuth() {
           console.warn('Backend Google verification notice (proceeding locally):', serverErr);
         }
 
-        // Optional Supabase idToken linking
         try {
           await supabase.auth.signInWithIdToken({
             provider: 'google',
@@ -174,26 +346,44 @@ export function useAuth() {
         }
       }
 
+      // 1. Create safety snapshot of all local data before login/migration
+      db.createLocalSnapshotBackup();
+
       const existingUsers = db.getUsers();
-      const existing = existingUsers.find(a => a.email.toLowerCase() === email);
+      const existing = existingUsers.find(a => a.email.toLowerCase() === email || a.id === deterministicId);
+
+      // 2. Auto-migrate local data from old ID or active guest account to deterministic ID
+      if (existing && existing.id !== deterministicId) {
+        db.migrateUserData(existing.id, deterministicId);
+      }
+      if (currentUser && currentUser.id !== deterministicId) {
+        db.migrateUserData(currentUser.id, deterministicId);
+      }
+      // Migrate any records created under demo/guest sessions
+      db.migrateDemoOrGuestData(deterministicId);
 
       const targetAccount: UserAccount = {
-        id: `usr_g_${payload.sub || Date.now()}`,
+        id: deterministicId,
         email,
         displayName,
         photoUrl,
         authProvider: 'GOOGLE',
         businessName: existing?.businessName || `${displayName}'s Textiles`,
         upiId: existing?.upiId || `${cleanHandle}@okhdfcbank`,
+        isPro: existing?.isPro || false,
+        planTier: existing?.planTier || (existing?.isPro ? 'PRO' : 'STARTER'),
+        proCode: existing?.proCode,
+        proActivatedAt: existing?.proActivatedAt,
       };
 
-      const updated = existingUsers.some(a => a.email.toLowerCase() === email)
-        ? existingUsers.map(a => (a.email.toLowerCase() === email ? targetAccount : a))
+      const updated = existingUsers.some(a => a.email.toLowerCase() === email || a.id === deterministicId)
+        ? existingUsers.map(a => (a.email.toLowerCase() === email || a.id === deterministicId ? targetAccount : a))
         : [...existingUsers, targetAccount];
 
       setAccounts(updated);
       db.saveUsers(updated);
-      switchAccount(targetAccount);
+      setCurrentUser(targetAccount);
+      await performCloudHydration(targetAccount);
       return targetAccount;
     } catch (err: any) {
       console.error('Google 1-click credential processing error:', err);
@@ -205,23 +395,18 @@ export function useAuth() {
   };
 
   /**
-   * Initiates Google OAuth login:
-   * 1. Direct Google OAuth 2.0 (Google Identity Services Token Client popup)
-   * 2. Supabase fallback
+   * Initiates Google OAuth login
    */
   const signInWithGoogleOAuth = async () => {
     setIsLoading(true);
     setAuthError(null);
     try {
-      // Step 1: Direct Google OAuth 2.0 via Google Identity Services
       const { payload } = await requestGoogleOAuthDirect();
       if (payload && payload.email) {
         return await loginWithGoogleCredential(payload);
       }
     } catch (directErr: any) {
       console.warn('Direct Google Token Client notice, checking Supabase fallback:', directErr);
-
-      // Step 2: Fallback to Supabase OAuth if available
       try {
         const { data, error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
@@ -233,7 +418,6 @@ export function useAuth() {
             },
           },
         });
-
         if (error) throw error;
         return data;
       } catch (supaErr: any) {
@@ -247,7 +431,7 @@ export function useAuth() {
   };
 
   /**
-   * Quick Google / Merchant login with credentials & multi-account switching
+   * Quick Merchant login with deterministic ID
    */
   const loginWithGoogle = (
     email: string,
@@ -255,15 +439,29 @@ export function useAuth() {
     businessName?: string,
     upiId?: string
   ) => {
+    // 1. Create safety snapshot of all local data before login/migration
+    db.createLocalSnapshotBackup();
+
     const cleanEmail = email.trim().toLowerCase();
-    const existing = accounts.find(a => a.email.toLowerCase() === cleanEmail);
+    const deterministicId = getDeterministicUserId(cleanEmail);
+    const existing = accounts.find(a => a.email.toLowerCase() === cleanEmail || a.id === deterministicId);
+
+    // 2. Auto-migrate local data from old ID or active guest account to deterministic ID
+    if (existing && existing.id !== deterministicId) {
+      db.migrateUserData(existing.id, deterministicId);
+    }
+    if (currentUser && currentUser.id !== deterministicId) {
+      db.migrateUserData(currentUser.id, deterministicId);
+    }
+    db.migrateDemoOrGuestData(deterministicId);
+
     if (existing) {
       switchAccount(existing);
       return existing;
     }
     const cleanHandle = cleanEmail.split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
     const newAccount: UserAccount = {
-      id: `usr_g_${Date.now()}`,
+      id: deterministicId,
       email: cleanEmail,
       displayName: displayName.trim() || cleanEmail.split('@')[0],
       photoUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(
@@ -272,11 +470,14 @@ export function useAuth() {
       authProvider: 'GOOGLE',
       businessName: businessName?.trim() || `${displayName || cleanEmail}'s Textiles`,
       upiId: upiId?.trim() || `${cleanHandle}@okhdfcbank`,
+      isPro: false,
+      planTier: 'STARTER',
     };
     const updated = [...accounts, newAccount];
     setAccounts(updated);
     db.saveUsers(updated);
-    switchAccount(newAccount);
+    setCurrentUser(newAccount);
+    performCloudHydration(newAccount);
     return newAccount;
   };
 
@@ -335,11 +536,109 @@ export function useAuth() {
     setIsAppLocked(false);
   };
 
-  const triggerCloudSync = () => {
+  /**
+   * Manually trigger full cloud pull and push
+   */
+  const triggerCloudSync = async () => {
+    if (!currentUser) return;
     setIsSyncing(true);
-    setTimeout(() => {
+    try {
+      await performCloudHydration(currentUser);
+      setSyncTick(t => t + 1);
+    } catch (e) {
+      console.warn('Manual cloud sync notice:', e);
+    } finally {
       setIsSyncing(false);
-    }, 700);
+    }
+  };
+
+  /**
+   * Activate Pro Plan using Redemption / Activation Code
+   */
+  const activateProPlan = async (code: string): Promise<{ success: boolean; message: string }> => {
+    if (!currentUser) {
+      return { success: false, message: 'મહેરબાની કરીને પહેલા લૉગિન કરો (Please sign in first).' };
+    }
+    const cleanCode = code.trim().toUpperCase();
+    if (!isValidProCode(cleanCode)) {
+      return { 
+        success: false, 
+        message: 'અમાન્ય પ્રો કોડ! કૃપા કરીને સાચો કોડ દાખલ કરો (Invalid Activation Code).' 
+      };
+    }
+
+    const updated: UserAccount = {
+      ...currentUser,
+      isPro: true,
+      planTier: 'PRO',
+      proCode: cleanCode,
+      proActivatedAt: new Date().toISOString(),
+    };
+
+    setCurrentUser(updated);
+    const updatedAccounts = accounts.map(a => (a.id === updated.id ? updated : a));
+    setAccounts(updatedAccounts);
+    db.saveUsers(updatedAccounts);
+    db.setCurrentUser(updated);
+
+    // Enable Cloud Sync when valid Pro code is redeemed
+    syncService.setSyncEnabled(true);
+    setIsCloudSyncEnabled(true);
+
+    await syncService.syncProfile(updated);
+    await triggerCloudSync();
+
+    return { 
+      success: true, 
+      message: 'અભિનંદન! બિઝનેસ પ્રો પ્લાન સફળતાપૂર્વક સક્રિય થયો છે (Pro Plan Activated Successfully!).' 
+    };
+  };
+
+  /**
+   * Explicit toggle for Cloud Auto-Sync
+   * Requires Pro plan to turn ON
+   */
+  const toggleCloudSync = async (forceVal?: boolean) => {
+    const newVal = forceVal !== undefined ? forceVal : !syncService.isSyncEnabled();
+    // Without valid Pro membership, Cloud Auto-Sync CANNOT be turned ON!
+    if (newVal && !currentUser?.isPro) {
+      return false;
+    }
+    syncService.setSyncEnabled(newVal);
+    setIsCloudSyncEnabled(newVal);
+    if (newVal && currentUser) {
+      await performCloudHydration(currentUser);
+    }
+    return true;
+  };
+
+  /**
+   * Deactivate Pro Plan (Turns off Pro and Cloud Sync)
+   * Note: Turning ON Pro REQUIRES entering the valid Pro code VIS045231 via activateProPlan
+   */
+  const toggleProPlan = async () => {
+    if (!currentUser) return;
+    // Disallow turning ON Pro without the valid secret code!
+    if (!currentUser.isPro) {
+      return;
+    }
+    // Deactivate Pro:
+    const updated: UserAccount = {
+      ...currentUser,
+      isPro: false,
+      planTier: 'STARTER',
+      proActivatedAt: undefined,
+      proCode: undefined,
+    };
+    setCurrentUser(updated);
+    const updatedAccounts = accounts.map(a => (a.id === updated.id ? updated : a));
+    setAccounts(updatedAccounts);
+    db.saveUsers(updatedAccounts);
+    db.setCurrentUser(updated);
+
+    // Completely turn off cloud sync and stop all requests
+    syncService.setSyncEnabled(false);
+    setIsCloudSyncEnabled(false);
   };
 
   const clearAuthError = () => {
@@ -350,10 +649,14 @@ export function useAuth() {
     currentUser,
     accounts,
     isSyncing,
+    syncState,
+    syncTick,
     isLoading,
     authError,
     securityPin,
     isAppLocked,
+    isCloudSyncEnabled,
+    toggleCloudSync,
     updateSecurityPin,
     lockApp,
     unlockApp,
@@ -364,6 +667,8 @@ export function useAuth() {
     loginWithGoogle,
     signOut,
     triggerCloudSync,
+    activateProPlan,
+    toggleProPlan,
     clearAuthError,
   };
 }

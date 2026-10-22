@@ -5,6 +5,7 @@ import {
   PaymentRecordEntity, 
   UserAccount 
 } from '../../types';
+import { syncService } from '../syncService';
 
 export const DEMO_ACCOUNTS: UserAccount[] = [
   {
@@ -305,6 +306,251 @@ class LocalDatabase {
     }
   }
 
+  // =========================================================================
+  // DATA SAFETY & BACKUP ARCHITECTURE
+  // =========================================================================
+
+  /**
+   * Creates an immutable snapshot of all local data in localStorage before any migration or sync
+   */
+  createLocalSnapshotBackup(): string {
+    try {
+      const timestamp = new Date().toISOString();
+      const snapshot = {
+        timestamp,
+        users: this.getStorage<UserAccount[]>('ugharani_users', DEMO_ACCOUNTS),
+        customers: this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS),
+        invoices: this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES),
+        dues: this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES),
+        payments: this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS),
+        currentUserId: localStorage.getItem('ugharani_current_user_id'),
+      };
+
+      // Save latest pre-migration snapshot
+      localStorage.setItem('ugharani_latest_safety_snapshot', JSON.stringify(snapshot));
+
+      // Append to rolling history (max 5 snapshots)
+      const snapshotsHistory = this.getStorage<any[]>('ugharani_snapshots_history', []);
+      snapshotsHistory.unshift({ timestamp, recordCount: snapshot.customers.length + snapshot.dues.length });
+      if (snapshotsHistory.length > 5) snapshotsHistory.pop();
+      localStorage.setItem('ugharani_snapshots_history', JSON.stringify(snapshotsHistory));
+
+      return timestamp;
+    } catch (e) {
+      console.warn('[Safety Snapshot Warning]', e);
+      return '';
+    }
+  }
+
+  /**
+   * Export all database records to a portable JSON string
+   */
+  exportFullDatabaseJson(): string {
+    const backupObj = {
+      version: '1.0.0',
+      exportedAt: new Date().toISOString(),
+      appName: 'Ugharani Digital Ledger',
+      users: this.getStorage<UserAccount[]>('ugharani_users', DEMO_ACCOUNTS),
+      customers: this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS),
+      invoices: this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES),
+      dues: this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES),
+      payments: this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS),
+    };
+    return JSON.stringify(backupObj, null, 2);
+  }
+
+  /**
+   * Safely import and merge a database backup JSON file without deleting existing data
+   */
+  importFullDatabaseJson(jsonString: string): { success: boolean; message: string; counts?: any } {
+    try {
+      // 1. Take safety snapshot before importing
+      this.createLocalSnapshotBackup();
+
+      const parsed = JSON.parse(jsonString);
+      if (!parsed || typeof parsed !== 'object') {
+        return { success: false, message: 'અમાન્ય બેકઅપ ફાઈલ ફોર્મેટ (Invalid JSON).' };
+      }
+
+      let importedCust = 0;
+      let importedDues = 0;
+      let importedInvs = 0;
+      let importedPays = 0;
+
+      // Merge Customers
+      if (Array.isArray(parsed.customers)) {
+        const existing = this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS);
+        const map = new Map<string, CustomerEntity>();
+        existing.forEach(c => map.set(c.id, c));
+        parsed.customers.forEach((c: CustomerEntity) => {
+          if (c && c.id) {
+            map.set(c.id, { ...map.get(c.id), ...c });
+            importedCust++;
+          }
+        });
+        this.setStorage('ugharani_customers', Array.from(map.values()));
+      }
+
+      // Merge Dues
+      if (Array.isArray(parsed.dues)) {
+        const existing = this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES);
+        const map = new Map<string, DueEntity>();
+        existing.forEach(d => map.set(d.id, d));
+        parsed.dues.forEach((d: DueEntity) => {
+          if (d && d.id) {
+            map.set(d.id, { ...map.get(d.id), ...d });
+            importedDues++;
+          }
+        });
+        this.setStorage('ugharani_dues', Array.from(map.values()));
+      }
+
+      // Merge Invoices
+      if (Array.isArray(parsed.invoices)) {
+        const existing = this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES);
+        const map = new Map<string, InvoiceEntity>();
+        existing.forEach(i => map.set(i.id, i));
+        parsed.invoices.forEach((i: InvoiceEntity) => {
+          if (i && i.id) {
+            map.set(i.id, { ...map.get(i.id), ...i });
+            importedInvs++;
+          }
+        });
+        this.setStorage('ugharani_invoices', Array.from(map.values()));
+      }
+
+      // Merge Payments
+      if (Array.isArray(parsed.payments)) {
+        const existing = this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS);
+        const map = new Map<string, PaymentRecordEntity>();
+        existing.forEach(p => map.set(p.id, p));
+        parsed.payments.forEach((p: PaymentRecordEntity) => {
+          if (p && p.id) {
+            map.set(p.id, { ...map.get(p.id), ...p });
+            importedPays++;
+          }
+        });
+        this.setStorage('ugharani_payments', Array.from(map.values()));
+      }
+
+      return {
+        success: true,
+        message: 'બેકઅપ સફળતાપૂર્વક રિસ્ટોર કરવામાં આવ્યો!',
+        counts: {
+          customers: importedCust,
+          dues: importedDues,
+          invoices: importedInvs,
+          payments: importedPays,
+        },
+      };
+    } catch (err: any) {
+      return { success: false, message: 'રિસ્ટોર કરવામાં ભૂલ આવી: ' + (err.message || err) };
+    }
+  }
+
+  /**
+   * Migrates demo merchant data or unauthenticated local guest data to a verified user account
+   * Guarantees that any party/due created while exploring the app is preserved
+   */
+  migrateDemoOrGuestData(toUserId: string): { migratedCustomers: number; migratedDues: number } {
+    if (!toUserId) return { migratedCustomers: 0, migratedDues: 0 };
+    this.createLocalSnapshotBackup();
+
+    let migratedCustomers = 0;
+    let migratedDues = 0;
+
+    // Migrate from usr_demo_merchant if it has records
+    const demoId = 'usr_demo_merchant';
+    if (demoId !== toUserId) {
+      const customers = this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS);
+      const dues = this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES);
+      const invoices = this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES);
+      const payments = this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS);
+
+      // Check if target user already has data
+      const targetHasCustomers = customers.some(c => c.userId === toUserId);
+
+      // If target user is brand new, migrate all demo/guest items
+      customers.forEach(c => {
+        if (c.userId === demoId) {
+          c.userId = toUserId;
+          migratedCustomers++;
+        }
+      });
+      if (migratedCustomers > 0) this.setStorage('ugharani_customers', customers);
+
+      dues.forEach(d => {
+        if (d.userId === demoId) {
+          d.userId = toUserId;
+          migratedDues++;
+        }
+      });
+      if (migratedDues > 0) this.setStorage('ugharani_dues', dues);
+
+      invoices.forEach(i => {
+        if (i.userId === demoId) i.userId = toUserId;
+      });
+      this.setStorage('ugharani_invoices', invoices);
+
+      payments.forEach(p => {
+        if (p.userId === demoId) p.userId = toUserId;
+      });
+      this.setStorage('ugharani_payments', payments);
+    }
+
+    return { migratedCustomers, migratedDues };
+  }
+
+  // Migrate records from an old userId to a new deterministic userId
+  migrateUserData(fromUserId: string, toUserId: string): void {
+    if (!fromUserId || !toUserId || fromUserId === toUserId) return;
+    this.createLocalSnapshotBackup();
+
+    // Migrate customers
+    const customers = this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS);
+    let custChanged = false;
+    customers.forEach(c => {
+      if (c.userId === fromUserId) {
+        c.userId = toUserId;
+        custChanged = true;
+      }
+    });
+    if (custChanged) this.setStorage('ugharani_customers', customers);
+
+    // Migrate invoices
+    const invoices = this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES);
+    let invChanged = false;
+    invoices.forEach(i => {
+      if (i.userId === fromUserId) {
+        i.userId = toUserId;
+        invChanged = true;
+      }
+    });
+    if (invChanged) this.setStorage('ugharani_invoices', invoices);
+
+    // Migrate dues
+    const dues = this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES);
+    let duesChanged = false;
+    dues.forEach(d => {
+      if (d.userId === fromUserId) {
+        d.userId = toUserId;
+        duesChanged = true;
+      }
+    });
+    if (duesChanged) this.setStorage('ugharani_dues', dues);
+
+    // Migrate payments
+    const payments = this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS);
+    let payChanged = false;
+    payments.forEach(p => {
+      if (p.userId === fromUserId) {
+        p.userId = toUserId;
+        payChanged = true;
+      }
+    });
+    if (payChanged) this.setStorage('ugharani_payments', payments);
+  }
+
   // Parties (Customers & Suppliers)
   getCustomers(userId: string): CustomerEntity[] {
     const all = this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS);
@@ -320,11 +566,26 @@ class LocalDatabase {
       all.push(customer);
     }
     this.setStorage('ugharani_customers', all);
+    syncService.pushCustomer(customer);
   }
 
   deleteCustomer(id: string): void {
     const all = this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS);
     this.setStorage('ugharani_customers', all.filter(c => c.id !== id));
+    syncService.deleteCustomer(id);
+  }
+
+  mergeCustomers(userId: string, incoming: CustomerEntity[]): void {
+    if (!incoming || incoming.length === 0) return;
+    const all = this.getStorage<CustomerEntity[]>('ugharani_customers', INITIAL_CUSTOMERS);
+    const others = all.filter(c => c.userId !== userId);
+    const current = all.filter(c => c.userId === userId);
+    
+    const map = new Map<string, CustomerEntity>();
+    current.forEach(c => map.set(c.id, c));
+    incoming.forEach(c => map.set(c.id, { ...map.get(c.id), ...c }));
+
+    this.setStorage('ugharani_customers', [...others, ...Array.from(map.values())]);
   }
 
   // Invoices (ERP Billing)
@@ -342,6 +603,7 @@ class LocalDatabase {
       all.unshift(invoice);
     }
     this.setStorage('ugharani_invoices', all);
+    syncService.pushInvoice(invoice);
 
     // Auto sync with Dues ledger
     const isSale = invoice.type === 'SALE';
@@ -373,10 +635,27 @@ class LocalDatabase {
   deleteInvoice(id: string): void {
     const all = this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES);
     this.setStorage('ugharani_invoices', all.filter(i => i.id !== id));
+    syncService.deleteInvoice(id);
     
     // Also remove matching due
     const allDues = this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES);
-    this.setStorage('ugharani_dues', allDues.filter(d => d.invoiceId !== id));
+    const targetDue = allDues.find(d => d.invoiceId === id);
+    if (targetDue) {
+      this.deleteDue(targetDue.id);
+    }
+  }
+
+  mergeInvoices(userId: string, incoming: InvoiceEntity[]): void {
+    if (!incoming || incoming.length === 0) return;
+    const all = this.getStorage<InvoiceEntity[]>('ugharani_invoices', INITIAL_INVOICES);
+    const others = all.filter(i => i.userId !== userId);
+    const current = all.filter(i => i.userId === userId);
+
+    const map = new Map<string, InvoiceEntity>();
+    current.forEach(i => map.set(i.id, i));
+    incoming.forEach(i => map.set(i.id, { ...map.get(i.id), ...i }));
+
+    this.setStorage('ugharani_invoices', [...others, ...Array.from(map.values())]);
   }
 
   settleInvoice(invoiceId: string, utrNumber: string, paidAmount?: number): void {
@@ -426,11 +705,26 @@ class LocalDatabase {
       all.unshift(due);
     }
     this.setStorage('ugharani_dues', all);
+    syncService.pushDue(due);
   }
 
   deleteDue(id: string): void {
     const all = this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES);
     this.setStorage('ugharani_dues', all.filter(d => d.id !== id));
+    syncService.deleteDue(id);
+  }
+
+  mergeDues(userId: string, incoming: DueEntity[]): void {
+    if (!incoming || incoming.length === 0) return;
+    const all = this.getStorage<DueEntity[]>('ugharani_dues', INITIAL_DUES);
+    const others = all.filter(d => d.userId !== userId);
+    const current = all.filter(d => d.userId === userId);
+
+    const map = new Map<string, DueEntity>();
+    current.forEach(d => map.set(d.id, d));
+    incoming.forEach(d => map.set(d.id, { ...map.get(d.id), ...d }));
+
+    this.setStorage('ugharani_dues', [...others, ...Array.from(map.values())]);
   }
 
   // Payments / Vouchers
@@ -448,11 +742,26 @@ class LocalDatabase {
       all.unshift(payment);
     }
     this.setStorage('ugharani_payments', all);
+    syncService.pushPayment(payment);
   }
 
   deletePayment(id: string): void {
     const all = this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS);
     this.setStorage('ugharani_payments', all.filter(p => p.id !== id));
+    syncService.deletePayment(id);
+  }
+
+  mergePayments(userId: string, incoming: PaymentRecordEntity[]): void {
+    if (!incoming || incoming.length === 0) return;
+    const all = this.getStorage<PaymentRecordEntity[]>('ugharani_payments', INITIAL_PAYMENTS);
+    const others = all.filter(p => p.userId !== userId);
+    const current = all.filter(p => p.userId === userId);
+
+    const map = new Map<string, PaymentRecordEntity>();
+    current.forEach(p => map.set(p.id, p));
+    incoming.forEach(p => map.set(p.id, { ...map.get(p.id), ...p }));
+
+    this.setStorage('ugharani_payments', [...others, ...Array.from(map.values())]);
   }
 }
 

@@ -1,3 +1,11 @@
+import {
+  convertIndicText,
+  getCachedTranslation,
+  googleTransliterate,
+  googleTranslate,
+  subscribeTranslationCache,
+} from './googleTranslateService';
+
 export type AppLanguage = 'gu' | 'hi' | 'en';
 
 export const UI_TRANSLATIONS = {
@@ -113,19 +121,47 @@ const COMMON_INDIC_DICTIONARY: Record<string, { gu: string; hi: string; en: stri
   rajesh: { gu: 'રાજેશ', hi: 'રાજેશ', en: 'Rajesh' },
   rajeshbhai: { gu: 'રાજેશભાઈ', hi: 'રાજેશભાઈ', en: 'Rajeshbhai' },
   rahul: { gu: 'રાહુલ', hi: 'राहुल', en: 'Rahul' },
+  rahulbhai: { gu: 'રાહુલભાઈ', hi: 'राहुलभाई', en: 'Rahulbhai' },
   amit: { gu: 'અમિત', hi: 'अमित', en: 'Amit' },
+  amitbhai: { gu: 'અમિતભાઈ', hi: 'अमितभाई', en: 'Amitbhai' },
   mahesh: { gu: 'મહેશ', hi: 'महेश', en: 'Mahesh' },
+  maheshbhai: { gu: 'મહેશભાઈ', hi: 'महेशभाई', en: 'Maheshbhai' },
   suresh: { gu: 'સુરેશ', hi: 'सुरेश', en: 'Suresh' },
+  sureshbhai: { gu: 'સુરેશભાઈ', hi: 'सुरेशभाई', en: 'Sureshbhai' },
   ramesh: { gu: 'રમેશ', hi: 'रमेश', en: 'Ramesh' },
+  rameshbhai: { gu: 'રમેશભાઈ', hi: 'रमेशभाई', en: 'Rameshbhai' },
   dinesh: { gu: 'દિનેશ', hi: 'दिनेश', en: 'Dinesh' },
+  dineshbhai: { gu: 'દિનેશભાઈ', hi: 'दिनेशभाई', en: 'Dineshbhai' },
   naresh: { gu: 'નરેશ', hi: 'नरेश', en: 'Naresh' },
+  nareshbhai: { gu: 'નરેશભાઈ', hi: 'नरेशभाई', en: 'Nareshbhai' },
   hitesh: { gu: 'હિતેશ', hi: 'हितेश', en: 'Hitesh' },
+  hiteshbhai: { gu: 'હિતેશભાઈ', hi: 'हितेशभाई', en: 'Hiteshbhai' },
   kamlesh: { gu: 'કમલેશ', hi: 'कमलेश', en: 'Kamlesh' },
+  kamleshbhai: { gu: 'કમલેશભાઈ', hi: 'कमलेशभाई', en: 'Kamleshbhai' },
   jagdish: { gu: 'જગદીશ', hi: 'जगदीश', en: 'Jagdish' },
+  jagdishbhai: { gu: 'જગદીશભાઈ', hi: 'जगदीशभाई', en: 'Jagdishbhai' },
+  dharmesh: { gu: 'ધર્મેશ', hi: 'धर्मेश', en: 'Dharmesh' },
+  dharmeshbhai: { gu: 'ધર્મેશભાઈ', hi: 'धर्मेशभाई', en: 'Dharmeshbhai' },
+  mukesh: { gu: 'મુકેશ', hi: 'मुकेश', en: 'Mukesh' },
+  mukeshbhai: { gu: 'મુકેશભાઈ', hi: 'મુકેશભાઈ', en: 'Mukeshbhai' },
+  paresh: { gu: 'પરેશ', hi: 'પરेश', en: 'Paresh' },
+  pareshbhai: { gu: 'પરેશભાઈ', hi: 'પરેશભાઈ', en: 'Pareshbhai' },
+  harish: { gu: 'હરીશ', hi: 'हरीश', en: 'Harish' },
+  harishbhai: { gu: 'હરીશભાઈ', hi: 'હરીશભાઈ', en: 'Harishbhai' },
+  kishan: { gu: 'કિશન', hi: 'किशन', en: 'Kishan' },
+  kishanbhai: { gu: 'કિશનભાઈ', hi: 'किशनभाई', en: 'Kishanbhai' },
+  kishor: { gu: 'કિશોર', hi: 'किशोर', en: 'Kishor' },
+  kishorbhai: { gu: 'કિશોરભાઈ', hi: 'किशोरभाई', en: 'Kishorbhai' },
+  pramukh: { gu: 'પ્રમુખ', hi: 'प्रमुख', en: 'Pramukh' },
+  pramukhbhai: { gu: 'પ્રમુખભાઈ', hi: 'प्रमुखभाई', en: 'Pramukhbhai' },
   manoj: { gu: 'મનોજ', hi: 'मनोज', en: 'Manoj' },
+  manojbhai: { gu: 'મનોજભાઈ', hi: 'मनोजभाई', en: 'Manojbhai' },
   vijay: { gu: 'વિજય', hi: 'विजय', en: 'Vijay' },
+  vijaybhai: { gu: 'વિજયભાઈ', hi: 'विजयभाई', en: 'Vijaybhai' },
   ajay: { gu: 'અજય', hi: 'अजय', en: 'Ajay' },
+  ajaybhai: { gu: 'અજયભાઈ', hi: 'अजयभाई', en: 'Ajaybhai' },
   jay: { gu: 'જય', hi: 'जय', en: 'Jay' },
+  jaybhai: { gu: 'જયભાઈ', hi: 'जयभाई', en: 'Jaybhai' },
   deepak: { gu: 'દીપક', hi: 'दीपक', en: 'Deepak' },
   hardik: { gu: 'હાર્દિક', hi: 'हार्दिक', en: 'Hardik' },
   chirag: { gu: 'ચિરાગ', hi: 'चिराग', en: 'Chirag' },
@@ -158,7 +194,89 @@ const COMMON_INDIC_DICTIONARY: Record<string, { gu: string; hi: string; en: stri
   shree: { gu: 'શ્રી', hi: 'श्री', en: 'Shree' },
   shri: { gu: 'શ્રી', hi: 'श्री', en: 'Shri' },
 
+  // Prajapati & Indic Names (Requested Indian transliteration)
+  prajapati: { gu: 'પ્રજાપતિ', hi: 'प्रजापति', en: 'Prajapati' },
+  prajapatis: { gu: 'પ્રજાપતિ', hi: 'प्रजापति', en: 'Prajapati' },
+  prajapatibhai: { gu: 'પ્રજાપતિભાઈ', hi: 'प्रजापतिभाई', en: 'Prajapatibhai' },
+  prajapatiben: { gu: 'પ્રજાપતિબેન', hi: 'प्रजापतिબેન', en: 'Prajapatiben' },
+  prajapatikumar: { gu: 'પ્રજાપતિકુમાર', hi: 'પ્રજાપતિકુમાર', en: 'Prajapatikumar' },
+  pratap: { gu: 'પ્રતાપ', hi: 'प्रताप', en: 'Pratap' },
+  pratapbhai: { gu: 'પ્રતાપભાઈ', hi: 'પ્રતાપભાઈ', en: 'Pratapbhai' },
+  prakash: { gu: 'પ્રકાશ', hi: 'प्रकाश', en: 'Prakash' },
+  prakashbhai: { gu: 'પ્રકાશભાઈ', hi: 'પ્રકાશભાઈ', en: 'Prakashbhai' },
+  pradeep: { gu: 'પ્રદીપ', hi: 'प्रदीप', en: 'Pradeep' },
+  pranav: { gu: 'પ્રણવ', hi: 'प्रणव', en: 'Pranav' },
+  pratik: { gu: 'પ્રતીક', hi: 'प्रतीक', en: 'Pratik' },
+  prashant: { gu: 'પ્રશાંત', hi: 'प्रशांत', en: 'Prashant' },
+  pramod: { gu: 'પ્રમોદ', hi: 'प्रमोद', en: 'Pramod' },
+  pravin: { gu: 'પ્રવીણ', hi: 'प्रवीण', en: 'Pravin' },
+  pravinbhai: { gu: 'પ્રવીણભાઈ', hi: 'પ્રવીણભાઈ', en: 'Pravinbhai' },
+  priti: { gu: 'પ્રીતિ', hi: 'प्रीति', en: 'Priti' },
+  priya: { gu: 'પ્રિયા', hi: 'प्रिया', en: 'Priya' },
+  priyanka: { gu: 'પ્રિયંકા', hi: 'प्रियंका', en: 'Priyanka' },
+  prem: { gu: 'પ્રેમ', hi: 'प्रेम', en: 'Prem' },
+  prerna: { gu: 'પ્રેરણા', hi: 'प्रेरणा', en: 'Prerna' },
+  pratham: { gu: 'પ્રથમ', hi: 'प्रथम', en: 'Pratham' },
+
   // Surnames
+  panchal: { gu: 'પંચાલ', hi: 'पंचाल', en: 'Panchal' },
+  mistry: { gu: 'મિસ્ત્રી', hi: 'मिस्त्री', en: 'Mistry' },
+  parmar: { gu: 'પરમાર', hi: 'परमार', en: 'Parmar' },
+  makwana: { gu: 'મકવાણા', hi: 'मकवाणा', en: 'Makwana' },
+  vaghela: { gu: 'વાઘેલા', hi: 'वाघेला', en: 'Vaghela' },
+  thakkar: { gu: 'ઠક્કર', hi: 'ठक्कर', en: 'Thakkar' },
+  thakor: { gu: 'ઠાકોર', hi: 'ठाकोर', en: 'Thakor' },
+  chavda: { gu: 'ચાવડા', hi: 'चावड़ा', en: 'Chavda' },
+  barot: { gu: 'બારોટ', hi: 'बारोट', en: 'Barot' },
+  goswami: { gu: 'ગોસ્વામી', hi: 'गोस्वामी', en: 'Goswami' },
+  darji: { gu: 'દરજી', hi: 'दर्जी', en: 'Darji' },
+  khatri: { gu: 'ખત્રી', hi: 'खत्री', en: 'Khatri' },
+  bhavsar: { gu: 'ભાવસાર', hi: 'भावसार', en: 'Bhavsar' },
+  ghanchi: { gu: 'ઘાંચી', hi: 'घांची', en: 'Ghanchi' },
+  patidar: { gu: 'પાટીદાર', hi: 'पाटीदार', en: 'Patidar' },
+  kanbi: { gu: 'કણબી', hi: 'कणबी', en: 'Kanbi' },
+  koli: { gu: 'કોળી', hi: 'कोली', en: 'Koli' },
+  ahir: { gu: 'આહીર', hi: 'आहीर', en: 'Ahir' },
+  rabari: { gu: 'રબારી', hi: 'रबारी', en: 'Rabari' },
+  bharwad: { gu: 'ભરવાડ', hi: 'भरवाड़', en: 'Bharwad' },
+  chudasama: { gu: 'ચુડાસમા', hi: 'चुड़ासमा', en: 'Chudasama' },
+  sarvaiya: { gu: 'સરવૈયા', hi: 'सरवैया', en: 'Sarvaiya' },
+  savaliya: { gu: 'સાવલિયા', hi: 'सावलिया', en: 'Savaliya' },
+  sojitra: { gu: 'સોજીત્રા', hi: 'सोजीत्रा', en: 'Sojitra' },
+  kaswala: { gu: 'કાસવાલા', hi: 'कासवाला', en: 'Kaswala' },
+  godhani: { gu: 'ગોધાણી', hi: 'गोधानी', en: 'Godhani' },
+  padhiyar: { gu: 'પઢીયાર', hi: 'पढियार', en: 'Padhiyar' },
+  modi: { gu: 'મોદી', hi: 'मोदी', en: 'Modi' },
+  gandhi: { gu: 'ગાંધી', hi: 'गांधी', en: 'Gandhi' },
+  agarwal: { gu: 'અગ્રવાલ', hi: 'अग्रवाल', en: 'Agarwal' },
+  agrawal: { gu: 'અગ્રવાલ', hi: 'अग्रवाल', en: 'Agrawal' },
+  bansal: { gu: 'બંસલ', hi: 'बंसल', en: 'Bansal' },
+  mittal: { gu: 'મિત્તલ', hi: 'मित्तल', en: 'Mittal' },
+  singh: { gu: 'સિંહ', hi: 'सिंह', en: 'Singh' },
+  singhania: { gu: 'સિંઘાનિયા', hi: 'सिंघानिया', en: 'Singhania' },
+  jain: { gu: 'જૈન', hi: 'जैन', en: 'Jain' },
+  chopra: { gu: 'ચોપરા', hi: 'चोपड़ा', en: 'Chopra' },
+  malhotra: { gu: 'મલ્હોત્રા', hi: 'मल्होत्रा', en: 'Malhotra' },
+  khanna: { gu: 'ખન્ના', hi: 'खन्ना', en: 'Khanna' },
+  kapoor: { gu: 'કપૂર', hi: 'कपूर', en: 'Kapoor' },
+  bajaj: { gu: 'બજાજ', hi: 'बजाज', en: 'Bajaj' },
+  birla: { gu: 'બિરલા', hi: 'बिरला', en: 'Birla' },
+  tata: { gu: 'ટાટા', hi: 'टाटा', en: 'Tata' },
+  ambani: { gu: 'અંબાણી', hi: 'अंबानी', en: 'Ambani' },
+  adani: { gu: 'અદાણી', hi: 'अदानी', en: 'Adani' },
+  shekh: { gu: 'શેખ', hi: 'शेख', en: 'Shekh' },
+  shaikh: { gu: 'શેખ', hi: 'શેખ', en: 'Shaikh' },
+  pathan: { gu: 'પઠાણ', hi: 'पठान', en: 'Pathan' },
+  qureshi: { gu: 'કુરેશી', hi: 'कुरैशी', en: 'Qureshi' },
+  mansuri: { gu: 'મન્સૂરી', hi: 'मंसूरी', en: 'Mansuri' },
+  ansari: { gu: 'અન્સારી', hi: 'अंसारी', en: 'Ansari' },
+  mishra: { gu: 'મિશ્રા', hi: 'मिश्रा', en: 'Mishra' },
+  pandey: { gu: 'પાંડે', hi: 'पांडे', en: 'Pandey' },
+  tiwari: { gu: 'તિવારી', hi: 'તિવારી', en: 'Tiwari' },
+  tripathi: { gu: 'ત્રિપાઠી', hi: 'त्रिपाठी', en: 'Tripathi' },
+  dubey: { gu: 'દુબે', hi: 'दुबे', en: 'Dubey' },
+  shukla: { gu: 'શુક્લા', hi: 'शुक्ला', en: 'Shukla' },
+  yadav: { gu: 'યાદવ', hi: 'यादव', en: 'Yadav' },
   patel: { gu: 'પટેલ', hi: 'पटेल', en: 'Patel' },
   shah: { gu: 'શાહ', hi: 'शाह', en: 'Shah' },
   mehta: { gu: 'મહેતા', hi: 'मेहता', en: 'Mehta' },
@@ -252,8 +370,133 @@ Object.values(COMMON_INDIC_DICTIONARY).forEach(entry => {
   REVERSE_LOOKUP.set(entry.en.toLowerCase(), entry);
 });
 
-// Consonant Digraphs for English -> Indic transliteration
-const CONSONANT_DIGRAPHS: Array<[string, { gu: string; hi: string }]> = [
+// Standard Indian compound suffixes (e.g. Sureshbhai -> Suresh + bhai, Prajapatibhai -> Prajapati + bhai)
+const INDIAN_COMPOUND_SUFFIXES: Array<[string, { gu: string; hi: string }]> = [
+  ['bhai', { gu: 'ભાઈ', hi: 'भाई' }],
+  ['ben', { gu: 'બેન', hi: 'बेन' }],
+  ['kumar', { gu: 'કુમાર', hi: 'कुमार' }],
+  ['prasad', { gu: 'પ્રસાદ', hi: 'प्रसाद' }],
+  ['chand', { gu: 'ચંદ', hi: 'चंद' }],
+  ['kant', { gu: 'કાંત', hi: 'कांत' }],
+  ['lal', { gu: 'લાલ', hi: 'लाल' }],
+  ['das', { gu: 'દાસ', hi: 'दास' }],
+  ['pati', { gu: 'પતિ', hi: 'पति' }],
+  ['nath', { gu: 'નાથ', hi: 'नाथ' }],
+  ['dev', { gu: 'દેવ', hi: 'देव' }],
+  ['wala', { gu: 'વાલા', hi: 'वाला' }],
+  ['wali', { gu: 'વાલી', hi: 'वाली' }],
+  ['ji', { gu: 'જી', hi: 'जी' }],
+];
+
+// Indic Conjuncts & Digraphs for accurate English -> Gujarati/Hindi phonetic mapping
+const INDIC_CONJUNCTS: Array<[string, { gu: string; hi: string }]> = [
+  // Pra / Pri / Pro / Pre (e.g. Prajapati, Pramukh, Pratham, Pradeep, Prakash)
+  ['prai', { gu: 'પ્રૈ', hi: 'प्रै' }],
+  ['prau', { gu: 'પ્રૌ', hi: 'प्रौ' }],
+  ['pree', { gu: 'પ્રી', hi: 'प्री' }],
+  ['proo', { gu: 'પ્રૂ', hi: 'प्रू' }],
+  ['pri', { gu: 'પ્રિ', hi: 'प्रि' }],
+  ['pru', { gu: 'પ્રુ', hi: 'प्रु' }],
+  ['pre', { gu: 'પ્રે', hi: 'प्रे' }],
+  ['pro', { gu: 'પ્રો', hi: 'प्रो' }],
+  ['pra', { gu: 'પ્ર', hi: 'प्र' }],
+  ['pr', { gu: 'પ્ર', hi: 'प्र' }],
+
+  // Tra / Tri / Tro (e.g. Trivedi, Tripathi)
+  ['trai', { gu: 'ત્રૈ', hi: 'त्रै' }],
+  ['trau', { gu: 'ત્રૌ', hi: 'त्रौ' }],
+  ['tree', { gu: 'ત્રી', hi: 'त्री' }],
+  ['tri', { gu: 'ત્રિ', hi: 'त्रि' }],
+  ['tru', { gu: 'ત્રુ', hi: 'त्रु' }],
+  ['tre', { gu: 'ત્રે', hi: 'त्रे' }],
+  ['tro', { gu: 'ત્રો', hi: 'त्रो' }],
+  ['tra', { gu: 'ત્ર', hi: 'त्र' }],
+  ['tr', { gu: 'ત્ર', hi: 'त्र' }],
+
+  // Kra / Kri (e.g. Krishna, Krunal)
+  ['kree', { gu: 'ક્રી', hi: 'क्री' }],
+  ['kri', { gu: 'કૃ', hi: 'कृ' }],
+  ['kra', { gu: 'ક્ર', hi: 'क्र' }],
+  ['kru', { gu: 'ક્રુ', hi: 'क्रु' }],
+  ['kre', { gu: 'ક્રે', hi: 'क्रे' }],
+  ['kro', { gu: 'ક્રો', hi: 'क्रो' }],
+  ['kr', { gu: 'ક્ર', hi: 'क्र' }],
+
+  // Gra / Gri
+  ['gree', { gu: 'ગ્રી', hi: 'ग्री' }],
+  ['gri', { gu: 'ગૃ', hi: 'गृ' }],
+  ['gra', { gu: 'ગ્ર', hi: 'ग्र' }],
+  ['gru', { gu: 'ગ્રુ', hi: 'ग्रु' }],
+  ['gre', { gu: 'ગ્રે', hi: 'ग्रे' }],
+  ['gro', { gu: 'ગ્રો', hi: 'ग्रो' }],
+  ['gr', { gu: 'ગ્ર', hi: 'ग्र' }],
+
+  // Dra / Dri
+  ['dree', { gu: 'દ્રી', hi: 'द्री' }],
+  ['dri', { gu: 'દ્રિ', hi: 'द्रि' }],
+  ['dra', { gu: 'દ્ર', hi: 'द्र' }],
+  ['dru', { gu: 'દ્રુ', hi: 'द्रु' }],
+  ['dre', { gu: 'દ્રે', hi: 'द्रे' }],
+  ['dro', { gu: 'દ્રો', hi: 'द्रो' }],
+  ['dr', { gu: 'દ્ર', hi: 'द्र' }],
+
+  // Bra / Bri
+  ['bree', { gu: 'બ્રી', hi: 'ब्री' }],
+  ['bri', { gu: 'બ્રિ', hi: 'ब्रि' }],
+  ['bra', { gu: 'બ્ર', hi: 'ब्र' }],
+  ['bru', { gu: 'બ્રુ', hi: 'ब्रु' }],
+  ['bre', { gu: 'બ્રે', hi: 'ब्रे' }],
+  ['bro', { gu: 'બ્રો', hi: 'ब्रो' }],
+  ['br', { gu: 'બ્ર', hi: 'ब्र' }],
+  ['bhra', { gu: 'ભ્ર', hi: 'भ्र' }],
+  ['fra', { gu: 'ફ્ર', hi: 'फ्र' }],
+  ['vra', { gu: 'વ્ર', hi: 'व्र' }],
+  ['vri', { gu: 'વૃ', hi: 'वृ' }],
+
+  // Shr / Shree
+  ['shree', { gu: 'શ્રી', hi: 'श्री' }],
+  ['shri', { gu: 'શ્રી', hi: 'श्री' }],
+  ['shra', { gu: 'શ્ર', hi: 'श्र' }],
+  ['shru', { gu: 'શ્રુ', hi: 'श्रु' }],
+
+  // Str / Sta
+  ['stra', { gu: 'સ્ત્ર', hi: 'स्त्र' }],
+  ['stri', { gu: 'સ્ત્રિ', hi: 'स्त्रि' }],
+  ['stee', { gu: 'સ્તી', hi: 'स्ती' }],
+  ['sti', { gu: 'સ્તિ', hi: 'स्ति' }],
+  ['stu', { gu: 'સ્તુ', hi: 'स्तु' }],
+  ['ste', { gu: 'સ્તે', hi: 'स्ते' }],
+  ['sto', { gu: 'સ્તો', hi: 'स्तो' }],
+  ['sta', { gu: 'સ્ત', hi: 'स्त' }],
+  ['st', { gu: 'સ્ત', hi: 'स्त' }],
+
+  // S-clusters
+  ['spa', { gu: 'સ્પ', hi: 'स्प' }],
+  ['ska', { gu: 'સ્ક', hi: 'स्क' }],
+  ['smi', { gu: 'સ્મિ', hi: 'स्मि' }],
+  ['sma', { gu: 'સ્મ', hi: 'स्म' }],
+  ['sna', { gu: 'સ્ન', hi: 'स्न' }],
+  ['swa', { gu: 'સ્વ', hi: 'स्व' }],
+  ['sw', { gu: 'સ્વ', hi: 'स्व' }],
+
+  // Y-clusters (Vyas, Dhyan, etc.)
+  ['vya', { gu: 'વ્ય', hi: 'व्य' }],
+  ['vy', { gu: 'વ્ય', hi: 'व्य' }],
+  ['dya', { gu: 'દ્ય', hi: 'द्य' }],
+  ['tya', { gu: 'ત્ય', hi: 'त्य' }],
+  ['mya', { gu: 'મ્ય', hi: 'म्य' }],
+  ['pya', { gu: 'પ્ય', hi: 'प्य' }],
+  ['kya', { gu: 'ક્ય', hi: 'क्य' }],
+  ['hya', { gu: 'હ્ય', hi: 'ह्य' }],
+  ['rya', { gu: 'ર્ય', hi: 'र्य' }],
+  ['dhya', { gu: 'ધ્ય', hi: 'ध्य' }],
+  ['shya', { gu: 'શ્ય', hi: 'श्य' }],
+  ['jya', { gu: 'જ્ય', hi: 'ज्य' }],
+  ['nya', { gu: 'ન્ય', hi: 'न्य' }],
+  ['ndra', { gu: 'ન્દ્ર', hi: 'न्द्र' }],
+  ['ntra', { gu: 'ન્ત્ર', hi: 'न्त्र' }],
+
+  // Ksh / Gya / Chh
   ['ksha', { gu: 'ક્ષ', hi: 'क्ष' }],
   ['kshi', { gu: 'ક્ષિ', hi: 'क्षि' }],
   ['kshu', { gu: 'ક્ષુ', hi: 'क्षु' }],
@@ -262,7 +505,10 @@ const CONSONANT_DIGRAPHS: Array<[string, { gu: string; hi: string }]> = [
   ['ksh', { gu: 'ક્ષ', hi: 'क्ष' }],
   ['gya', { gu: 'જ્ઞ', hi: 'ज्ञ' }],
   ['gna', { gu: 'જ્ઞ', hi: 'ज्ञ' }],
+  ['chha', { gu: 'છ', hi: 'छ' }],
   ['chh', { gu: 'છ', hi: 'छ' }],
+
+  // Consonant Digraphs
   ['kh', { gu: 'ખ', hi: 'ख' }],
   ['gh', { gu: 'ઘ', hi: 'घ' }],
   ['ch', { gu: 'ચ', hi: 'च' }],
@@ -340,15 +586,33 @@ function transliterateWordToIndic(rawWord: string, lang: 'gu' | 'hi'): string {
     return directMatch[lang];
   }
 
-  // 2. Phonetic token traversal
+  // 2. Compound Suffix matching (e.g. Sureshbhai -> Suresh + bhai, Prajapatibhai -> Prajapati + bhai)
+  for (const [suffix, translit] of INDIAN_COMPOUND_SUFFIXES) {
+    if (word.endsWith(suffix) && word.length > suffix.length + 2) {
+      const stem = word.slice(0, word.length - suffix.length);
+      const stemTrans = transliterateWordToIndic(stem, lang);
+      return stemTrans + translit[lang];
+    }
+  }
+
+  // 3. Phonetic token traversal
   let i = 0;
   let out = '';
   let prevWasConsonant = false;
 
   while (i < word.length) {
+    const sub4 = word.slice(i, i + 4);
     const sub3 = word.slice(i, i + 3);
     const sub2 = word.slice(i, i + 2);
     const sub1 = word[i];
+
+    // Explicit check for 'bhai' token to never turn into 'ભૈ'
+    if (sub4 === 'bhai') {
+      out += lang === 'gu' ? 'ભાઈ' : 'भाई';
+      i += 4;
+      prevWasConsonant = false;
+      continue;
+    }
 
     // Dependent vowel matras if following a consonant
     if (prevWasConsonant) {
@@ -485,11 +749,11 @@ function transliterateWordToIndic(rawWord: string, lang: 'gu' | 'hi'): string {
       continue;
     }
 
-    // Consonant Digraphs
-    const matchedDigraph = CONSONANT_DIGRAPHS.find(([d]) => word.startsWith(d, i));
-    if (matchedDigraph) {
-      out += matchedDigraph[1][lang];
-      i += matchedDigraph[0].length;
+    // Indic Conjuncts & Digraphs
+    const matchedConjunct = INDIC_CONJUNCTS.find(([d]) => word.startsWith(d, i));
+    if (matchedConjunct) {
+      out += matchedConjunct[1][lang];
+      i += matchedConjunct[0].length;
       prevWasConsonant = true;
       continue;
     }
@@ -558,13 +822,24 @@ export function formatIndicText(text: string, lang: AppLanguage): string {
     return guPart;
   }
 
-  // Check whole phrase in dictionary
+  // 1. Check Google translation cache first
+  const cachedGoogle = getCachedTranslation(trimmed, lang);
+  if (cachedGoogle) {
+    return cachedGoogle;
+  }
+
+  // 2. Check whole phrase in dictionary
   const wholeMatch = COMMON_INDIC_DICTIONARY[trimmed.toLowerCase()] || REVERSE_LOOKUP.get(trimmed.toLowerCase());
   if (wholeMatch) {
     return wholeMatch[lang];
   }
 
-  // Tokenize string preserving whitespace and punctuation
+  // 3. Trigger Google translation in the background to populate cache dynamically
+  if (typeof window !== 'undefined' && trimmed.length > 1) {
+    convertIndicText(trimmed, lang).catch(() => {});
+  }
+
+  // 4. Tokenize string preserving whitespace and punctuation
   const tokens = trimmed.split(/(\s+|[,\-./()]+)/);
   return tokens
     .map(token => {
@@ -573,6 +848,13 @@ export function formatIndicText(text: string, lang: AppLanguage): string {
       }
 
       const lower = token.toLowerCase();
+
+      // Check token in Google cache
+      const tokenCached = getCachedTranslation(token, lang);
+      if (tokenCached) {
+        return tokenCached;
+      }
+
       // Check individual word in dictionary
       const wordMatch = COMMON_INDIC_DICTIONARY[lower] || REVERSE_LOOKUP.get(lower);
       if (wordMatch) {
@@ -612,3 +894,25 @@ export function formatDescription(desc: string, lang: AppLanguage): string {
 export function formatNotes(notes: string, lang: AppLanguage): string {
   return formatIndicText(notes, lang);
 }
+
+/**
+ * Full Async Google Translation & Transliteration
+ * Directly converts text dynamically via Google Input Tools and Google Translate
+ */
+export async function formatIndicTextAsync(text: string, lang: AppLanguage): Promise<string> {
+  return await convertIndicText(text, lang);
+}
+
+export async function formatPartyNameAsync(name: string, lang: AppLanguage): Promise<string> {
+  return await convertIndicText(name, lang);
+}
+
+// Re-export core Google translation capabilities
+export {
+  convertIndicText,
+  googleTransliterate,
+  googleTranslate,
+  getCachedTranslation,
+  subscribeTranslationCache,
+};
+

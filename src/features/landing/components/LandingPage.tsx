@@ -518,16 +518,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* Plan 2: Pro Business (Future Paid) */}
-            <div className="rounded-3xl bg-white p-7 border border-blue-300 shadow-md flex flex-col justify-between relative">
-              <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-blue-600 text-white font-bold text-[10px] uppercase tracking-wider">
-                {language === 'gu' ? 'ભવિષ્યમાં આવી રહ્યું છે' : 'Future Pro Tier'}
+            {/* Plan 2: Pro Business (Active via Code) */}
+            <div className="rounded-3xl bg-white p-7 border-2 border-amber-400 shadow-lg flex flex-col justify-between relative">
+              <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider shadow-xs">
+                {language === 'gu' ? 'કોડ સાથે સક્રિય (AVAILABLE WITH CODE)' : 'ACTIVE WITH PRO CODE'}
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <h3 className="font-extrabold text-slate-900 text-xl">
-                    {language === 'gu' ? 'બિઝનેસ પ્રો (Pro Plan)' : 'Business Pro'}
+                  <h3 className="font-extrabold text-slate-900 text-xl flex items-center gap-1.5">
+                    <span>{language === 'gu' ? 'બિઝનેસ પ્રો (Pro Plan)' : 'Business Pro'}</span>
+                    <Sparkles size={16} className="text-amber-500" />
                   </h3>
                   <p className="text-xs text-slate-500 mt-1">
                     {language === 'gu' ? 'ટેક્સટાઇલ પેઢી અને હોલસેલર્સ માટે' : 'For growing traders & textile firms'}
@@ -536,7 +537,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
                 <div className="flex items-baseline gap-1">
                   <span className="text-4xl font-black text-slate-900">₹199</span>
-                  <span className="text-xs text-slate-400 font-semibold">/ {language === 'gu' ? 'મહિનો (અંદાજિત)' : 'mo (Upcoming)'}</span>
+                  <span className="text-xs text-slate-400 font-semibold">/ {language === 'gu' ? 'મહિનો (પ્રો કોડથી ફ્રી)' : 'mo (Free with Code)'}</span>
                 </div>
 
                 <ul className="space-y-2.5 pt-2 text-xs text-slate-700">
@@ -544,9 +545,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     <Sparkles size={16} className="text-blue-600 shrink-0" />
                     <span>{language === 'gu' ? 'સ્ટાર્ટર પ્લાનના તમામ ફીચર્સ' : 'Everything in Starter'}</span>
                   </li>
+                  <li className="flex items-center gap-2 font-semibold text-slate-900">
+                    <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    <span>{language === 'gu' ? 'મલ્ટી-ડિવાઇસ રીઅલ-ટાઇમ ક્લાઉડ સિંક' : 'Multi-device real-time cloud sync'}</span>
+                  </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-blue-500 shrink-0" />
-                    <span>{language === 'gu' ? 'ઓટોમેટિક Google Drive ક્લાઉડ બેકઅપ' : 'Automated Google Drive cloud sync'}</span>
+                    <span>{language === 'gu' ? 'ઓટોમેટિક Google Drive / ક્લાઉડ બેકઅપ' : 'Automated Google Drive & cloud sync'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-blue-500 shrink-0" />
@@ -565,10 +570,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               <div className="pt-6">
                 <button
-                  disabled
-                  className="w-full py-3 rounded-xl bg-slate-100 text-slate-400 font-bold text-xs cursor-not-allowed"
+                  onClick={onOpenApp}
+                  className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-1.5"
                 >
-                  {language === 'gu' ? 'ભવિષ્યના અપડેટમાં લોન્ચ થશે' : 'Launching in Future Update'}
+                  <Sparkles size={14} />
+                  <span>{language === 'gu' ? 'એપ્લિકેશનમાં પ્રો કોડ સક્રિય કરો' : 'Redeem Pro Code in App'}</span>
                 </button>
               </div>
             </div>
