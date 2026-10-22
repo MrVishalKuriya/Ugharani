@@ -136,45 +136,58 @@ export function useAuth() {
   }, [currentUser, performCloudHydration]);
 
   /**
-   * PRO PLAN REAL-TIME AUTO-SYNC ENGINE
-   * If user has Pro Plan:
-   * 1. Auto-syncs every 15 seconds in the background
-   * 2. Auto-syncs immediately when tab regains focus or visibility
-   * 3. Subscribes to Supabase Realtime channel for live updates from other devices
+   * PRO PLAN EVENT-DRIVEN & REALTIME SYNC ENGINE (Zero-Polling / Battery Saver)
+   * 1. Supabase Realtime WebSocket: Instantly receives live updates from other devices (debounced)
+   * 2. Online Event: Auto-reconnects and flushes offline queue when device gets internet
+   * 3. Smart Tab Focus: Only checks if more than 5 minutes have elapsed since last sync
+   * 4. Manual Refresh: User can always tap ( ⟳ ) in navbar for full on-demand sync
    */
   useEffect(() => {
     if (!currentUser || !currentUser.isPro || !isCloudSyncEnabled) return;
 
-    // 1. Periodic 60s background sync interval (only when sync is explicitly enabled)
-    const intervalId = setInterval(() => {
-      if (syncService.isSyncEnabled()) {
-        performCloudHydration(currentUser);
-      }
-    }, 60000);
+    let lastSyncTime = Date.now();
+    let realtimeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
 
-    // 2. Tab focus & visibility change trigger
+    // 1. Smart Tab focus trigger (throttled to max once every 5 minutes)
     const onVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && syncService.isSyncEnabled()) {
+      const now = Date.now();
+      if (
+        document.visibilityState === 'visible' &&
+        syncService.isSyncEnabled() &&
+        now - lastSyncTime > 300000 // 5 minutes threshold
+      ) {
+        lastSyncTime = now;
         performCloudHydration(currentUser);
       }
     };
     window.addEventListener('visibilitychange', onVisibilityChange);
-    window.addEventListener('focus', onVisibilityChange);
 
-    // 3. Supabase Realtime Channel (Only if configured and user is Pro with sync ON)
+    // 2. Network Online trigger: Flush queue when device reconnects to Wi-Fi / Mobile Data
+    const onOnline = () => {
+      if (syncService.isSyncEnabled()) {
+        lastSyncTime = Date.now();
+        performCloudHydration(currentUser);
+      }
+    };
+    window.addEventListener('online', onOnline);
+
+    // 3. Supabase Realtime WebSocket (Instant push from other devices, debounced to avoid thrashing)
     let unsubscribeRealtime = () => {};
     if (isSupabaseConfigured && isCloudSyncEnabled && currentUser?.isPro) {
       unsubscribeRealtime = syncService.subscribeToRealtimeChanges(currentUser.id, () => {
-        if (syncService.isSyncEnabled()) {
+        if (!syncService.isSyncEnabled()) return;
+        if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
+        realtimeDebounceTimer = setTimeout(() => {
+          lastSyncTime = Date.now();
           performCloudHydration(currentUser);
-        }
+        }, 1200);
       });
     }
 
     return () => {
-      clearInterval(intervalId);
+      if (realtimeDebounceTimer) clearTimeout(realtimeDebounceTimer);
       window.removeEventListener('visibilitychange', onVisibilityChange);
-      window.removeEventListener('focus', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
       unsubscribeRealtime();
     };
   }, [currentUser, isCloudSyncEnabled, performCloudHydration]);
