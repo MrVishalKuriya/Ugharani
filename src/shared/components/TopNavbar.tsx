@@ -15,7 +15,6 @@ interface TopNavbarProps {
   isCloudSyncEnabled?: boolean;
   onToggleCloudSync?: (val?: boolean) => void;
   onSignOut?: () => void;
-  onOpenTour?: () => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
@@ -30,7 +29,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   isCloudSyncEnabled = false,
   onToggleCloudSync,
   onSignOut,
-  onOpenTour,
 }) => {
   const isPro = Boolean(currentUser.isPro);
 
@@ -160,18 +158,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           >
             <span>{language === 'gu' ? 'મુખ્ય પેજ' : 'Home'}</span>
           </a>
-
-          {/* App Feature Tour Button */}
-          {onOpenTour && (
-            <button
-              onClick={onOpenTour}
-              className="flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-blue-200 hover:border-blue-300 bg-blue-50/80 hover:bg-blue-100/80 text-blue-700 text-xs font-semibold transition-all shadow-xs"
-              title={language === 'gu' ? 'એપની વિશેષતાઓ અને ઉપયોગ માર્ગદર્શિકા' : 'App Features Guide & Tour'}
-            >
-              <Sparkles className="w-3.5 h-3.5 text-blue-600 animate-pulse" />
-              <span className="hidden sm:inline">{language === 'gu' ? 'એપ ટૂર' : 'Tour'}</span>
-            </button>
-          )}
 
           {/* Language selector toggle */}
           <div className="relative flex items-center bg-slate-100 rounded-xl p-0.5 border border-slate-200">

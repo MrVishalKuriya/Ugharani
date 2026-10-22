@@ -219,7 +219,6 @@ export function App() {
         syncState={auth.syncState}
         isCloudSyncEnabled={auth.isCloudSyncEnabled}
         onToggleCloudSync={auth.toggleCloudSync}
-        onOpenTour={() => setIsTourOpen(true)}
         onSignOut={() => {
           auth.signOut();
         }}
