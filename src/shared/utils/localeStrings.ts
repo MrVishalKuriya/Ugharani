@@ -104,6 +104,12 @@ export function t(key: keyof typeof UI_TRANSLATIONS, lang: AppLanguage): string 
   return item[lang] || item['en'] || key;
 }
 
+export function loc(lang: AppLanguage | undefined, gu: string, hi: string, en: string): string {
+  if (lang === 'hi') return hi;
+  if (lang === 'en') return en;
+  return gu;
+}
+
 // =========================================================================
 // Real-time Bidirectional Name & Text Transliteration Engine
 // =========================================================================

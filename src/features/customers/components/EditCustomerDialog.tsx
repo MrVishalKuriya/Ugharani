@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { CustomerEntity } from '../../../shared/types';
 import { X, UserCheck, AlertCircle, Sparkles } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
-import { convertIndicText } from '../../../shared/utils/localeStrings';
+import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface EditCustomerDialogProps {
   isOpen: boolean;
   customer: CustomerEntity;
   onUpdate: (updated: CustomerEntity) => void;
   onClose: () => void;
+  language?: AppLanguage;
 }
 
 export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
@@ -16,6 +17,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   customer,
   onUpdate,
   onClose,
+  language = 'gu',
 }) => {
   const toast = useToast();
   const [name, setName] = useState(customer.name);
@@ -37,7 +39,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     const timer = setTimeout(async () => {
       try {
         const hasLatin = /[a-zA-Z]/.test(trimmed);
-        const targetLang = hasLatin ? 'gu' : 'en';
+        const targetLang = language === 'hi' ? 'hi' : hasLatin ? 'gu' : 'en';
         const converted = await convertIndicText(trimmed, targetLang);
         if (converted && converted.toLowerCase() !== trimmed.toLowerCase()) {
           setGoogleSuggestedName(converted);
@@ -50,7 +52,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [name]);
+  }, [name, language]);
 
   useEffect(() => {
     setName(customer.name);
@@ -78,13 +80,15 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     const cleanPhone = phone.trim();
 
     if (!cleanName) {
-      setValidationErr('ગ્રાહકનું નામ દાખલ કરવું જરૂરી છે.');
-      toast.error('ગ્રાહકનું નામ જરૂરી છે');
+      const msg = loc(language, 'ગ્રાહકનું નામ દાખલ કરવું જરૂરી છે.', 'पार्टी का नाम दर्ज करना आवश्यक है।', 'Party name is required.');
+      setValidationErr(msg);
+      toast.error(msg);
       return;
     }
     if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
-      setValidationErr('કૃપા કરીને માન્ય 10 અંકનો મોબાઈલ નંબર દાખલ કરો.');
-      toast.error('માન્ય 10 અંકનો મોબાઈલ નંબર જરૂરી છે');
+      const msg = loc(language, 'કૃપા કરીને માન્ય 10 અંકનો મોબાઈલ નંબર દાખલ કરો.', 'कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें।', 'Please enter a valid 10-digit phone number.');
+      setValidationErr(msg);
+      toast.error(msg);
       return;
     }
 
@@ -98,7 +102,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     };
 
     onUpdate(updatedCustomer);
-    toast.success(`ગ્રાહક "${cleanName}" ની વિગતો અપડેટ થઈ!`);
+    toast.success(loc(language, `ગ્રાહક "${cleanName}" ની વિગતો અપડેટ થઈ!`, `पार्टी "${cleanName}" का विवरण अपडेट किया गया!`, `Party "${cleanName}" updated successfully!`));
     onClose();
   };
 
@@ -116,7 +120,9 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
               <UserCheck size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-base">પાર્ટી વિગત સુધારો (Edit Customer)</h3>
+              <h3 className="font-bold text-slate-900 text-base">
+                {loc(language, 'પાર્ટી વિગત સુધારો (Edit Customer)', 'पार्टी विवरण संपादित करें (Edit Party)', 'Edit Customer / Party Details')}
+              </h3>
               <p className="text-xs text-slate-400">ID: {customer.id}</p>
             </div>
           </div>
@@ -138,7 +144,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
         <form onSubmit={handleSubmit} className="space-y-3.5">
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              ગ્રાહક / પેઢીનું નામ (Party Name) *
+              {loc(language, 'ગ્રાહક / પેઢીનું નામ (Party Name) *', 'पार्टी / फर्म का नाम (Party Name) *', 'Party / Firm Name *')}
             </label>
             <input
               type="text"
@@ -154,14 +160,18 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
                 className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-all"
               >
                 <Sparkles size={13} className="text-blue-600 animate-pulse" />
-                <span>Google રૂપાંતર: <strong>{googleSuggestedName}</strong> (વાપરવા ક્લિક કરો)</span>
+                <span>
+                  {loc(language, 'Google રૂપાંતર:', 'Google रूपांतरण:', 'Google transliteration:')}{' '}
+                  <strong>{googleSuggestedName}</strong>{' '}
+                  ({loc(language, 'વાપરવા ક્લિક કરો', 'लागू करने हेतु क्लिक करें', 'click to apply')})
+                </span>
               </button>
             )}
           </div>
 
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              મોબાઇલ / WhatsApp નંબર *
+              {loc(language, 'મોબાઇલ / WhatsApp નંબર *', 'मोबाइल / WhatsApp नंबर *', 'Mobile / WhatsApp Number *')}
             </label>
             <input
               type="tel"
@@ -174,7 +184,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
 
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              GSTIN નંબર (વૈકલ્પિક)
+              {loc(language, 'GSTIN નંબર (વૈકલ્પિક)', 'GSTIN नंबर (वैकल्पिक)', 'GSTIN Number (Optional)')}
             </label>
             <input
               type="text"
@@ -187,20 +197,20 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
 
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              સરનામું / શહેર (Address)
+              {loc(language, 'સરનામું / શહેર (Address)', 'पता / शहर (Address)', 'Address / City')}
             </label>
             <input
               type="text"
               value={address}
               onChange={e => setAddress(e.target.value)}
-              placeholder="સુરત, ગુજરાત"
+              placeholder={loc(language, 'સુરત, ગુજરાત', 'सूरत, गुजरात', 'Surat, Gujarat')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              નોંધ (Notes / Terms)
+              {loc(language, 'નોંધ (Notes / Terms)', 'विवरण (Notes / Terms)', 'Notes / Payment Terms')}
             </label>
             <input
               type="text"
@@ -216,13 +226,13 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
               onClick={onClose}
               className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
             >
-              રદ કરો
+              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all"
             >
-              વિગતો અપડેટ કરો
+              {loc(language, 'વિગતો અપડેટ કરો', 'विवरण अपडेट करें', 'Update Details')}
             </button>
           </div>
         </form>

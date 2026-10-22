@@ -27,7 +27,7 @@ import { EditCustomerDialog } from './EditCustomerDialog';
 import { KhatabookEntryModal } from './KhatabookEntryModal';
 import { KhatabookStatementModal } from './KhatabookStatementModal';
 import { EditDueModal } from '../../dues/components/EditDueModal';
-import { formatPartyName, formatNotes } from '../../../shared/utils/localeStrings';
+import { formatPartyName, formatNotes, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface CustomerDetailModalProps {
   customer: CustomerEntity;
@@ -318,7 +318,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                   </span>
                 ) : (
                   <span className="text-emerald-600">
-                    ₹0 <span className="text-xs font-bold text-slate-400">({language === 'gu' ? 'હિસાબ ચુકતે' : 'Settled'})</span>
+                    ₹0 <span className="text-xs font-bold text-slate-400">({loc(language, 'હિસાબ ચુકતે', 'हिसाब चुकता', 'Settled')})</span>
                   </span>
                 )}
               </div>
@@ -327,15 +327,15 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             {/* Khatabook Stats Summary Badges */}
             <div className="flex items-center gap-2">
               <div className="px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-200 text-center">
-                <span className="text-[10px] font-bold text-rose-600 uppercase block">આપ્યા (Gave)</span>
+                <span className="text-[10px] font-bold text-rose-600 uppercase block">{loc(language, 'આપ્યા (Gave)', 'दिए (Gave)', 'Gave (-)')}</span>
                 <span className="font-bold text-rose-700 text-xs">₹{totalGave.toLocaleString('en-IN')}</span>
               </div>
               <div className="px-3 py-1.5 rounded-xl bg-emerald-50 border border-emerald-200 text-center">
-                <span className="text-[10px] font-bold text-emerald-600 uppercase block">લીધા (Got)</span>
+                <span className="text-[10px] font-bold text-emerald-600 uppercase block">{loc(language, 'લીધા (Got)', 'लिए (Got)', 'Got (+)')}</span>
                 <span className="font-bold text-emerald-700 text-xs">₹{totalGot.toLocaleString('en-IN')}</span>
               </div>
               <div className="px-3 py-1.5 rounded-xl bg-slate-100 text-center">
-                <span className="text-[10px] font-bold text-slate-500 uppercase block">કુલ એન્ટ્રી</span>
+                <span className="text-[10px] font-bold text-slate-500 uppercase block">{loc(language, 'કુલ એન્ટ્રી', 'कुल प्रविष्टियां', 'Total Entries')}</span>
                 <span className="font-bold text-slate-700 text-xs">{dues.length}</span>
               </div>
             </div>
@@ -588,7 +588,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             className="py-2.5 sm:py-3 px-2 sm:px-4 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white rounded-2xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-rose-600/20 transition-all truncate"
           >
             <ArrowUpRight size={17} className="shrink-0" />
-            <span className="truncate">{language === 'gu' ? 'તમે આપ્યા ₹ (GAVE)' : 'YOU GAVE ₹ (-)'}</span>
+            <span className="truncate">{loc(language, 'તમે આપ્યા ₹ (GAVE)', 'आपने दिए ₹ (GAVE)', 'YOU GAVE ₹ (-)')}</span>
           </button>
 
           <button
@@ -596,7 +596,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             className="py-2.5 sm:py-3 px-2 sm:px-4 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white rounded-2xl text-[11px] sm:text-sm font-bold flex items-center justify-center gap-1.5 sm:gap-2 shadow-md shadow-emerald-600/20 transition-all truncate"
           >
             <ArrowDownRight size={17} className="shrink-0" />
-            <span className="truncate">{language === 'gu' ? 'તમે લીધા ₹ (GOT)' : 'YOU GOT ₹ (+)'}</span>
+            <span className="truncate">{loc(language, 'તમે લીધા ₹ (GOT)', 'आपको मिले ₹ (GOT)', 'YOU GOT ₹ (+)')}</span>
           </button>
         </div>
       </div>
@@ -633,6 +633,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
         <EditCustomerDialog
           isOpen={isEditCustomerOpen}
           customer={customer}
+          language={language}
           onUpdate={updated => {
             onUpdateCustomer(updated);
             setIsEditCustomerOpen(false);
@@ -646,6 +647,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
         <EditDueModal
           isOpen={Boolean(editingDue)}
           due={editingDue}
+          language={language}
           onUpdate={updated => {
             onUpdateDue(updated);
             setEditingDue(null);

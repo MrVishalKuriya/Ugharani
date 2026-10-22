@@ -2,11 +2,13 @@ import React, { useState, useEffect } from 'react';
 import { UserAccount } from '../../../shared/types';
 import { X, Check, Plus, LogOut, Building2, Loader2, AlertCircle, Trash2, ShieldCheck } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
+import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface AccountSwitcherModalProps {
   isOpen?: boolean;
   currentUser: UserAccount | null;
   accounts: UserAccount[];
+  language?: AppLanguage;
   onSwitch: (account: UserAccount) => void;
   onAddAccount: (email: string, name: string, business: string) => void;
   onLoginWithOAuth?: () => Promise<any>;
@@ -19,6 +21,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
   isOpen = true,
   currentUser,
   accounts,
+  language = 'gu',
   onSwitch,
   onAddAccount,
   onLoginWithOAuth,
@@ -52,9 +55,9 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
     setFormError(null);
     try {
       await onLoginWithOAuth();
-      toast.success('Google OAuth શરૂ થયું...');
+      toast.success(loc(language, 'Google OAuth શરૂ થયું...', 'Google OAuth शुरू हुआ...', 'Google OAuth initiated...'));
     } catch (err: any) {
-      const msg = err.message || 'Google સાઇન-ઇન નિષ્ફળ ગયું.';
+      const msg = err.message || loc(language, 'Google સાઇન-ઇન નિષ્ફળ ગયું.', 'Google साइन-इन विफल रहा।', 'Google Sign-In failed.');
       setFormError(msg);
       toast.error(msg);
     } finally {
@@ -67,18 +70,20 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
     setFormError(null);
     const emailTrimmed = newEmail.trim();
     if (!emailTrimmed) {
-      setFormError('Email દાખલ કરવો જરૂરી છે');
-      toast.error('Email દાખલ કરવો જરૂરી છે');
+      const msg = loc(language, 'Email દાખલ કરવો જરૂરી છે', 'Email दर्ज करना आवश्यक है', 'Email is required');
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
     if (!emailTrimmed.includes('@') || !emailTrimmed.includes('.')) {
-      setFormError('કૃપા કરીને માન્ય Email લખો');
-      toast.error('કૃપા કરીને માન્ય Email લખો');
+      const msg = loc(language, 'કૃપા કરીને માન્ય Email લખો', 'कृपया वैध Email दर्ज करें', 'Please enter a valid email');
+      setFormError(msg);
+      toast.error(msg);
       return;
     }
 
     onAddAccount(emailTrimmed, newName.trim(), newBusiness.trim());
-    toast.success(`${emailTrimmed} ખાતું સફળતાપૂર્વક ઉમેરાયું!`);
+    toast.success(loc(language, `${emailTrimmed} ખાતું સફળતાપૂર્વક ઉમેરાયું!`, `${emailTrimmed} खाता सफलतापूर्वक जोड़ा गया!`, `Account ${emailTrimmed} added successfully!`));
     setShowAddForm(false);
     setNewEmail('');
     setNewName('');
@@ -117,7 +122,9 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
               </svg>
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-base">Google એકાઉન્ટ સ્વિચર</h3>
+              <h3 className="font-bold text-slate-900 text-base">
+                {loc(language, 'Google એકાઉન્ટ સ્વિચર', 'Google खाता स्विचर', 'Google Account Switcher')}
+              </h3>
               <p className="text-xs text-slate-500">Google Multi-Tenant Business Khata</p>
             </div>
           </div>
@@ -179,12 +186,12 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                   onClick={() => {
                     if (onRemoveAccount) onRemoveAccount(currentUser.id);
                     else onSignOut();
-                    toast.info('ખાતું હટાવી દેવામાં આવ્યું');
+                    toast.info(loc(language, 'ખાતું હટાવી દેવામાં આવ્યું', 'खाता हटा दिया गया', 'Account removed'));
                   }}
                   className="text-xs text-rose-600 hover:text-rose-700 font-semibold flex items-center gap-1.5 py-1 px-2.5 rounded-lg hover:bg-rose-50 transition-colors"
                 >
                   <Trash2 size={13} />
-                  <span>ખાતું સાઇન-આઉટ કરી હટાવો (Sign Out & Remove)</span>
+                  <span>{loc(language, 'ખાતું સાઇન-આઉટ કરી હટાવો', 'खाता साइन-आउट कर हटाएं', 'Sign Out & Remove Account')}</span>
                 </button>
               </div>
             </div>
@@ -220,14 +227,14 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                   />
                 </svg>
               )}
-              <span>Google એકાઉન્ટ સાથે લોગિન (Google OAuth)</span>
+              <span>{loc(language, 'Google એકાઉન્ટ સાથે લોગિન (Google OAuth)', 'Google खाते के साथ लॉगिन (Google OAuth)', 'Sign In with Google Account (OAuth)')}</span>
             </button>
           )}
 
           {/* Other Saved Accounts */}
           <div>
             <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-2">
-              અન્ય ખાતાઓ (Switch Merchant)
+              {loc(language, 'અન્ય ખાતાઓ (Switch Merchant)', 'अन्य खाते (Switch Merchant)', 'Saved Accounts (Switch Merchant)')}
             </h4>
             <div className="space-y-2">
               {accounts.map(acc => {
@@ -237,7 +244,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                     key={acc.id}
                     onClick={() => {
                       onSwitch(acc);
-                      toast.info(`${acc.businessName} ખાતામાં સ્વિચ કર્યું`);
+                      toast.info(loc(language, `${acc.businessName} ખાતામાં સ્વિચ કર્યું`, `${acc.businessName} खाते में स्विच किया गया`, `Switched to ${acc.businessName}`));
                     }}
                     className={`flex items-center justify-between p-3 rounded-2xl border cursor-pointer transition-all ${
                       isActive
@@ -273,12 +280,12 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       {isActive ? (
-                        <span className="p-1 rounded-full bg-blue-600 text-white" title="સક્રિય એકાઉન્ટ">
+                        <span className="p-1 rounded-full bg-blue-600 text-white" title={loc(language, 'સક્રિય એકાઉન્ટ', 'सक्रिय खाता', 'Active Account')}>
                           <Check size={13} />
                         </span>
                       ) : (
                         <span className="text-xs font-semibold text-blue-600 hover:underline">
-                          સ્વિચ કરો
+                          {loc(language, 'સ્વિચ કરો', 'स्विच करें', 'Switch')}
                         </span>
                       )}
 
@@ -289,10 +296,10 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                           onClick={e => {
                             e.stopPropagation();
                             onRemoveAccount(acc.id);
-                            toast.info('ખાતું લિસ્ટમાંથી હટાવી દીધું');
+                            toast.info(loc(language, 'ખાતું લિસ્ટમાંથી હટાવી દીધું', 'खाता सूची से हटा दिया गया', 'Account removed from list'));
                           }}
                           className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition-colors ml-1"
-                          title="ખાતું હટાવો (Remove Account)"
+                          title={loc(language, 'ખાતું હટાવો (Remove Account)', 'खाता हटाएं (Remove Account)', 'Remove Account')}
                         >
                           <Trash2 size={13} />
                         </button>
@@ -312,7 +319,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-2xl border border-dashed border-slate-300 hover:border-blue-500 text-blue-600 text-sm font-semibold transition-colors"
               >
                 <Plus size={16} />
-                <span>નવું વેપારી ખાતું ઉમેરો (Add Account)</span>
+                <span>{loc(language, 'નવું વેપારી ખાતું ઉમેરો (Add Account)', 'नया खाता जोड़ें (Add Account)', '+ Add Another Merchant Account')}</span>
               </button>
             ) : (
               <form
@@ -320,13 +327,15 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 className="bg-slate-50 p-4 rounded-2xl border border-slate-200 space-y-3"
               >
                 <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-slate-700">નવું વેપારી ખાતું વિગત</span>
+                  <span className="text-xs font-bold text-slate-700">
+                    {loc(language, 'નવું વેપારી ખાતું વિગત', 'नए खाते का विवरण', 'New Merchant Account Details')}
+                  </span>
                   <button
                     type="button"
                     onClick={() => setShowAddForm(false)}
                     className="text-xs text-slate-400 hover:text-slate-600"
                   >
-                    બંધ કરો
+                    {loc(language, 'બંધ કરો', 'बंद करें', 'Cancel')}
                   </button>
                 </div>
                 <div>
@@ -344,7 +353,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-600 block mb-1">
-                    માલિકનું નામ (Owner Name)
+                    {loc(language, 'માલિકનું નામ (Owner Name)', 'मालिक का नाम (Owner Name)', 'Owner Full Name')}
                   </label>
                   <input
                     type="text"
@@ -356,7 +365,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 </div>
                 <div>
                   <label className="text-xs font-semibold text-slate-600 block mb-1">
-                    દુકાન / પેઢીનું નામ (Business Name)
+                    {loc(language, 'દુકાન / પેઢીનું નામ (Business Name)', 'दुकान / फर्म का नाम (Business Name)', 'Shop / Business Name')}
                   </label>
                   <input
                     type="text"
@@ -370,7 +379,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                   type="submit"
                   className="w-full py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors"
                 >
-                  ખાતું સેવ કરો
+                  {loc(language, 'ખાતું સેવ કરો', 'खाता सहेजें', 'Save Account')}
                 </button>
               </form>
             )}
@@ -382,18 +391,18 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
           <button
             onClick={() => {
               onSignOut();
-              toast.info('સફળતાપૂર્વક સાઇન-આઉટ થયા');
+              toast.info(loc(language, 'સફળતાપૂર્વક સાઇન-આઉટ થયા', 'सफलतापूर्वक साइन-आउट किया गया', 'Signed out successfully'));
             }}
             className="flex items-center gap-1.5 text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-3 py-2 rounded-xl transition-colors"
           >
             <LogOut size={14} />
-            <span>બધા ખાતાઓમાંથી લોગ-આઉટ</span>
+            <span>{loc(language, 'બધા ખાતાઓમાંથી લોગ-આઉટ', 'सभी खातों से लॉग-आउट', 'Log Out of All Accounts')}</span>
           </button>
           <button
             onClick={onClose}
             className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 text-xs font-semibold transition-colors"
           >
-            પૂર્ણ (Done)
+            {loc(language, 'પૂર્ણ (Done)', 'संपन्न (Done)', 'Done')}
           </button>
         </div>
       </div>

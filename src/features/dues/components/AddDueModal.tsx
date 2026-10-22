@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { CustomerEntity, DueFormData } from '../types';
 import { X, ArrowDownLeft, ArrowUpRight, Calendar, User, FileText, IndianRupee, Sparkles } from 'lucide-react';
-import { convertIndicText } from '../../../shared/utils/localeStrings';
+import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface AddDueModalProps {
   isOpen: boolean;
@@ -126,10 +126,10 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-lg">
-                {language === 'gu' ? 'નવું લેણું / દેવું ઉમેરો' : language === 'hi' ? 'नया बकाया जोड़ें' : 'Add New Due / Entry'}
+                {loc(language, 'નવું લેણું / દેવું ઉમેરો', 'नया बकाया / हिसाब जोड़ें', 'Add New Due / Entry')}
               </h3>
               <p className="text-xs text-slate-500">
-                {language === 'gu' ? 'ખાતાવહીમાં નવો હિસાબ નોંધો' : 'Record digital transaction in ledger'}
+                {loc(language, 'ખાતાવહીમાં નવો હિસાબ નોંધો', 'बहीखाते में नया लेन-देन दर्ज करें', 'Record digital transaction in ledger')}
               </p>
             </div>
           </div>
@@ -146,7 +146,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
           {/* Transaction Type Switch */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-2">
-              {language === 'gu' ? 'વ્યવહારનો પ્રકાર' : 'Transaction Nature'}
+              {loc(language, 'વ્યવહારનો પ્રકાર', 'लेन-देन प्रकार', 'Transaction Nature')}
             </label>
             <div className="grid grid-cols-2 gap-3 p-1 bg-slate-100 rounded-2xl">
               <button
@@ -159,7 +159,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
                 }`}
               >
                 <ArrowDownLeft className="w-4 h-4" />
-                <span>{language === 'gu' ? 'લેવાના (You Will Get)' : 'You Will Get'}</span>
+                <span>{loc(language, 'લેવાના (You Will Get)', 'लेना है (You Will Get)', 'You Will Get')}</span>
               </button>
 
               <button
@@ -172,7 +172,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
                 }`}
               >
                 <ArrowUpRight className="w-4 h-4" />
-                <span>{language === 'gu' ? 'આપવાના (You Will Give)' : 'You Will Give'}</span>
+                <span>{loc(language, 'આપવાના (You Will Give)', 'देना है (You Will Give)', 'You Will Give')}</span>
               </button>
             </div>
           </div>
@@ -180,7 +180,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
           {/* Party Selection */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              {language === 'gu' ? 'ગ્રાહક / વેપારી પસંદ કરો' : 'Party / Customer'}
+              {loc(language, 'ગ્રાહક / વેપારી પસંદ કરો', 'पार्टी / ग्राहक चुनें', 'Party / Customer')}
             </label>
             <div className="space-y-2">
               <select
@@ -193,7 +193,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
                     {c.name} ({c.whatsappNumber})
                   </option>
                 ))}
-                <option value="new">+ {language === 'gu' ? 'નવા ગ્રાહકનું નામ દાખલ કરો' : 'Enter New Party'}</option>
+                <option value="new">+ {loc(language, 'નવા ગ્રાહકનું નામ દાખલ કરો', 'नई पार्टी का नाम दर्ज करें', 'Enter New Party')}</option>
               </select>
 
               {selectedCustomerId === 'new' && (
@@ -202,7 +202,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
                     <input
                       type="text"
                       required
-                      placeholder={language === 'gu' ? 'દા.ત. Prajapati / સુરેશભાઈ' : 'Customer Name'}
+                      placeholder={loc(language, 'દા.ત. Prajapati / સુરેશભાઈ', 'उदा. Prajapati / सुरेशभाई', 'Customer Name')}
                       value={customName}
                       onChange={e => setCustomName(e.target.value)}
                       className="px-3.5 py-2 bg-white border border-slate-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -223,7 +223,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
                       className="flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-all"
                     >
                       <Sparkles size={13} className="text-blue-600 animate-pulse" />
-                      <span>Google રૂપાંતર: <strong>{googleSuggestedName}</strong> (વાપરવા ક્લિક કરો)</span>
+                      <span>{loc(language, 'Google રૂપાંતર:', 'Google रूपांतरण:', 'Google transliteration:')} <strong>{googleSuggestedName}</strong> ({loc(language, 'વાપરવા ક્લિક કરો', 'लागू करने हेतु क्लिक करें', 'click to apply')})</span>
                     </button>
                   )}
                 </div>
@@ -234,7 +234,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
           {/* Amount input & Quick Buttons */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              {language === 'gu' ? 'રકમ (રૂપિયામાં)' : 'Amount (INR)'}
+              {loc(language, 'રકમ (રૂપિયામાં)', 'राशि (रुपये में)', 'Amount (INR)')}
             </label>
             <div className="relative">
               <div className="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400 font-bold">
@@ -270,7 +270,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
           {/* Due Date & Presets */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              {language === 'gu' ? 'ચુકવણીની અંતિમ તારીખ (Due Date)' : 'Due Date'}
+              {loc(language, 'ચુકવણીની અંતિમ તારીખ (Due Date)', 'भुगतान अंतिम तिथि (Due Date)', 'Due Date')}
             </label>
             <div className="flex items-center gap-2">
               <input
@@ -282,27 +282,27 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
               />
             </div>
             <div className="flex items-center gap-2 mt-2">
-              <span className="text-xs text-slate-400">ઝડપી પસંદગી:</span>
+              <span className="text-xs text-slate-400">{loc(language, 'ઝડપી પસંદગી:', 'त्वरित चयन:', 'Quick select:')}</span>
               <button
                 type="button"
                 onClick={() => handleQuickAddDays(7)}
                 className="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600"
               >
-                +7 દિવસ
+                +7 {loc(language, 'દિવસ', 'दिन', 'Days')}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickAddDays(15)}
                 className="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600"
               >
-                +15 દિવસ
+                +15 {loc(language, 'દિવસ', 'दिन', 'Days')}
               </button>
               <button
                 type="button"
                 onClick={() => handleQuickAddDays(30)}
                 className="text-xs px-2 py-1 rounded bg-slate-100 hover:bg-slate-200 text-slate-600"
               >
-                +30 દિવસ
+                +30 {loc(language, 'દિવસ', 'दिन', 'Days')}
               </button>
             </div>
           </div>
@@ -310,11 +310,11 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
           {/* Bill / Goods Description */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              {language === 'gu' ? 'વિગત / બિલ નંબર / માલસામાન' : 'Description / Bill Ref'}
+              {loc(language, 'વિગત / બિલ નંબર / માલસામાન', 'विवरण / बिल नंबर / सामान', 'Description / Bill Ref')}
             </label>
             <textarea
               rows={2}
-              placeholder={language === 'gu' ? 'દા.ત. કોટન સાડી લોટ - બિલ #1024' : 'e.g. Cotton shirts batch, bill #1024'}
+              placeholder={loc(language, 'દા.ત. કોટન સાડી લોટ - બિલ #1024', 'उदा. कॉटन साड़ी लॉट - बिल #1024', 'e.g. Cotton shirts batch, bill #1024')}
               value={description}
               onChange={e => setDescription(e.target.value)}
               className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 resize-none"
@@ -328,14 +328,14 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
               onClick={onClose}
               className="px-4 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-semibold text-sm hover:bg-slate-50 transition-colors"
             >
-              {language === 'gu' ? 'રદ કરો' : 'Cancel'}
+              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
             </button>
             <button
               type="submit"
               className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center gap-2"
             >
               <Sparkles className="w-4 h-4" />
-              <span>{language === 'gu' ? 'હિસાબ સાચવો' : 'Save Due Entry'}</span>
+              <span>{loc(language, 'હિસાબ સાચવો', 'हिसाब सहेजें', 'Save Due Entry')}</span>
             </button>
           </div>
         </form>

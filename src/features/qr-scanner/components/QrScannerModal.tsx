@@ -3,6 +3,7 @@ import { BrowserMultiFormatReader } from '@zxing/library';
 import { X, Camera, Image, RefreshCw, AlertCircle, Zap, ShieldCheck } from 'lucide-react';
 import { validateAndParseUpiString } from '../../../shared/utils/npciUpiValidator';
 import { UpiValidationResult } from '../../../shared/types';
+import { loc } from '../../../shared/utils/localeStrings';
 
 interface QrScannerModalProps {
   isOpen: boolean;
@@ -87,8 +88,18 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       setHasPermission(false);
       setErrorMessage(
         err.name === 'NotAllowedError'
-          ? (language === 'gu' ? 'કૅમેરા મંજૂરી નકારાઈ છે. કૃપા કરીને બ્રાઉઝરમાં પરવાનગી આપો.' : 'Camera permission denied.')
-          : (language === 'gu' ? 'કૅમેરા ઉપકરણ મળ્યું નથી અથવા ઉપયોગમાં છે.' : 'Unable to access camera device.')
+          ? loc(
+              language,
+              'કૅમેરા મંજૂરી નકારાઈ છે. કૃપા કરીને બ્રાઉઝરમાં પરવાનગી આપો.',
+              'कैमरा अनुमति अस्वीकृत है। कृपया ब्राउज़र में अनुमति दें।',
+              'Camera permission denied. Please allow camera in browser.'
+            )
+          : loc(
+              language,
+              'કૅમેરા ઉપકરણ મળ્યું નથી અથવા ઉપયોગમાં છે.',
+              'कैमरा डिवाइस नहीं मिला या उपयोग में है।',
+              'Unable to access camera device.'
+            )
       );
     }
   };
@@ -157,10 +168,15 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </div>
             <div>
               <h3 className="font-bold text-base leading-tight">
-                {language === 'gu' ? 'UPI QR સ્કેનર' : language === 'hi' ? 'UPI QR स्कैनर' : 'Scan Payment QR'}
+                {loc(language, 'UPI QR સ્કેનર', 'UPI QR स्कैनर', 'Scan Payment QR')}
               </h3>
               <p className="text-[11px] text-slate-400">
-                {language === 'gu' ? 'ચુકવણી પતાવટ માટે QR કોડ સ્કેન કરો' : 'Scan customer UPI payment QR'}
+                {loc(
+                  language,
+                  'ચુકવણી પતાવટ માટે QR કોડ સ્કેન કરો',
+                  'भुगतान निपटान के लिए QR कोड स्कैन करें',
+                  'Scan customer UPI payment QR'
+                )}
               </p>
             </div>
           </div>
@@ -211,7 +227,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center p-6 text-center z-10">
               <AlertCircle className="w-12 h-12 text-rose-500 mb-2" />
               <h4 className="font-bold text-sm text-slate-100">
-                {language === 'gu' ? 'કૅમેરા ઉપલબ્ધ નથી' : 'Camera Unavailable'}
+                {loc(language, 'કૅમેરા ઉપલબ્ધ નથી', 'कैमरा उपलब्ध नहीं है', 'Camera Unavailable')}
               </h4>
               <p className="text-xs text-slate-400 mt-1 mb-4 max-w-xs">{errorMessage}</p>
               <button
@@ -219,7 +235,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
                 className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2"
               >
                 <Image className="w-4 h-4" />
-                <span>{language === 'gu' ? 'ગેલેરીમાંથી ફોટો પસંદ કરો' : 'Upload Screenshot Image'}</span>
+                <span>
+                  {loc(
+                    language,
+                    'ગેલેરીમાંથી ફોટો પસંદ કરો',
+                    'गैलरी से फोटो चुनें',
+                    'Upload Screenshot Image'
+                  )}
+                </span>
               </button>
             </div>
           )}
@@ -241,7 +264,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-2"
             >
               <Image className="w-4 h-4 text-blue-400" />
-              <span>{language === 'gu' ? 'સ્ક્રીનશોટ / ગેલેરી' : 'Upload Screenshot'}</span>
+              <span>
+                {loc(
+                  language,
+                  'સ્ક્રીનશોટ / ગેલેરી',
+                  'स्क्रीनशॉट / गैलरी',
+                  'Upload Screenshot'
+                )}
+              </span>
             </button>
 
             <button
@@ -253,9 +283,17 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               title="Test with pre-configured NPCI QR code"
             >
               <Zap className="w-3.5 h-3.5" />
-              <span>{language === 'gu' ? 'ટેસ્ટ QR સ્કેન કરો' : 'Test QR Scan'}</span>
+              <span>
+                {loc(
+                  language,
+                  'ટેસ્ટ QR સ્કેન કરો',
+                  'टेस्ट QR स्कैन करें',
+                  'Test QR Scan'
+                )}
+              </span>
             </button>
           </div>
+
 
           <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />

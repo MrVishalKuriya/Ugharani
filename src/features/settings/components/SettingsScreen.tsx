@@ -24,11 +24,12 @@ import {
   Sparkles,
   FileCheck
 } from 'lucide-react';
+import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface SettingsScreenProps {
   currentUser: UserAccount;
-  language: 'gu' | 'hi' | 'en';
-  onLanguageChange: (lang: 'gu' | 'hi' | 'en') => void;
+  language: AppLanguage;
+  onLanguageChange: (lang: AppLanguage) => void;
   onOpenAccountSwitcher: () => void;
   onOpenProModal?: () => void;
   onTriggerSync?: () => void;
@@ -80,9 +81,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
       setBackupMessage(
-        language === 'gu'
-          ? 'બેકઅપ ફાઈલ સફળતાપૂર્વક ડાઉનલોડ થઈ ગઈ!'
-          : 'Backup JSON downloaded successfully!'
+        loc(
+          language,
+          'બેકઅપ ફાઈલ સફળતાપૂર્વક ડાઉનલોડ થઈ ગઈ!',
+          'बैकअप फाइल सफलतापूर्वक डाउनलोड हो गई!',
+          'Backup JSON downloaded successfully!'
+        )
       );
       setTimeout(() => setBackupMessage(null), 4000);
     } catch (err: any) {
@@ -112,7 +116,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       }
     };
     reader.readAsText(file);
-    // Reset file input so selecting same file again works
     e.target.value = '';
   };
 
@@ -128,7 +131,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   };
 
   return (
-    <div className="space-y-4 max-w-2xl mx-auto">
+    <div className="space-y-4 max-w-2xl mx-auto animate-fadeIn">
       {/* Google Account Profile Card */}
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
@@ -168,7 +171,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             className="self-end sm:self-auto px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0"
           >
             <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
-            <span>{language === 'gu' ? 'ખાતું બદલો' : 'Switch'}</span>
+            <span>{loc(language, 'ખાતું બદલો', 'खाता बदलें', 'Switch')}</span>
           </button>
         </div>
       </div>
@@ -191,7 +194,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="font-bold text-slate-900 text-sm sm:text-base">
-                  {language === 'gu' ? 'ક્લાઉડ ઓટો-સિંક ફીચર (Cloud Auto-Sync)' : 'Cloud Auto-Sync Feature'}
+                  {loc(language, 'ક્લાઉડ ઓટો-સિંક ફીચર (Cloud Auto-Sync)', 'क्लाउड ऑटो-सिंक फीचर (Cloud Auto-Sync)', 'Cloud Auto-Sync Feature')}
                 </h4>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
                   isCloudSyncEnabled
@@ -199,29 +202,35 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     : 'bg-slate-200 text-slate-700 border border-slate-300'
                 }`}>
                   {isCloudSyncEnabled 
-                    ? (language === 'gu' ? 'ચાલુ (ON)' : 'ACTIVE (ON)') 
-                    : (language === 'gu' ? 'બંધ (OFF)' : 'DISABLED (OFF)')}
+                    ? loc(language, 'ચાલુ (ON)', 'चालू (ON)', 'ACTIVE (ON)') 
+                    : loc(language, 'બંધ (OFF)', 'बंद (OFF)', 'DISABLED (OFF)')}
                 </span>
               </div>
               <p className="text-xs text-slate-500 mt-1">
                 {isCloudSyncEnabled
-                  ? (language === 'gu' 
-                      ? 'ઓન છે: મોબાઇલ, ટેબ્લેટ અને કોમ્પ્યુટર વચ્ચે રિયલ-ટાઇમ ક્લાઉડ સિંક ચાલુ છે.' 
-                      : 'Enabled: Real-time background sync across all devices is active.')
-                  : (language === 'gu'
-                      ? 'ઓફ છે: એપ્લિકેશન ૧૦૦% ઓફલાઇન મોડમાં છે. બધો જ ડેટા તમારા ડિવાઇસમાં સ્થાનિક રીતે સુરક્ષિત છે.'
-                      : 'Disabled: 100% offline local mode. All data is saved strictly on this device.')}
+                  ? loc(
+                      language,
+                      'ઓન છે: મોબાઇલ, ટેબ્લેટ અને કોમ્પ્યુટર વચ્ચે રિયલ-ટાઇમ ક્લાઉડ સિંક ચાલુ છે.',
+                      'सक्रिय: मोबाइल, टैबलेट और कंप्यूटर के बीच लाइव क्लाउड सिंक चालू है।',
+                      'Enabled: Real-time background sync across all devices is active.'
+                    )
+                  : loc(
+                      language,
+                      'ઓફ છે: એપ્લિકેશન ૧૦૦% ઓફલાઇન મોડમાં છે. બધો જ ડેટા તમારા ડિવાઇસમાં સ્થાનિક રીતે સુરક્ષિત છે.',
+                      'निष्क्रिय: १००% ऑफलाइन मोड। सभी डेटा आपके डिवाइस में सुरक्षित है।',
+                      'Disabled: 100% offline local mode. All data is saved strictly on this device.'
+                    )}
               </p>
 
               {/* Connected Device & Last Update Indicator */}
               {isCloudSyncEnabled && (
                 <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
                   <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
-                    💻 {language === 'gu' ? 'આ ડિવાઇસ:' : 'This device:'} {syncState?.currentDeviceName || 'Current Client'}
+                    💻 {loc(language, 'આ ડિવાઇસ:', 'यह डिवाइस:', 'This device:')} {syncState?.currentDeviceName || 'Current Client'}
                   </span>
                   {syncState?.lastUpdatedByDevice && (
                     <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-medium border border-emerald-200">
-                      ⚡ {language === 'gu' ? 'છેલ્લું અપડેટ:' : 'Last update:'} {syncState.lastUpdatedByDevice}
+                      ⚡ {loc(language, 'છેલ્લું અપડેટ:', 'अंतिम अपडेट:', 'Last update:')} {syncState.lastUpdatedByDevice}
                     </span>
                   )}
                 </div>
@@ -275,7 +284,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <div>
               <div className="flex items-center gap-2">
                 <h4 className="font-bold text-slate-900 text-sm sm:text-base">
-                  {language === 'gu' ? 'ઉઘરાણી બિઝનેસ પ્રો (Business Pro)' : 'Ugharani Business Pro'}
+                  {loc(language, 'ઉઘરાણી બિઝનેસ પ્રો (Business Pro)', 'उघराणी बिजनेस प्रो (Business Pro)', 'Ugharani Business Pro')}
                 </h4>
                 <span className={`px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase ${
                   currentUser.isPro 
@@ -287,8 +296,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
                 {currentUser.isPro
-                  ? (language === 'gu' ? 'પ્રો પ્લાન સક્રિય છે - અનલિમિટેડ ડેટા અને મલ્ટી-ડિવાઇસ ફીચર્સ' : 'Pro plan active - unlimited parties and multi-device access')
-                  : (language === 'gu' ? 'મલ્ટી-ડિવાઇસ સિંક અને પ્રીમિયમ સુવિધાઓ માટે પ્રો કોડ વાપરો' : 'Redeem code to enable live multi-device sync')}
+                  ? loc(language, 'પ્રો પ્લાન સક્રિય છે - અનલિમિટેડ ડેટા અને મલ્ટી-ડિવાઇસ ફીચર્સ', 'प्रो प्लान सक्रिय है - असीमित डेटा एवं मल्टी-डिवाइस फीचर्स', 'Pro plan active - unlimited parties and multi-device access')
+                  : loc(language, 'મલ્ટી-ડિવાઇસ સિંક અને પ્રીમિયમ સુવિધાઓ માટે પ્રો કોડ વાપરો', 'मल्टी-डिवाइस सिंक और प्रीमियम सुविधाओं के लिए प्रो कोड रिडीम करें', 'Redeem code to enable live multi-device sync')}
               </p>
             </div>
           </div>
@@ -300,10 +309,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 onClick={onTriggerSync}
                 disabled={isSyncing}
                 className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5"
-                title={language === 'gu' ? 'ક્લાઉડ સિંક કરો' : 'Sync Now'}
+                title={loc(language, 'ક્લાઉડ સિંક કરો', 'क्लाउड सिंक करें', 'Sync Now')}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
-                <span className="hidden sm:inline">{isSyncing ? (language === 'gu' ? 'સિંક...' : 'Syncing...') : (language === 'gu' ? 'સિંક' : 'Sync')}</span>
+                <span className="hidden sm:inline">
+                  {isSyncing 
+                    ? loc(language, 'સિંક...', 'सिंक...', 'Syncing...') 
+                    : loc(language, 'સિંક', 'सिंक', 'Sync')}
+                </span>
               </button>
             )}
 
@@ -318,9 +331,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 }`}
               >
                 <KeyRound className="w-3.5 h-3.5" />
-                <span>{currentUser.isPro 
-                  ? (language === 'gu' ? 'પ્લાન વિગત' : 'Manage Pro') 
-                  : (language === 'gu' ? 'કોડ સક્રિય કરો' : 'Redeem Code')}</span>
+                <span>
+                  {currentUser.isPro 
+                    ? loc(language, 'પ્લાન વિગત', 'प्लान विवरण', 'Manage Pro') 
+                    : loc(language, 'કોડ સક્રિય કરો', 'कोड रिडीम करें', 'Redeem Code')}
+                </span>
               </button>
             )}
           </div>
@@ -332,13 +347,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="flex items-center gap-2 mb-3">
           <Globe className="w-5 h-5 text-blue-600" />
           <h4 className="font-bold text-slate-900 text-base">
-            {language === 'gu' ? 'ભાષા પસંદગી (App Language)' : 'Language Preferences'}
+            {loc(language, 'ભાષા પસંદગી (App Language)', 'भाषा प्राथमिकता (App Language)', 'Language Preferences')}
           </h4>
         </div>
         <p className="text-xs text-slate-500 mb-4">
-          {language === 'gu'
-            ? 'તમારી અનુકૂળતા મુજબ એપ્લિકેશનની ભાષા પસંદ કરો'
-            : 'Select your preferred regional language'}
+          {loc(language, 'તમારી અનુકૂળતા મુજબ એપ્લિકેશનની ભાષા પસંદ કરો', 'अपनी सुविधा अनुसार एप्लिकेशन की भाषा चुनें', 'Select your preferred regional language')}
         </p>
 
         <div className="grid grid-cols-3 gap-3">
@@ -349,7 +362,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           ].map(l => (
             <button
               key={l.id}
-              onClick={() => onLanguageChange(l.id as any)}
+              onClick={() => onLanguageChange(l.id as AppLanguage)}
               className={`p-3.5 rounded-2xl border text-center transition-all ${
                 language === l.id
                   ? 'border-blue-600 bg-blue-50/60 shadow-sm ring-2 ring-blue-500/20'
@@ -368,85 +381,68 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="flex items-center gap-2 mb-3">
           <Building2 className="w-5 h-5 text-indigo-600" />
           <h4 className="font-bold text-slate-900 text-base">
-            {language === 'gu' ? 'વેપારી પ્રોફાઇલ & UPI ID' : 'Merchant UPI & Business Setup'}
+            {loc(language, 'વેપારી પ્રોફાઇલ & UPI ID', 'व्यापारी प्रोफाइल एवं UPI ID', 'Merchant UPI & Business Setup')}
           </h4>
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              {language === 'gu' ? 'પેઢી / દુકાનનું નામ' : 'Business / Shop Name'}
+              {loc(language, 'પેઢી / દુકાનનું નામ', 'दुकान / फर्म का नाम', 'Business / Shop Name')}
             </label>
             <input
               type="text"
+              required
               value={businessName}
               onChange={e => setBusinessName(e.target.value)}
+              placeholder="e.g. Shree Ganesh Textiles"
               className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-              {language === 'gu' ? 'તમારો UPI ID (VPA) - QR કોડ માટે' : 'Merchant Payee UPI ID (VPA)'}
+              {loc(language, 'UPI VPA ID (જેમાં પૈસા જમા થશે)', 'UPI VPA ID (जिसमें राशि जमा होगी)', 'UPI ID / VPA (To Receive Payments)')}
             </label>
-            <div className="relative">
-              <QrCode className="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2" />
-              <input
-                type="text"
-                value={vpa}
-                onChange={e => setVpa(e.target.value)}
-                placeholder="yourname@okaxis"
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-1">
-              {language === 'gu'
-                ? 'ગ્રાહક પાસેથી ડિજિટલ પેમેન્ટ મેળવવા માટે આ UPI ID વપરાશે.'
-                : 'This UPI ID generates the dynamic QR codes for customers to pay.'}
-            </p>
+            <input
+              type="text"
+              required
+              value={vpa}
+              onChange={e => setVpa(e.target.value)}
+              placeholder="merchant@okaxis"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
           </div>
 
-          <div className="pt-2 flex justify-end">
+          <div className="flex items-center justify-between pt-2">
+            <span className="text-xs text-slate-400">
+              {loc(language, 'આ UPI ID ગ્રાહકોના QR કોડમાં વાપરવામાં આવશે.', 'यह UPI ID ग्राहकों के QR कोड में इस्तेमाल होगा।', 'Used to construct instant NPCI payment QR codes.')}
+            </span>
             <button
               type="submit"
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-semibold text-xs shadow-md transition-all"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
             >
-              {savedSuccess ? <Check className="w-4 h-4 text-emerald-300" /> : <Save className="w-4 h-4" />}
-              <span>{savedSuccess ? 'સાચવાઈ ગયું!' : (language === 'gu' ? 'વિગત સાચવો' : 'Save Profile')}</span>
+              {savedSuccess ? <Check size={14} /> : <Save size={14} />}
+              <span>{savedSuccess ? loc(language, 'સાચવ્યું!', 'सहेजा गया!', 'Saved!') : loc(language, 'પ્રોફાઇલ સાચવો', 'प्रोफाइल सहेजें', 'Save Profile')}</span>
             </button>
           </div>
         </form>
       </div>
 
-      {/* 2. Security PIN & App Lock Center */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
-        <div className="flex items-center justify-between pb-3 border-b border-slate-100">
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <Lock size={20} />
-            </div>
-            <div>
-              <h4 className="font-bold text-slate-900 text-sm">
-                {language === 'gu' ? 'એપ લૉક અને સુરક્ષા પિન (App Lock Security)' : 'App Lock & Security PIN'}
-              </h4>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {securityPin
-                  ? (language === 'gu' ? '૪-અંકનો સિક્યોરિટી પિન સક્રિય છે 🔒' : '4-Digit PIN Lock is Active 🔒')
-                  : (language === 'gu' ? 'ખાતાવહી સુરક્ષિત રાખવા માટે ૪-અંકનો PIN સેટ કરો' : 'Set 4-digit PIN to secure your ledger')}
-              </p>
-            </div>
+      {/* Security PIN Protection Card */}
+      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+        <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
+          <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+            <Lock size={20} />
           </div>
-
-          {securityPin && onLockApp && (
-            <button
-              type="button"
-              onClick={onLockApp}
-              className="px-3.5 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs flex items-center gap-1.5 transition-colors"
-            >
-              <Lock size={13} />
-              <span>{language === 'gu' ? 'હવે લૉક કરો' : 'Lock Now'}</span>
-            </button>
-          )}
+          <div>
+            <h4 className="font-bold text-slate-900 text-sm">
+              {loc(language, 'એપ સિક્યોરિટી અને PIN લૉક', 'ऐप सुरक्षा एवं PIN लॉक', 'App PIN Lock & Protection')}
+            </h4>
+            <p className="text-xs text-slate-500 mt-0.5">
+              {loc(language, 'તમારી ખાતાવહીને ખાનગી રાખવા ૪-અંકનો સુરક્ષા PIN સેટ કરો', 'अपने बहीखाते को सुरक्षित रखने हेतु ४-अंकीय PIN सेट करें', 'Protect your ledger with a 4-digit security PIN')}
+            </p>
+          </div>
         </div>
 
         {/* PIN Configuration Form */}
@@ -456,59 +452,60 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               <div className="flex items-center gap-2">
                 <ShieldCheck size={18} className="text-emerald-600" />
                 <span className="text-xs font-bold text-emerald-900">
-                  {language === 'gu' ? 'સિક્યોરિટી પિન સુરક્ષા ચાલુ છે' : 'App PIN Protection Enabled'}
+                  {loc(language, 'સિક્યોરિટી પિન સુરક્ષા ચાલુ છે', 'सुरक्षा पिन सुरक्षा चालू है', 'App PIN Protection Enabled')}
                 </span>
               </div>
               <div className="flex gap-2">
                 <button
                   type="button"
                   onClick={() => {
-                    const newPin = window.prompt(language === 'gu' ? 'નવો ૪-અંકનો સુરક્ષા PIN દાખલ કરો:' : 'Enter new 4-digit PIN:');
+                    const newPin = window.prompt(loc(language, 'નવો ૪-અંકનો સુરક્ષા PIN દાખલ કરો:', 'नया ४-अंकीय सुरक्षा PIN दर्ज करें:', 'Enter new 4-digit PIN:'));
                     if (newPin && newPin.trim().length === 4) {
                       onUpdateSecurityPin?.(newPin.trim());
-                      alert(language === 'gu' ? 'PIN સફળતાપૂર્વક બદલાઈ ગયો!' : 'PIN updated successfully!');
+                      alert(loc(language, 'PIN સફળતાપૂર્વક બદલાઈ ગયો!', 'PIN सफलतापूर्वक अपडेट किया गया!', 'PIN updated successfully!'));
                     } else if (newPin !== null) {
-                      alert(language === 'gu' ? 'PIN ૪ અંકનો હોવો જરૂરી છે.' : 'PIN must be 4 digits.');
+                      alert(loc(language, 'PIN ૪ અંકનો હોવો જરૂરી છે.', 'PIN ४ अंकों का होना चाहिए।', 'PIN must be 4 digits.'));
                     }
                   }}
                   className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-semibold"
                 >
-                  {language === 'gu' ? 'PIN બદલો' : 'Change PIN'}
+                  {loc(language, 'PIN બદલો', 'PIN बदलें', 'Change PIN')}
                 </button>
                 <button
                   type="button"
                   onClick={() => {
-                    if (window.confirm(language === 'gu' ? 'શું તમે સુરક્ષા પિન બંધ કરવા માંગો છો?' : 'Disable PIN Lock?')) {
-                      onUpdateSecurityPin?.(null);
-                    }
+                    onUpdateSecurityPin?.(null);
                   }}
                   className="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold"
                 >
-                  {language === 'gu' ? 'PIN બંધ કરો' : 'Disable PIN'}
+                  {loc(language, 'PIN બંધ કરો', 'PIN हटाएं', 'Disable PIN')}
                 </button>
               </div>
             </div>
           ) : (
             <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
               <span className="text-xs text-slate-600 font-medium">
-                {language === 'gu'
-                  ? 'કોઈપણ વ્યક્તિ તમારી પરવાનગી વગર ખાતાવહી ન જોઈ શકે તે માટે ૪-અંકનો PIN સેટ કરો.'
-                  : 'Protect your ledger from unauthorized access with a 4-digit PIN.'}
+                {loc(
+                  language,
+                  'કોઈપણ વ્યક્તિ તમારી પરવાનગી વગર ખાતાવહી ન જોઈ શકે તે માટે ૪-અંકનો PIN સેટ કરો.',
+                  'कोई भी आपकी अनुमति के बिना बहीखाता न देख सके इसके लिए ४-अंकीय PIN सेट करें।',
+                  'Protect your ledger from unauthorized access with a 4-digit PIN.'
+                )}
               </span>
               <button
                 type="button"
                 onClick={() => {
-                  const pin = window.prompt(language === 'gu' ? '૪-અંકનો સિક્યોરિટી પિન લખો (દા.ત. 1234):' : 'Enter a 4-digit PIN (e.g. 1234):');
+                  const pin = window.prompt(loc(language, '૪-અંકનો સિક્યોરિટી પિન લખો (દા.ત. 1234):', '४-अंकीय सुरक्षा पिन दर्ज करें (उदा. 1234):', 'Enter a 4-digit PIN (e.g. 1234):'));
                   if (pin && pin.trim().length === 4) {
                     onUpdateSecurityPin?.(pin.trim());
-                    alert(language === 'gu' ? 'સિક્યોરિટી પિન સફળતાપૂર્વક સેટ થયો!' : 'PIN successfully set!');
+                    alert(loc(language, 'સિક્યોરિટી પિન સફળતાપૂર્વક સેટ થયો!', 'सुरक्षा पिन सफलतापूर्वक सेट हुआ!', 'PIN successfully set!'));
                   } else if (pin !== null) {
-                    alert(language === 'gu' ? 'કૃપા કરીને બરાબર ૪ અંક દાખલ કરો.' : 'Please enter exactly 4 digits.');
+                    alert(loc(language, 'કૃપા કરીને બરાબર ૪ અંક દાખલ કરો.', 'कृपया ठीक ४ अंक दर्ज करें।', 'Please enter exactly 4 digits.'));
                   }
                 }}
                 className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors shrink-0"
               >
-                + {language === 'gu' ? 'નવો PIN સેટ કરો' : 'Set 4-digit PIN'}
+                + {loc(language, 'નવો PIN સેટ કરો', 'नया PIN सेट करें', 'Set 4-digit PIN')}
               </button>
             </div>
           )}
@@ -531,7 +528,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </div>
 
-      {/* 3. Data Privacy & Backup Export Card */}
+      {/* Data Privacy & Backup Export Card */}
       <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
           <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
@@ -539,10 +536,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
           <div>
             <h4 className="font-bold text-slate-900 text-sm">
-              {language === 'gu' ? 'ડેટા બેકઅપ અને સુરક્ષા (Data Backup & Safety)' : 'Data Backup & Privacy'}
+              {loc(language, 'ડેટા બેકઅપ અને સુરક્ષા (Data Backup & Safety)', 'डेटा बैकअप एवं सुरक्षा (Data Backup & Safety)', 'Data Backup & Privacy')}
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
-              {language === 'gu' ? 'તમારો સંપૂર્ણ ખાતાવહી હિસાબ તમારા કમ્પ્યુટર / મોબાઇલમાં સાચવો' : 'Export or restore full ledger backup securely'}
+              {loc(language, 'તમારો સંપૂર્ણ ખાતાવહી હિસાબ તમારા કમ્પ્યુટર / મોબાઇલમાં સાચવો', 'अपना संपूर्ण बहीखाता अपने कंप्यूटर / मोबाइल में सुरक्षित करें', 'Export or restore full ledger backup securely')}
             </p>
           </div>
         </div>
@@ -550,46 +547,25 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
           <button
             type="button"
-            onClick={() => {
-              const fullData = {
-                exportedAt: new Date().toISOString(),
-                user: currentUser,
-                customers: JSON.parse(localStorage.getItem('ugharani_customers') || '[]'),
-                dues: JSON.parse(localStorage.getItem('ugharani_dues') || '[]'),
-                payments: JSON.parse(localStorage.getItem('ugharani_payments') || '[]'),
-                invoices: JSON.parse(localStorage.getItem('ugharani_invoices') || '[]'),
-              };
-              const blob = new Blob([JSON.stringify(fullData, null, 2)], { type: 'application/json' });
-              const url = URL.createObjectURL(blob);
-              const a = document.createElement('a');
-              a.href = url;
-              a.download = `ugharani_backup_${currentUser.displayName.replace(/\s+/g, '_')}_${new Date().toISOString().split('T')[0]}.json`;
-              a.click();
-              URL.revokeObjectURL(url);
-            }}
+            onClick={handleExportBackup}
             className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
           >
             <Download size={14} className="text-blue-600" />
-            <span>{language === 'gu' ? 'સંપૂર્ણ બેકઅપ ડાઉનલોડ કરો (Export JSON)' : 'Export Backup (JSON)'}</span>
+            <span>{loc(language, 'સંપૂર્ણ બેકઅપ ડાઉનલોડ કરો (Export JSON)', 'संपूर्ण बैकअप डाउनलोड करें (Export JSON)', 'Export Backup (JSON)')}</span>
           </button>
 
           <button
             type="button"
-            onClick={() => {
-              if (window.confirm(language === 'gu' ? 'ચેતવણી: શું તમે ખરેખર આ બ્રાઉઝરમાંથી બધો ખાતાવહી ડેટા ક્લિયર કરવા માંગો છો?' : 'Warning: Clear all ledger data from this browser?')) {
-                localStorage.clear();
-                window.location.reload();
-              }
-            }}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-rose-200 text-rose-600 hover:bg-rose-50 text-xs font-semibold transition-all"
+            onClick={() => fileInputRef.current?.click()}
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all"
           >
-            <Trash2 size={13} />
-            <span>{language === 'gu' ? 'ડેટા વાઇપ કરો' : 'Wipe Data'}</span>
+            <Upload size={13} />
+            <span>{loc(language, 'રિસ્ટોર કરો', 'रिस्टोर करें', 'Restore Backup')}</span>
           </button>
         </div>
       </div>
 
-      {/* 4. Platform Features, Policies & Future Plans Card */}
+      {/* Platform Features, Policies & Future Plans Card */}
       <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
         <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
           <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
@@ -597,12 +573,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
           <div>
             <h4 className="font-bold text-slate-900 text-sm">
-              {language === 'gu' ? 'પ્લેટફોર્મ માહિતી, ફીચર્સ & નીતિઓ' : 'Platform Features, Privacy & Roadmap'}
+              {loc(language, 'પ્લેટફોર્મ માહિતી, ફીચર્સ & નીતિઓ', 'प्लेटफॉर्म जानकारी, फीचर्स एवं नीतियां', 'Platform Features, Privacy & Roadmap')}
             </h4>
             <p className="text-xs text-slate-500 mt-0.5">
-              {language === 'gu'
-                ? 'તમામ ફીચર્સ, ગોપનીયતા નીતિ અને ભવિષ્યના પ્લાન્સ (Pricing)'
-                : 'Explore full landing page, terms, privacy policy & upcoming plans'}
+              {loc(language, 'તમામ ફીચર્સ, ગોપનીયતા નીતિ અને ભવિષ્યના પ્લાન્સ (Pricing)', 'सभी सुविधाएं, गोपनीयता नीति एवं मूल्य निर्धारण', 'Explore full landing page, terms, privacy policy & upcoming plans')}
             </p>
           </div>
         </div>
@@ -612,96 +586,24 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             href="/landing"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 font-bold text-xs transition-colors"
           >
-            <span>{language === 'gu' ? 'લેન્ડિંગ પેજ & ફીચર્સ જુઓ' : 'View Landing Page & Features'}</span>
+            <span>{loc(language, 'લેન્ડિંગ પેજ & ફીચર્સ જુઓ', 'लैंडिंग पेज एवं फीचर्स देखें', 'View Landing Page & Features')}</span>
           </a>
           <a
             href="/landing#pricing"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-800 font-bold text-xs transition-colors"
           >
-            <span>{language === 'gu' ? 'ભવિષ્યના પ્લાન્સ (Pricing)' : 'Future Plans (Pricing)'}</span>
+            <span>{loc(language, 'ભવિષ્યના પ્લાન્સ (Pricing)', 'मूल्य निर्धारण (Pricing)', 'Future Plans (Pricing)')}</span>
           </a>
           <a
             href="/landing#privacy"
             className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs transition-colors"
           >
-            <span>{language === 'gu' ? 'પ્રાઇવસી પોલિસી' : 'Privacy Policy'}</span>
+            <span>{loc(language, 'પ્રાઇવસી પોલિસી', 'गोपनीयता नीति', 'Privacy Policy')}</span>
           </a>
         </div>
       </div>
 
-      {/* 5. Data Safety & Backup / Restore Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
-        <div className="flex items-center justify-between mb-3">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
-              <Database className="w-5 h-5" />
-            </div>
-            <div>
-              <h4 className="font-bold text-slate-900 text-base">
-                {language === 'gu' ? 'ડેટા સુરક્ષા & ઑફલાઇન બેકઅપ' : 'Data Safety & Local Backup'}
-              </h4>
-              <p className="text-xs text-slate-500">
-                {language === 'gu'
-                  ? 'તમારો લોકલ ખાતાવહી ડેટા ક્યારેય ન ખોવાય તે માટે ડાઉનલોડ અથવા રિસ્ટોર કરો'
-                  : 'Download or restore your complete ledger database securely'}
-              </p>
-            </div>
-          </div>
-          <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 text-[11px] font-bold border border-emerald-200">
-            <ShieldCheck size={13} className="text-emerald-600" />
-            <span>{language === 'gu' ? 'ઓટો-સ્નેપશોટ ચાલુ' : 'Zero Data Loss'}</span>
-          </span>
-        </div>
-
-        {backupMessage && (
-          <div className="mb-4 p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-800 font-medium flex items-center gap-2 animate-fadeIn">
-            <FileCheck size={16} className="text-emerald-600 shrink-0" />
-            <span>{backupMessage}</span>
-          </div>
-        )}
-
-        {/* Hidden File Input for Restore */}
-        <input
-          ref={fileInputRef}
-          type="file"
-          accept=".json,application/json"
-          onChange={handleImportFile}
-          className="hidden"
-        />
-
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-2">
-          {/* Download Backup */}
-          <button
-            type="button"
-            onClick={handleExportBackup}
-            className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs transition-all shadow-xs"
-          >
-            <Download size={16} className="text-blue-600" />
-            <span>{language === 'gu' ? 'સંપૂર્ણ બેકઅપ ડાઉનલોડ (JSON)' : 'Download Full Backup (JSON)'}</span>
-          </button>
-
-          {/* Restore Backup */}
-          <button
-            type="button"
-            onClick={() => fileInputRef.current?.click()}
-            className="flex items-center justify-center gap-2.5 px-4 py-3 rounded-2xl bg-slate-50 hover:bg-slate-100 border border-slate-200 text-slate-800 font-bold text-xs transition-all shadow-xs"
-          >
-            <Upload size={16} className="text-emerald-600" />
-            <span>{language === 'gu' ? 'બેકઅપ ફાઈલમાંથી રિસ્ટોર કરો' : 'Restore from Backup File'}</span>
-          </button>
-        </div>
-
-        <div className="mt-3.5 p-3 rounded-xl bg-slate-50/80 border border-slate-100 text-[11px] text-slate-500 leading-relaxed flex items-start gap-2">
-          <ShieldCheck size={14} className="text-blue-500 shrink-0 mt-0.5" />
-          <span>
-            {language === 'gu'
-              ? 'ખાતરી: લૉગિન વખતે આપના લોકલ ખાતાવહીનો આપોઆપ બેકઅપ લેવાય છે. આપ ગમે ત્યારે ઉપરોક્ત બટનથી મોબાઈલ કે કમ્પ્યુટરમાં ઓફલાઈન ફાઈલ સાચવી શકો છો.'
-              : 'Safety Guarantee: Automatic snapshots protect your data before every login or cloud sync. Download a backup file anytime to keep your own offline copy.'}
-          </span>
-        </div>
-      </div>
-
-      {/* 6. Google Logout Card */}
+      {/* Google Logout Card */}
       {onSignOut && (
         <div className="bg-white rounded-3xl border border-rose-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
@@ -710,10 +612,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
             <div>
               <h4 className="font-bold text-slate-900 text-sm">
-                {language === 'gu' ? 'Google એકાઉન્ટમાંથી લોગ-આઉટ' : 'Sign Out from Google'}
+                {loc(language, 'Google એકાઉન્ટમાંથી લોગ-આઉટ', 'Google खाते से लॉग-आउट', 'Sign Out from Google')}
               </h4>
               <p className="text-xs text-slate-500 mt-0.5">
-                {currentUser.email} • {language === 'gu' ? 'હાલના સત્રમાંથી બહાર નીકળો' : 'Sign out of current active session'}
+                {currentUser.email} • {loc(language, 'હાલના સત્રમાંથી બહાર નીકળો', 'सक्रिय सत्र समाप्त करें', 'Sign out of current active session')}
               </p>
             </div>
           </div>
@@ -723,10 +625,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors"
           >
             <LogOut size={14} />
-            <span>{language === 'gu' ? 'Google લોગ-આઉટ કરો' : 'Log Out from Google'}</span>
+            <span>{loc(language, 'Google લોગ-આઉટ કરો', 'Google लॉग-आउट करें', 'Log Out from Google')}</span>
           </button>
         </div>
       )}
+
+      {/* Hidden File Input for Restore */}
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        onChange={handleImportFile}
+        className="hidden"
+      />
 
       {/* Security and NPCI compliance footnote */}
       <div className="text-center py-4 text-xs text-slate-400 flex items-center justify-center gap-2">

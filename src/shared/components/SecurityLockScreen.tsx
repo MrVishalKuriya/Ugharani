@@ -2,6 +2,8 @@ import React, { useState, useEffect } from 'react';
 import { ShieldCheck, Lock, Unlock, Delete, AlertCircle, KeyRound } from 'lucide-react';
 import { UserAccount } from '../types';
 
+import { loc } from '../utils/localeStrings';
+
 interface SecurityLockScreenProps {
   currentUser: UserAccount;
   savedPin: string;
@@ -26,7 +28,14 @@ export const SecurityLockScreen: React.FC<SecurityLockScreenProps> = ({
       if (enteredPin === savedPin) {
         onUnlock();
       } else {
-        setErrorMsg(language === 'gu' ? 'ખોટો સિક્યોરિટી પિન! ફરી પ્રયાસ કરો.' : 'Incorrect PIN! Please try again.');
+        setErrorMsg(
+          loc(
+            language,
+            'ખોટો સિક્યોરિટી પિન! ફરી પ્રયાસ કરો.',
+            'गलत सिक्योरिटी पिन! पुनः प्रयास करें।',
+            'Incorrect PIN! Please try again.'
+          )
+        );
         setIsShaking(true);
         setTimeout(() => {
           setIsShaking(false);
@@ -59,7 +68,7 @@ export const SecurityLockScreen: React.FC<SecurityLockScreenProps> = ({
 
         {/* Title */}
         <h2 className="text-xl font-black text-slate-900 tracking-tight mb-1">
-          {language === 'gu' ? 'ઉઘરાણી એપ લૉક' : 'Ugharani App Lock'}
+          {loc(language, 'ઉઘરાણી એપ લૉક', 'उघरानी ऐप लॉक', 'Ugharani App Lock')}
         </h2>
         <p className="text-xs text-slate-500 mb-6 font-medium">
           {currentUser.businessName || currentUser.displayName} • {currentUser.email}
@@ -128,7 +137,14 @@ export const SecurityLockScreen: React.FC<SecurityLockScreenProps> = ({
             className="text-xs font-semibold text-blue-600 hover:underline flex items-center gap-1.5"
           >
             <KeyRound size={13} />
-            <span>{language === 'gu' ? 'Google વડે અનલૉક કરો' : 'Unlock with Google Account'}</span>
+            <span>
+              {loc(
+                language,
+                'Google વડે અનલૉક કરો',
+                'Google द्वारा अनलॉक करें',
+                'Unlock with Google Account'
+              )}
+            </span>
           </button>
         )}
 

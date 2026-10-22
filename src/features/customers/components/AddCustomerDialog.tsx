@@ -1,13 +1,18 @@
 import React, { useState, useEffect } from 'react';
 import { X, UserPlus, Sparkles } from 'lucide-react';
-import { convertIndicText } from '../../../shared/utils/localeStrings';
+import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface AddCustomerDialogProps {
   onAdd: (name: string, phone: string, notes: string) => void;
   onClose: () => void;
+  language?: AppLanguage;
 }
 
-export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onClose }) => {
+export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
+  onAdd,
+  onClose,
+  language = 'gu',
+}) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
@@ -24,7 +29,7 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
     const timer = setTimeout(async () => {
       try {
         const hasLatin = /[a-zA-Z]/.test(trimmed);
-        const targetLang = hasLatin ? 'gu' : 'en';
+        const targetLang = language === 'hi' ? 'hi' : hasLatin ? 'gu' : 'en';
         const converted = await convertIndicText(trimmed, targetLang);
         if (converted && converted.toLowerCase() !== trimmed.toLowerCase()) {
           setGoogleSuggestedName(converted);
@@ -37,7 +42,7 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
     }, 250);
 
     return () => clearTimeout(timer);
-  }, [name]);
+  }, [name, language]);
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
@@ -47,7 +52,7 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
   };
 
   // Close on Escape key
-  React.useEffect(() => {
+  useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') onClose();
     };
@@ -69,7 +74,9 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
             <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
               <UserPlus size={18} />
             </div>
-            <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">+ નવો ગ્રાહક ઉમેરો (Add Party)</h3>
+            <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">
+              {loc(language, '+ નવો ગ્રાહક ઉમેરો (Add Party)', '+ नई पार्टी जोड़ें (Add Party)', '+ Add New Party / Customer')}
+            </h3>
           </div>
           <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400">
             <X size={18} />
@@ -78,13 +85,15 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">ગ્રાહકનું નામ (Customer / Firm Name) *</label>
+            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+              {loc(language, 'ગ્રાહકનું નામ (Customer / Firm Name) *', 'पार्टी का नाम (Customer / Firm Name) *', 'Party / Customer Name *')}
+            </label>
             <input
               type="text"
               required
               value={name}
               onChange={e => setName(e.target.value)}
-              placeholder="દા.ત. Prajapati / સુરેશભાઈ પટેલ"
+              placeholder={loc(language, 'દા.ત. Prajapati / સુરેશભાઈ પટેલ', 'उदा. Prajapati / सुरेशभाई पटेल', 'e.g. Prajapati / Suresh Patel')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
             {googleSuggestedName && (
@@ -94,13 +103,19 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
                 className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-medium border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-all"
               >
                 <Sparkles size={13} className="text-blue-600 animate-pulse" />
-                <span>Google રૂપાંતર: <strong>{googleSuggestedName}</strong> (વાપરવા ક્લિક કરો)</span>
+                <span>
+                  {loc(language, 'Google રૂપાંતર:', 'Google रूपांतरण:', 'Google transliteration:')}{' '}
+                  <strong>{googleSuggestedName}</strong>{' '}
+                  ({loc(language, 'વાપરવા ક્લિક કરો', 'लागू करने हेतु क्लिक करें', 'click to apply')})
+                </span>
               </button>
             )}
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">મોબાઇલ / WhatsApp નંબર *</label>
+            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+              {loc(language, 'મોબાઇલ / WhatsApp નંબર *', 'मोबाइल / WhatsApp नंबर *', 'Mobile / WhatsApp Number *')}
+            </label>
             <input
               type="tel"
               required
@@ -112,12 +127,14 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
           </div>
 
           <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">નોંધ / સરનામું (Notes / City)</label>
+            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
+              {loc(language, 'નોંધ / સરનામું (Notes / City)', 'विवरण / शहर (Notes / City)', 'Notes / Address / City')}
+            </label>
             <input
               type="text"
               value={notes}
               onChange={e => setNotes(e.target.value)}
-              placeholder="દા.ત. સુરત ટેક્સટાઇલ માર્કેટ - દુકાન નં. 402"
+              placeholder={loc(language, 'દા.ત. સુરત ટેક્સટાઇલ માર્કેટ - દુકાન નં. 402', 'उदा. सूरत टेक्सटाइल मार्केट - दुकान नं. 402', 'e.g. Surat Textile Market - Shop #402')}
               className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -128,13 +145,13 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({ onAdd, onC
               onClick={onClose}
               className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-neutral-700 text-sm font-semibold text-gray-600 hover:bg-gray-50"
             >
-              રદ કરો
+              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition-colors"
             >
-              ગ્રાહક સેવ કરો
+              {loc(language, 'ગ્રાહક સેવ કરો', 'पार्टी सहेजें', 'Save Party')}
             </button>
           </div>
         </form>

@@ -2,6 +2,7 @@ import React from 'react';
 import { UserAccount } from '../types';
 import { SyncState } from '../lib/syncService';
 import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles } from 'lucide-react';
+import { loc, AppLanguage } from '../utils/localeStrings';
 
 interface TopNavbarProps {
   currentUser: UserAccount;
@@ -44,11 +45,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <div>
               <div className="flex items-center gap-1">
                 <h1 className="font-extrabold text-slate-900 text-sm sm:text-lg tracking-tight">
-                  {language === 'gu' ? 'ઉઘરાણી' : 'Ugharani'}
+                  {loc(language, 'ઉઘરાણી', 'उघराणी', 'Ugharani')}
                 </h1>
               </div>
               <p className="text-[10px] sm:text-[11px] text-slate-500 hidden md:block">
-                {language === 'gu' ? 'ડિજિટલ ખાતાવહી અને ચુકવણી કેન્દ્ર' : 'Digital Ledger & Verification'}
+                {loc(language, 'ડિજિટલ ખાતાવહી અને ચુકવણી કેન્દ્ર', 'डिजिटल बहीखाता एवं भुगतान केंद्र', 'Digital Ledger & Verification')}
               </p>
             </div>
           </a>
@@ -62,7 +63,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-900 hover:brightness-105 border border-amber-300'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
               }`}
-              title={language === 'gu' ? 'પ્લાન વિગતો અને એક્ટિવેશન કોડ' : 'Subscription & Activation Code'}
+              title={loc(language, 'પ્લાન વિગતો અને એક્ટિવેશન કોડ', 'प्लान विवरण एवं एक्टिवेशन कोड', 'Subscription & Activation Code')}
             >
               {isPro ? (
                 <>
@@ -125,10 +126,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             }`}
             title={
               !isCloudSyncEnabled
-                ? (language === 'gu' ? 'ક્લાઉડ સિંક બંધ છે (ક્લિક કરી ચાલુ કરો)' : 'Cloud Sync is OFF (Click to manage)')
+                ? loc(language, 'ક્લાઉડ સિંક બંધ છે (ક્લિક કરી ચાલુ કરો)', 'क्लाउड सिंक बंद है (चालू करने के लिए क्लिक करें)', 'Cloud Sync is OFF (Click to manage)')
                 : syncState?.lastUpdatedByDevice
-                ? `${language === 'gu' ? 'છેલ્લું અપડેટ:' : 'Last update from:'} ${syncState.lastUpdatedByDevice} • ${language === 'gu' ? 'આ ડિવાઇસ:' : 'This device:'} ${syncState.currentDeviceName || 'Current'}`
-                : (language === 'gu' ? 'ક્લાઉડ સિંક કરવા ક્લિક કરો' : 'Click to Sync with Cloud')
+                ? `${loc(language, 'છેલ્લું અપડેટ:', 'अंतिम अपडेट:', 'Last update from:')} ${syncState.lastUpdatedByDevice} • ${loc(language, 'આ ડિવાઇસ:', 'यह डिवाइस:', 'This device:')} ${syncState.currentDeviceName || 'Current'}`
+                : loc(language, 'ક્લાઉડ સિંક કરવા ક્લિક કરો', 'क्लाउड से सिंक करने हेतु क्लिक करें', 'Click to Sync with Cloud')
             }
           >
             {isSyncing ? (
@@ -141,12 +142,12 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <Cloud className={`w-3.5 h-3.5 ${!isCloudSyncEnabled ? 'text-slate-400' : 'text-blue-600'}`} />
             <span>
               {!isCloudSyncEnabled
-                ? (language === 'gu' ? 'સિંક બંધ છે (OFF)' : 'Sync: OFF')
+                ? loc(language, 'સિંક બંધ છે (OFF)', 'सिंक बंद है (OFF)', 'Sync: OFF')
                 : isSyncing 
-                ? (language === 'gu' ? 'સિંક થઈ રહ્યું છે...' : 'Syncing...') 
+                ? loc(language, 'સિંક થઈ રહ્યું છે...', 'सिंक हो रहा है...', 'Syncing...') 
                 : syncState?.lastUpdatedByDevice && syncState.lastUpdatedByDevice !== 'This Device'
                 ? `⚡ ${syncState.lastUpdatedByDevice}`
-                : (language === 'gu' ? 'લાઇવ સિંક ચાલુ' : 'Live Sync Active')}
+                : loc(language, 'લાઇવ સિંક ચાલુ', 'लाइव सिंक चालू', 'Live Sync Active')}
             </span>
           </button>
 
@@ -156,7 +157,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
             title="Landing Page & Features"
           >
-            <span>{language === 'gu' ? 'મુખ્ય પેજ' : 'Home'}</span>
+            <span>{loc(language, 'મુખ્ય પેજ', 'होम', 'Home')}</span>
           </a>
 
           {/* Language selector toggle */}
@@ -206,11 +207,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <button
               onClick={onSignOut}
               className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-semibold transition-all shadow-xs"
-              title={language === 'gu' ? 'Google લોગ-આઉટ (Sign Out)' : 'Log Out from Google'}
+              title={loc(language, 'Google લોગ-આઉટ (Sign Out)', 'Google लॉग-आउट (Sign Out)', 'Log Out from Google')}
             >
               <LogOut size={13} />
               <span className="hidden md:inline">
-                {language === 'gu' ? 'લોગ-આઉટ' : 'Log Out'}
+                {loc(language, 'લોગ-આઉટ', 'लॉग-आउट', 'Log Out')}
               </span>
             </button>
           )}

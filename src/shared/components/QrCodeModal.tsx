@@ -3,6 +3,7 @@ import { BrowserQRCodeSvgWriter } from '@zxing/library';
 import { X, Copy, Check, MessageCircle, Download, ShieldCheck, IndianRupee } from 'lucide-react';
 import { DueEntity, UserAccount } from '../types';
 import { buildUpiUri } from '../utils/npciUpiValidator';
+import { loc } from '../utils/localeStrings';
 
 interface QrCodeModalProps {
   isOpen: boolean;
@@ -88,7 +89,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
           <div className="flex items-center gap-2 text-left">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
             <h3 className="font-bold text-slate-900 text-sm">
-              {language === 'gu' ? 'NPCI UPI QR કોડ' : 'NPCI UPI QR Code'}
+              {loc(language, 'NPCI UPI QR કોડ', 'NPCI UPI QR कोड', 'NPCI UPI QR Code')}
             </h3>
           </div>
           <button
@@ -104,7 +105,9 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
           {/* Amount Badge */}
           {amount > 0 && (
             <div className="mb-3">
-              <span className="text-xs text-slate-400 block font-medium">ચુકવવા પાત્ર રકમ</span>
+              <span className="text-xs text-slate-400 block font-medium">
+                {loc(language, 'ચુકવવા પાત્ર રકમ', 'भुगतान राशि', 'Payable Amount')}
+              </span>
               <span className="text-2xl font-black text-slate-900">
                 ₹{amount.toLocaleString('en-IN')}
               </span>
@@ -126,7 +129,8 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
             </div>
             {due && (
               <div className="text-[11px] text-slate-400 mt-1 max-w-xs truncate">
-                ગ્રાહક: {due.customerName} ({due.description || 'ખાતાવહી'})
+                {loc(language, 'ગ્રાહક: ', 'ग्राहक: ', 'Party: ')}
+                {due.customerName} ({due.description || loc(language, 'ખાતાવહી', 'बहीखाता', 'Ledger')})
               </div>
             )}
           </div>
@@ -138,7 +142,11 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
               className="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
             >
               {copied ? <Check className="w-4 h-4 text-emerald-600" /> : <Copy className="w-4 h-4" />}
-              <span>{copied ? 'લિંક કોપી થઈ' : 'લિંક કોપી કરો'}</span>
+              <span>
+                {copied
+                  ? loc(language, 'લિંક કોપી થઈ', 'लिंक कॉपी हो गया', 'Link Copied')
+                  : loc(language, 'લિંક કોપી કરો', 'लिंक कॉपी करें', 'Copy Link')}
+              </span>
             </button>
 
             <button
@@ -146,7 +154,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
               className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold flex items-center justify-center gap-1.5 shadow-sm transition-colors"
             >
               <MessageCircle className="w-4 h-4" />
-              <span>WhatsApp શેર</span>
+              <span>{loc(language, 'WhatsApp શેર', 'WhatsApp शेयर', 'WhatsApp Share')}</span>
             </button>
           </div>
         </div>

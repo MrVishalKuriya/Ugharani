@@ -2,12 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { DueEntity } from '../types';
 import { X, Edit3, ArrowDownLeft, ArrowUpRight, AlertCircle } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
+import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface EditDueModalProps {
   isOpen: boolean;
   due: DueEntity;
   onUpdate: (updated: DueEntity) => void;
   onClose: () => void;
+  language?: AppLanguage;
 }
 
 export const EditDueModal: React.FC<EditDueModalProps> = ({
@@ -15,6 +17,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
   due,
   onUpdate,
   onClose,
+  language = 'gu',
 }) => {
   const toast = useToast();
   const [amount, setAmount] = useState<number>(due.amountInRupees);
@@ -47,8 +50,9 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (amount <= 0) {
-      setValidationError('રકમ ₹0 કરતાં વધુ હોવી જોઈએ.');
-      toast.error('માન્ય રકમ દાખલ કરો');
+      const msg = loc(language, 'રકમ ₹0 કરતાં વધુ હોવી જોઈએ.', 'राशि ₹0 से अधिक होनी चाहिए।', 'Amount must be greater than ₹0.');
+      setValidationError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -62,7 +66,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
     };
 
     onUpdate(updatedDue);
-    toast.success(`એન્ટ્રી #${due.transactionRef} સફળતાપૂર્વક અપડેટ થઈ!`);
+    toast.success(loc(language, `એન્ટ્રી #${due.transactionRef} સફળતાપૂર્વક અપડેટ થઈ!`, `प्रविष्टि #${due.transactionRef} सफलतापूर्वक अपडेट हुई!`, `Entry #${due.transactionRef} updated successfully!`));
     onClose();
   };
 
@@ -81,7 +85,9 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
               <Edit3 size={18} />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-base">હિસાબ સુધારો (Edit Due)</h3>
+              <h3 className="font-bold text-slate-900 text-base">
+                {loc(language, 'હિસાબ સુધારો (Edit Due)', 'हिसाब संपादित करें (Edit Due)', 'Edit Due Entry')}
+              </h3>
               <p className="text-xs text-slate-400">
                 {due.customerName} • {due.transactionRef}
               </p>
@@ -106,7 +112,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
           {/* Transaction Type Toggle */}
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1.5 uppercase tracking-wider">
-              વ્યવહાર પ્રકાર
+              {loc(language, 'વ્યવહાર પ્રકાર', 'लेन-देन प्रकार', 'Transaction Nature')}
             </label>
             <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
               <button
@@ -119,7 +125,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
                 }`}
               >
                 <ArrowDownLeft size={15} />
-                <span>તમારે લેવાના (GIVE)</span>
+                <span>{loc(language, 'તમારે લેવાના (Get)', 'लेना है (Get)', 'Will Get')}</span>
               </button>
               <button
                 type="button"
@@ -131,7 +137,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
                 }`}
               >
                 <ArrowUpRight size={15} />
-                <span>તમારે આપવાના (GET)</span>
+                <span>{loc(language, 'તમારે આપવાના (Give)', 'देना है (Give)', 'Will Give')}</span>
               </button>
             </div>
           </div>
@@ -139,7 +145,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
           {/* Amount */}
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              રકમ (Amount in ₹) *
+              {loc(language, 'રકમ (Amount in ₹) *', 'राशि (Amount in ₹) *', 'Amount in ₹ *')}
             </label>
             <div className="relative">
               <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-base">
@@ -160,7 +166,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
           <div className="grid grid-cols-2 gap-3">
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                ચુકવણી મુદત તારીખ *
+                {loc(language, 'ચુકવણી મુદત તારીખ *', 'अंतिम तिथि *', 'Due Date *')}
               </label>
               <input
                 type="date"
@@ -172,17 +178,17 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
             </div>
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
-                સ્થિતિ (Status)
+                {loc(language, 'સ્થિતિ (Status)', 'स्थिति (Status)', 'Status')}
               </label>
               <select
                 value={status}
                 onChange={e => setStatus(e.target.value as DueEntity['status'])}
                 className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
               >
-                <option value="pending">બાકી (Pending)</option>
-                <option value="paid">ચુકવાઈ ગયું (Paid)</option>
-                <option value="overdue">મુદત બહાર (Overdue)</option>
-                <option value="disputed">વિવાદિત (Disputed)</option>
+                <option value="pending">{loc(language, 'બાકી (Pending)', 'बकाया (Pending)', 'Pending')}</option>
+                <option value="paid">{loc(language, 'ચુકવાઈ ગયું (Paid)', 'पूर्ण (Paid)', 'Paid')}</option>
+                <option value="overdue">{loc(language, 'મુદત બહાર (Overdue)', 'अतिदेय (Overdue)', 'Overdue')}</option>
+                <option value="disputed">{loc(language, 'વિવાદિત (Disputed)', 'विवादित (Disputed)', 'Disputed')}</option>
               </select>
             </div>
           </div>
@@ -190,14 +196,14 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
           {/* Description */}
           <div>
             <label className="text-xs font-semibold text-slate-700 block mb-1">
-              વિગત / માલસામાન (Description)
+              {loc(language, 'વિગત / માલસામાન (Description)', 'विवरण / सामान (Description)', 'Description / Goods')}
             </label>
             <input
               type="text"
               value={description}
               onChange={e => setDescription(e.target.value)}
-              placeholder="દા.ત. 10 સાડી લોટ અથવા બિલ નંબર"
-              className="w-full px-3.5 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+              placeholder={loc(language, 'દા.ત. 10 સાડી લોટ અથવા બિલ નંબર', 'उदा. 10 साड़ी लॉट या बिल नंबर', 'e.g. 10 Sarees lot or Bill #')}
+              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
 
@@ -208,13 +214,13 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
               onClick={onClose}
               className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
             >
-              રદ કરો
+              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
             </button>
             <button
               type="submit"
               className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all"
             >
-              સાચવો (Update)
+              {loc(language, 'સાચવો (Update)', 'सहेजें (Update)', 'Save Changes')}
             </button>
           </div>
         </form>

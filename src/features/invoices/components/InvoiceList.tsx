@@ -3,7 +3,7 @@ import { CustomerEntity, InvoiceEntity, UserAccount } from '../../../shared/type
 import { useInvoices } from '../hooks/useInvoices';
 import { CreateInvoiceModal } from './CreateInvoiceModal';
 import { InvoiceViewModal } from './InvoiceViewModal';
-import { AppLanguage } from '../../../shared/utils/localeStrings';
+import { AppLanguage, loc, formatPartyName } from '../../../shared/utils/localeStrings';
 import { useToast } from '../../../shared/components/Toast';
 import {
   FileText,
@@ -71,24 +71,35 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
 
     settleInvoice(settlingInvoice.id, settleUtr, settleAmount);
     toast.success(
-      language === 'gu'
-        ? `ઇન્વૉઇસ #${settlingInvoice.invoiceNumber} માં ₹${settleAmount} જમા થયા!`
-        : `Recorded payment of ₹${settleAmount} on Invoice #${settlingInvoice.invoiceNumber}`
+      loc(
+        language,
+        `ઇન્વૉઇસ #${settlingInvoice.invoiceNumber} માં ₹${settleAmount} જમા થયા!`,
+        `इनवॉइस #${settlingInvoice.invoiceNumber} में ₹${settleAmount} जमा हुए!`,
+        `Recorded payment of ₹${settleAmount} on Invoice #${settlingInvoice.invoiceNumber}`
+      )
     );
     setSettlingInvoice(null);
   };
 
   const handleDelete = (id: string, num: string) => {
     deleteInvoice(id);
-    toast.info(language === 'gu' ? `ઇન્વૉઇસ #${num} ડિલીટ કર્યું` : `Invoice #${num} deleted`);
+    toast.info(
+      loc(
+        language,
+        `ઇન્વૉઇસ #${num} ડિલીટ કર્યું`,
+        `इनवॉइस #${num} हटाया गया`,
+        `Invoice #${num} deleted`
+      )
+    );
   };
 
   const shareViaWhatsApp = (inv: InvoiceEntity) => {
+    const displayName = formatPartyName(inv.partyName, language);
     const text =
       `*🧾 શ્રી ${merchant.businessName}*\n` +
       `*ઇન્વૉઇસ:* #${inv.invoiceNumber}\n` +
       `*તારીખ:* ${inv.invoiceDate}\n` +
-      `*ગ્રાહક:* ${inv.partyName}\n` +
+      `*ગ્રાહક:* ${displayName}\n` +
       `*કુલ રકમ:* ₹${inv.totalAmount.toLocaleString('en-IN')}\n` +
       `*બાકી રકમ:* ₹${inv.balanceDue.toLocaleString('en-IN')}\n` +
       `*UPI ID:* ${merchant.upiId}\n\n` +
@@ -103,28 +114,28 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
             <CheckCircle2 size={12} />
-            <span>ચુકવાઈ ગયું (Paid)</span>
+            <span>{loc(language, 'ચુકવાઈ ગયું (Paid)', 'पूर्ण (Paid)', 'Paid')}</span>
           </span>
         );
       case 'PARTIAL':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
             <Clock size={12} />
-            <span>અંશતઃ (Partial)</span>
+            <span>{loc(language, 'અંશતઃ (Partial)', 'आंशिक (Partial)', 'Partial')}</span>
           </span>
         );
       case 'OVERDUE':
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200">
             <AlertTriangle size={12} />
-            <span>મુદત વીતી ગઈ (Overdue)</span>
+            <span>{loc(language, 'મુદત વીતી ગઈ (Overdue)', 'अतिदेय (Overdue)', 'Overdue')}</span>
           </span>
         );
       default:
         return (
           <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
             <Clock size={12} />
-            <span>બાકી (Unpaid)</span>
+            <span>{loc(language, 'બાકી (Unpaid)', 'बकाया (Unpaid)', 'Unpaid')}</span>
           </span>
         );
     }
@@ -137,14 +148,14 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              {language === 'gu' ? 'કુલ વેચાણ (Sales)' : 'Total Sales'}
+              {loc(language, 'કુલ વેચાણ (Sales)', 'कुल बिक्री (Sales)', 'Total Sales')}
             </p>
             <p className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
               ₹{metrics.totalSales.toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] text-emerald-600 font-semibold mt-0.5 flex items-center gap-0.5">
               <TrendingUp size={12} />
-              <span>{language === 'gu' ? 'વેચાણ બિલ' : 'Sales Revenue'}</span>
+              <span>{loc(language, 'વેચાણ બિલ', 'बिक्री राजस्व', 'Sales Revenue')}</span>
             </p>
           </div>
           <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
@@ -155,13 +166,13 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              {language === 'gu' ? 'લેવાની બાકી રકમ' : 'Receivables'}
+              {loc(language, 'લેવાની બાકી રકમ', 'कुल लेना है (Receivables)', 'Receivables')}
             </p>
             <p className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">
               ₹{metrics.totalReceivables.toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {metrics.pendingInvoicesCount} {language === 'gu' ? 'બાકી બિલો' : 'Pending'}
+              {metrics.pendingInvoicesCount} {loc(language, 'બાકી બિલો', 'लंबित बिल', 'Pending')}
             </p>
           </div>
           <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
@@ -172,14 +183,14 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              {language === 'gu' ? 'મુદત વીતેલી રકમ' : 'Overdue Amount'}
+              {loc(language, 'મુદત વીતેલી રકમ', 'अतिदेय राशि', 'Overdue Amount')}
             </p>
             <p className="text-xl sm:text-2xl font-black text-rose-600 mt-1">
               ₹{metrics.overdueReceivables.toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] text-rose-500 font-semibold mt-0.5 flex items-center gap-0.5">
               <AlertTriangle size={12} />
-              <span>{metrics.overdueInvoicesCount} {language === 'gu' ? 'બિલ મુદત બહાર' : 'Overdue bills'}</span>
+              <span>{metrics.overdueInvoicesCount} {loc(language, 'બિલ મુદત બહાર', 'बिल अतिदेय', 'Overdue bills')}</span>
             </p>
           </div>
           <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
@@ -190,16 +201,16 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         <div className="bg-white p-4 rounded-3xl border border-slate-200/80 shadow-xs flex items-center justify-between">
           <div>
             <p className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-              {language === 'gu' ? 'કુલ ખરીદી (Purchases)' : 'Total Purchases'}
+              {loc(language, 'કુલ ખરીદી (Purchases)', 'कुल खरीद (Purchases)', 'Total Purchases')}
             </p>
             <p className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
               ₹{metrics.totalPurchases.toLocaleString('en-IN')}
             </p>
             <p className="text-[11px] text-slate-400 mt-0.5">
-              {language === 'gu' ? 'ચૂકવવાની રકમ:' : 'Payables:'} ₹{metrics.totalPayables.toLocaleString('en-IN')}
+              {loc(language, 'ચૂકવવાની રકમ:', 'देय राशि:', 'Payables:')} ₹{metrics.totalPayables.toLocaleString('en-IN')}
             </p>
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center font-bold">
+          <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
             <TrendingDown size={22} />
           </div>
         </div>
@@ -211,12 +222,15 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
           <div>
             <h2 className="text-lg font-bold text-slate-900 flex items-center gap-2">
               <FileText className="w-5 h-5 text-blue-600" />
-              <span>{language === 'gu' ? 'ઇન્વૉઇસ અને જીએસટી બિલિંગ રજિસ્ટર' : 'Invoices & GST Billing Ledger'}</span>
+              <span>{loc(language, 'ઇન્વૉઇસ અને જીએસટી બિલિંગ રજિસ્ટર', 'इनवॉइस एवं जीएसटी बिलिंग रजिस्टर', 'Invoices & GST Billing Ledger')}</span>
             </h2>
             <p className="text-xs text-slate-500">
-              {language === 'gu'
-                ? 'વેચાણ, ખરીદી, GST ટેક્સ અને લાઇન-આઇટમ હિસાબનું સંપૂર્ણ ERP મેનેજમેન્ટ'
-                : 'Enterprise structured billing with GST line items & auto-sync to Khata'}
+              {loc(
+                language,
+                'વેચાણ, ખરીદી, GST ટેક્સ અને લાઇન-આઇટમ હિસાબનું સંપૂર્ણ ERP મેનેજમેન્ટ',
+                'बिक्री, खरीद, GST टैक्स एवं लाइन-आइटम हिसाब का संपूर्ण ERP प्रबंधन',
+                'Enterprise structured billing with GST line items & auto-sync to Khata'
+              )}
             </p>
           </div>
 
@@ -225,7 +239,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
             className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all"
           >
             <Plus size={17} />
-            <span>{language === 'gu' ? 'નવું ઇન્વૉઇસ બનાવો' : 'New Invoice'}</span>
+            <span>{loc(language, 'નવું ઇન્વૉઇસ બનાવો', 'नया इनवॉइस बनाएं', 'New Invoice')}</span>
           </button>
         </div>
 
@@ -237,11 +251,12 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
               type="text"
               value={searchQuery}
               onChange={e => setSearchQuery(e.target.value)}
-              placeholder={
-                language === 'gu'
-                  ? 'ઇન્વૉઇસ #, વેપારીનું નામ અથવા ફોન શોધો...'
-                  : 'Search by Invoice #, Party Name or Phone...'
-              }
+              placeholder={loc(
+                language,
+                'ઇન્વૉઇસ #, વેપારીનું નામ અથવા ફોન શોધો...',
+                'इनवॉइस #, पार्टी का नाम या फोन खोजें...',
+                'Search by Invoice #, Party Name or Phone...'
+              )}
               className="w-full pl-9 pr-4 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
@@ -249,12 +264,12 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
           <div className="flex items-center gap-1.5 overflow-x-auto pb-1">
             {(
               [
-                { id: 'ALL', label: language === 'gu' ? 'બધા' : 'All' },
-                { id: 'UNPAID', label: language === 'gu' ? 'બાકી' : 'Unpaid' },
-                { id: 'OVERDUE', label: language === 'gu' ? 'મુદત બહાર' : 'Overdue' },
-                { id: 'PAID', label: language === 'gu' ? 'ચુકવાયેલ' : 'Paid' },
-                { id: 'SALE', label: language === 'gu' ? 'વેચાણ (Sales)' : 'Sales' },
-                { id: 'PURCHASE', label: language === 'gu' ? 'ખરીદી (Purchases)' : 'Purchases' },
+                { id: 'ALL', label: loc(language, 'બધા', 'सभी', 'All') },
+                { id: 'UNPAID', label: loc(language, 'બાકી', 'बकाया', 'Unpaid') },
+                { id: 'OVERDUE', label: loc(language, 'મુદત બહાર', 'अतिदेय', 'Overdue') },
+                { id: 'PAID', label: loc(language, 'ચુકવાયેલ', 'पूर्ण', 'Paid') },
+                { id: 'SALE', label: loc(language, 'વેચાણ', 'बिक्री', 'Sales') },
+                { id: 'PURCHASE', label: loc(language, 'ખરીદી', 'खरीद', 'Purchases') },
               ] as const
             ).map(tab => (
               <button
@@ -278,24 +293,28 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         <div className="bg-white rounded-3xl p-12 text-center border border-slate-200">
           <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
           <h3 className="text-base font-bold text-slate-700">
-            {language === 'gu' ? 'કોઈ ઇન્વૉઇસ મળ્યું નથી' : 'No Invoices Found'}
+            {loc(language, 'કોઈ ઇન્વૉઇસ મળ્યું નથી', 'कोई इनवॉइस नहीं मिला', 'No Invoices Found')}
           </h3>
           <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
-            {language === 'gu'
-              ? 'નવું GST ઇન્વૉઇસ અથવા બિલ બનાવવા માટે ઉપર આપેલ "નવું ઇન્વૉઇસ બનાવો" બટન દબાવો.'
-              : 'Create your first invoice with GST calculations and auto-sync with customer Khata.'}
+            {loc(
+              language,
+              'નવું GST ઇન્વૉઇસ અથવા બિલ બનાવવા માટે ઉપર આપેલ "નવું ઇન્વૉઇસ બનાવો" બટન દબાવો.',
+              'नया GST इनवॉइस या बिल बनाने के लिए ऊपर दिए गए "नया इनवॉइस बनाएं" बटन पर क्लिक करें।',
+              'Create your first invoice with GST calculations and auto-sync with customer Khata.'
+            )}
           </p>
           <button
             onClick={() => setIsCreateOpen(true)}
             className="mt-4 px-4 py-2 bg-blue-600 text-white text-xs font-bold rounded-xl"
           >
-            + {language === 'gu' ? 'પ્રથમ ઇન્વૉઇસ બનાવો' : 'Create First Invoice'}
+            + {loc(language, 'પ્રથમ ઇન્વૉઇસ બનાવો', 'पहला इनवॉइस बनाएं', 'Create First Invoice')}
           </button>
         </div>
       ) : (
         <div className="space-y-3">
           {invoices.map(inv => {
             const isSale = inv.type === 'SALE';
+            const partyDisplayName = formatPartyName(inv.partyName, language);
             return (
               <div
                 key={inv.id}
@@ -320,18 +339,18 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                           isSale ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
                         }`}
                       >
-                        {isSale ? 'વેચાણ' : 'ખરીદી'}
+                        {isSale ? loc(language, 'વેચાણ', 'बिक्री', 'SALE') : loc(language, 'ખરીદી', 'खरीद', 'PURCHASE')}
                       </span>
                       {getStatusBadge(inv.status)}
                     </div>
 
-                    <h4 className="font-bold text-slate-900 text-sm mt-1">{inv.partyName}</h4>
+                    <h4 className="font-bold text-slate-900 text-sm mt-1">{partyDisplayName}</h4>
                     <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                      <span>તારીખ: {inv.invoiceDate}</span>
+                      <span>{loc(language, 'તારીખ:', 'तारीख:', 'Date:')} {inv.invoiceDate}</span>
                       <span>•</span>
-                      <span>મુદત: {inv.dueDate}</span>
+                      <span>{loc(language, 'મુદત:', 'अंतिम तिथि:', 'Due:')} {inv.dueDate}</span>
                       <span>•</span>
-                      <span>{inv.lineItems.length} આઇટમ્સ</span>
+                      <span>{inv.lineItems.length} {loc(language, 'આઇટમ્સ', 'आइटम', 'items')}</span>
                     </p>
                   </div>
                 </div>
@@ -339,12 +358,12 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                 {/* Right: Amounts & Actions */}
                 <div className="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 pt-3 md:pt-0">
                   <div className="text-left md:text-right">
-                    <p className="text-xs text-slate-400 font-medium">કુલ રકમ</p>
+                    <p className="text-xs text-slate-400 font-medium">{loc(language, 'કુલ રકમ', 'कुल राशि', 'Total')}</p>
                     <p className="text-base font-black text-slate-900">
                       ₹{inv.totalAmount.toLocaleString('en-IN')}
                     </p>
                     <p className="text-[11px] font-semibold text-rose-600">
-                      બાકી: ₹{inv.balanceDue.toLocaleString('en-IN')}
+                      {loc(language, 'બાકી:', 'बकाया:', 'Due:')} ₹{inv.balanceDue.toLocaleString('en-IN')}
                     </p>
                   </div>
 
@@ -352,7 +371,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                     {/* View Button */}
                     <button
                       onClick={() => setSelectedInvoiceForView(inv)}
-                      title="બિલ જુઓ (View / Print)"
+                      title={loc(language, 'બિલ જુઓ', 'बिल देखें', 'View / Print')}
                       className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                     >
                       <Eye size={16} />
@@ -361,7 +380,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                     {/* Edit Button */}
                     <button
                       onClick={() => setEditingInvoice(inv)}
-                      title="ઇન્વૉઇસ સુધારો (Edit)"
+                      title={loc(language, 'ઇન્વૉઇસ સુધારો', 'इनवॉइस संपादित करें', 'Edit Invoice')}
                       className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
                     >
                       <Pencil size={15} />
@@ -370,7 +389,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                     {/* WhatsApp Button */}
                     <button
                       onClick={() => shareViaWhatsApp(inv)}
-                      title="WhatsApp પર શેર કરો"
+                      title={loc(language, 'WhatsApp પર શેર કરો', 'WhatsApp पर साझा करें', 'Share via WhatsApp')}
                       className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 transition-colors"
                     >
                       <Share2 size={16} />
@@ -382,14 +401,14 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                         onClick={() => handleOpenSettle(inv)}
                         className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold transition-colors"
                       >
-                        ચુકવણી જમા
+                        {loc(language, 'ચુકવણી જમા', 'भुगतान जमा', 'Record Payment')}
                       </button>
                     )}
 
                     {/* Delete Button */}
                     <button
                       onClick={() => handleDelete(inv.id, inv.invoiceNumber)}
-                      title="ડિલીટ"
+                      title={loc(language, 'ડિલીટ', 'हटाएं', 'Delete')}
                       className="p-2 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 transition-colors"
                     >
                       <Trash2 size={15} />
@@ -464,16 +483,16 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
         >
           <div className="bg-white rounded-3xl p-6 w-full max-w-md shadow-2xl border border-slate-200">
             <h3 className="font-bold text-slate-900 text-base mb-1">
-              ચુકવણી જમા કરો (Record Payment)
+              {loc(language, 'ચુકવણી જમા કરો (Record Payment)', 'भुगतान दर्ज करें (Record Payment)', 'Record Payment')}
             </h3>
             <p className="text-xs text-slate-500 mb-4">
-              ઇન્વૉઇસ #{settlingInvoice.invoiceNumber} • {settlingInvoice.partyName}
+              {loc(language, 'ઇન્વૉઇસ', 'इनवॉइस', 'Invoice')} #{settlingInvoice.invoiceNumber} • {formatPartyName(settlingInvoice.partyName, language)}
             </p>
 
             <form onSubmit={handleConfirmSettle} className="space-y-3">
               <div>
                 <label className="text-xs font-semibold text-slate-600 block mb-1">
-                  જમા કરવાની રકમ (Amount in ₹) *
+                  {loc(language, 'જમા કરવાની રકમ (Amount in ₹) *', 'जमा राशि (Amount in ₹) *', 'Amount to Settle (₹) *')}
                 </label>
                 <input
                   type="number"
@@ -485,7 +504,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                   className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700"
                 />
                 <span className="text-[11px] text-slate-400">
-                  કુલ બાકી: ₹{settlingInvoice.balanceDue.toLocaleString('en-IN')}
+                  {loc(language, 'કુલ બાકી:', 'कुल बकाया:', 'Total Balance Due:')} ₹{settlingInvoice.balanceDue.toLocaleString('en-IN')}
                 </span>
               </div>
 
@@ -508,13 +527,13 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                   onClick={() => setSettlingInvoice(null)}
                   className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
                 >
-                  રદ કરો
+                  {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
                 </button>
                 <button
                   type="submit"
                   className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs"
                 >
-                  ચુકવણી કન્ફર્મ કરો
+                  {loc(language, 'ચુકવણી કન્ફર્મ કરો', 'भुगतान पुष्ट करें', 'Confirm Payment')}
                 </button>
               </div>
             </form>

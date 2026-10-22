@@ -27,7 +27,26 @@ export function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
-  const [language, setLanguage] = useState<'gu' | 'hi' | 'en'>('gu');
+  const [language, setLanguage] = useState<'gu' | 'hi' | 'en'>(() => {
+    try {
+      const saved = localStorage.getItem('ugharani_language');
+      if (saved === 'gu' || saved === 'hi' || saved === 'en') {
+        return saved as 'gu' | 'hi' | 'en';
+      }
+    } catch {
+      // Ignore
+    }
+    return 'gu';
+  });
+
+  const handleLanguageChange = (newLang: 'gu' | 'hi' | 'en') => {
+    setLanguage(newLang);
+    try {
+      localStorage.setItem('ugharani_language', newLang);
+    } catch {
+      // Ignore
+    }
+  };
 
   // Modals state
   const [isAccountSwitcherOpen, setIsAccountSwitcherOpen] = useState(false);
@@ -86,7 +105,7 @@ export function App() {
       <>
         <LandingPage
           language={language}
-          onLanguageChange={setLanguage}
+          onLanguageChange={handleLanguageChange}
           isLoggedIn={false}
           onOpenApp={() => setIsLoginModalOpen(true)}
           onLoginWithOAuth={auth.signInWithGoogleOAuth}
@@ -117,7 +136,7 @@ export function App() {
     return (
       <LandingPage
         language={language}
-        onLanguageChange={setLanguage}
+        onLanguageChange={handleLanguageChange}
         isLoggedIn={true}
         onOpenApp={() => navigate('/dues')}
         onLoginWithOAuth={auth.signInWithGoogleOAuth}
@@ -211,7 +230,7 @@ export function App() {
       <TopNavbar
         currentUser={currentUser}
         language={language}
-        onLanguageChange={setLanguage}
+        onLanguageChange={handleLanguageChange}
         onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
         onOpenProModal={() => setIsProModalOpen(true)}
         onTriggerSync={auth.triggerCloudSync}
@@ -233,7 +252,7 @@ export function App() {
             element={
               <LandingPage
                 language={language}
-                onLanguageChange={setLanguage}
+                onLanguageChange={handleLanguageChange}
                 isLoggedIn={true}
                 onOpenApp={() => navigate('/dues')}
                 onLoginWithOAuth={auth.signInWithGoogleOAuth}
@@ -392,7 +411,7 @@ export function App() {
               <SettingsScreen
                 currentUser={currentUser}
                 language={language}
-                onLanguageChange={setLanguage}
+                onLanguageChange={handleLanguageChange}
                 onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
                 onOpenProModal={() => setIsProModalOpen(true)}
                 onTriggerSync={auth.triggerCloudSync}
@@ -416,7 +435,7 @@ export function App() {
             element={
               <LandingPage
                 language={language}
-                onLanguageChange={setLanguage}
+                onLanguageChange={handleLanguageChange}
                 isLoggedIn={true}
                 onOpenApp={() => navigate('/dues')}
                 onLoginWithOAuth={auth.signInWithGoogleOAuth}
@@ -428,7 +447,7 @@ export function App() {
             element={
               <LandingPage
                 language={language}
-                onLanguageChange={setLanguage}
+                onLanguageChange={handleLanguageChange}
                 isLoggedIn={true}
                 onOpenApp={() => navigate('/dues')}
                 onLoginWithOAuth={auth.signInWithGoogleOAuth}
@@ -440,7 +459,7 @@ export function App() {
             element={
               <LandingPage
                 language={language}
-                onLanguageChange={setLanguage}
+                onLanguageChange={handleLanguageChange}
                 isLoggedIn={true}
                 onOpenApp={() => navigate('/dues')}
                 onLoginWithOAuth={auth.signInWithGoogleOAuth}
@@ -506,6 +525,7 @@ export function App() {
         isOpen={isAccountSwitcherOpen}
         currentUser={currentUser}
         accounts={auth.accounts}
+        language={language}
         onSwitch={acc => {
           auth.switchAccount(acc);
           setIsAccountSwitcherOpen(false);
@@ -571,6 +591,7 @@ export function App() {
       {/* 6. Add Customer Dialog */}
       {isAddCustomerOpen && (
         <AddCustomerDialog
+          language={language}
           onAdd={(name, phone, notes) => {
             customersHook.addCustomer(name, phone, notes);
             setIsAddCustomerOpen(false);

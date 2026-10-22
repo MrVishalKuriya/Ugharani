@@ -150,6 +150,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
         <EditDueModal
           isOpen={Boolean(editingDue)}
           due={editingDue}
+          language={language}
           onUpdate={updated => {
             updateDue(updated);
             setEditingDue(null);

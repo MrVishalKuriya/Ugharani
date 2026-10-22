@@ -2,6 +2,7 @@ import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { CustomerEntity, DueEntity, UpiValidationResult } from '../../../shared/types';
 import { X, ShieldCheck, CheckCircle2, AlertTriangle, Building, User, IndianRupee, FileText, ArrowRight } from 'lucide-react';
+import { loc } from '../../../shared/utils/localeStrings';
 
 interface PaymentVerificationModalProps {
   isOpen: boolean;
@@ -112,12 +113,12 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
             </div>
             <div>
               <h3 className="font-bold text-slate-900 text-lg">
-                {language === 'gu' ? 'UPI ચુકવણી ચકાસણી' : language === 'hi' ? 'UPI भुगतान सत्यापन' : 'Verify Scanned UPI Payment'}
+                {loc(language, 'UPI ચુકવણી ચકાસણી', 'UPI भुगतान सत्यापन', 'Verify Scanned UPI Payment')}
               </h3>
               <p className="text-xs text-slate-500">
                 {validationResult.isValid
-                  ? (language === 'gu' ? 'NPCI પ્રમાણિત સુરક્ષિત QR કોડ' : 'NPCI Certified Authentic QR')
-                  : 'QR Format Warning'}
+                  ? loc(language, 'NPCI પ્રમાણિત સુરક્ષિત QR કોડ', 'NPCI प्रमाणित सुरक्षित QR कोड', 'NPCI Certified Authentic QR')
+                  : loc(language, 'QR ફોર્મેટ ચેતવણી', 'QR प्रारूप चेतावनी', 'QR Format Warning')}
               </p>
             </div>
           </div>
@@ -142,7 +143,7 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
           >
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-slate-600 uppercase tracking-wider">
-                {language === 'gu' ? 'સ્કેન કરેલ વિગત' : 'Scanned Payload'}
+                {loc(language, 'સ્કેન કરેલ વિગત', 'स्कैन किया विवरण', 'Scanned Payload')}
               </span>
               <span
                 className={`inline-flex items-center gap-1 text-xs px-2.5 py-0.5 rounded-full font-semibold ${
@@ -179,13 +180,17 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-400 block">Scanned Amount:</span>
+                <span className="text-xs text-slate-400 block">
+                  {loc(language, 'સ્કેન કરેલ રકમ:', 'स्कैन की गई राशि:', 'Scanned Amount:')}
+                </span>
                 <span className="font-bold text-emerald-700 text-lg">
-                  {data?.amount ? `₹${data.amount.toLocaleString('en-IN')}` : 'Variable Amount'}
+                  {data?.amount ? `₹${data.amount.toLocaleString('en-IN')}` : loc(language, 'ચલ રકમ', 'परिवर्तनीय राशि', 'Variable Amount')}
                 </span>
               </div>
               <div>
-                <span className="text-xs text-slate-400 block">Ref / Note:</span>
+                <span className="text-xs text-slate-400 block">
+                  {loc(language, 'સંદર્ભ / નોંધ:', 'संदर्भ / नोट:', 'Ref / Note:')}
+                </span>
                 <span className="text-slate-700 text-xs truncate block">
                   {data?.transactionNote || data?.transactionRef || 'N/A'}
                 </span>
@@ -196,7 +201,7 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
           {/* Party Match Selector */}
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-              {language === 'gu' ? 'ખાતાવહી ગ્રાહક સાથે જોડો' : 'Link to Ledger Party'}
+              {loc(language, 'ખાતાવહી ગ્રાહક સાથે જોડો', 'खाताबही ग्राहक से जोड़ें', 'Link to Ledger Party')}
             </label>
             <select
               value={matchedPartyId}
@@ -218,7 +223,7 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
           {pendingDuesForParty.length > 0 && (
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
-                {language === 'gu' ? 'બાકી હિસાબ સાથે મેળવો (વૈકલ્પિક)' : 'Apply to Pending Due (Optional)'}
+                {loc(language, 'બાકી હિસાબ સાથે મેળવો (વૈકલ્પિક)', 'बकाया हिसाब से लिंक करें (वैकल्पिक)', 'Apply to Pending Due (Optional)')}
               </label>
               <select
                 value={matchedDueId}
@@ -232,7 +237,9 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
                 }}
                 className="w-full px-3.5 py-2 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
               >
-                <option value="">-- {language === 'gu' ? 'સામાન્ય જમા / નવો હિસાબ' : 'Direct Credit (No specific due)'} --</option>
+                <option value="">
+                  -- {loc(language, 'સામાન્ય જમા / નવો હિસાબ', 'सामान्य जमा / नया हिसाब', 'Direct Credit (No specific due)')} --
+                </option>
                 {pendingDuesForParty.map(d => (
                   <option key={d.id} value={d.id}>
                     ₹{d.amountInRupees.toLocaleString('en-IN')} - {d.description || 'Due'} (Due: {d.dueDate})
@@ -246,7 +253,7 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                {language === 'gu' ? 'ચુકવણી રકમ (₹)' : 'Credit Amount (₹)'}
+                {loc(language, 'ચુકવણી રકમ (₹)', 'भुगतान राशि (₹)', 'Credit Amount (₹)')}
               </label>
               <input
                 type="number"
@@ -257,7 +264,7 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
             </div>
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
-                {language === 'gu' ? 'બેંક UTR / સંદર્ભ' : 'Bank UTR / Ref'}
+                {loc(language, 'બેંક UTR / સંદર્ભ', 'बैंक UTR / संदर्भ', 'Bank UTR / Ref')}
               </label>
               <input
                 type="text"
@@ -273,7 +280,9 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
             {isSuccess ? (
               <div className="w-full py-3 bg-emerald-600 text-white rounded-2xl font-bold text-center flex items-center justify-center gap-2 animate-bounce">
                 <CheckCircle2 className="w-5 h-5" />
-                <span>{language === 'gu' ? 'ખાતામાં સફળતાપૂર્વક જમા થયું!' : 'Ledger Credited Successfully!'}</span>
+                <span>
+                  {loc(language, 'ખાતામાં સફળતાપૂર્વક જમા થયું!', 'खाते में सफलतापूर्वक जमा हुआ!', 'Ledger Credited Successfully!')}
+                </span>
               </div>
             ) : (
               <button
@@ -282,9 +291,12 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
               >
                 <CheckCircle2 className="w-5 h-5" />
                 <span>
-                  {language === 'gu'
-                    ? '1-ક્લિક ખાતામાં જમા કરો (Instant Credit)'
-                    : '1-Tap Credit & Settle Ledger'}
+                  {loc(
+                    language,
+                    '1-ક્લિક ખાતામાં જમા કરો (Instant Credit)',
+                    '1-क्लिक खाते में जमा करें (Instant Credit)',
+                    '1-Tap Credit & Settle Ledger'
+                  )}
                 </span>
                 <ArrowRight className="w-4 h-4 ml-1" />
               </button>
