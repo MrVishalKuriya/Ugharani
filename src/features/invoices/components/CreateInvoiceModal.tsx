@@ -35,18 +35,18 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
     d.setDate(d.getDate() + 15);
     return d.toISOString().split('T')[0];
   });
-  const [notes, setNotes] = useState('Payment terms: Net 15 days via UPI / Bank transfer');
+  const [notes, setNotes] = useState('');
 
   const [lineItems, setLineItems] = useState<InvoiceLineItem[]>([
     {
       id: 'li_1',
-      description: 'પ્યોર સિલ્ક બાંધણી સાડી (Pure Silk Bandhani Saree)',
-      hsnCode: '5007',
-      quantity: 20,
+      description: '',
+      hsnCode: '',
+      quantity: 1,
       unit: 'Pcs',
-      rate: 750,
-      gstPercent: 5,
-      amount: 15000,
+      rate: 0,
+      gstPercent: 0,
+      amount: 0,
     },
   ]);
 
@@ -59,8 +59,26 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       setDueDate(initialInvoice.dueDate);
       setLineItems(initialInvoice.lineItems);
       setNotes(initialInvoice.notes || '');
+    } else if (isOpen) {
+      setType('SALE');
+      setPartyId(parties[0]?.id || '');
+      setInvoiceNumber(`INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
+      setInvoiceDate(new Date().toISOString().split('T')[0]);
+      setNotes('');
+      setLineItems([
+        {
+          id: `li_${Date.now()}`,
+          description: '',
+          hsnCode: '',
+          quantity: 1,
+          unit: 'Pcs',
+          rate: 0,
+          gstPercent: 0,
+          amount: 0,
+        },
+      ]);
     }
-  }, [initialInvoice, isOpen]);
+  }, [initialInvoice, isOpen, parties]);
 
   // Update due date when payment terms change
   const handleTermsChange = (days: number) => {
@@ -103,12 +121,12 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       {
         id: `li_${Date.now()}`,
         description: '',
-        hsnCode: '5208',
+        hsnCode: '',
         quantity: 1,
         unit: 'Pcs',
-        rate: 100,
-        gstPercent: 5,
-        amount: 100,
+        rate: 0,
+        gstPercent: 0,
+        amount: 0,
       },
     ]);
   };
@@ -188,22 +206,22 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-4xl overflow-hidden flex flex-col max-h-[96vh] sm:max-h-[92vh]">
         {/* Header */}
-        <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70">
+        <div className="px-4 sm:px-6 py-3.5 sm:py-4 border-b border-slate-100 flex items-center justify-between bg-slate-50/70 shrink-0">
           <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
+            <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold shrink-0">
               <FileText className="w-5 h-5" />
             </div>
             <div>
-              <h3 className="font-bold text-slate-900 text-lg">
+              <h3 className="font-bold text-slate-900 text-base sm:text-lg">
                 {initialInvoice
                   ? (language === 'gu' ? 'ઇન્વૉઇસ સુધારો (Edit Invoice)' : 'Edit ERP Invoice')
                   : (language === 'gu' ? 'નવું ERP ઇન્વૉઇસ / બિલ બનાવો' : language === 'hi' ? 'नया ERP इनवॉइस / बिल बनाएं' : 'Create New ERP Invoice')}
               </h3>
-              <p className="text-xs text-slate-500">
+              <p className="text-[11px] sm:text-xs text-slate-500">
                 {language === 'gu' ? 'GST ટેક્સ, આઇટમ લિસ્ટ અને ચુકવણી મુદત સાથે' : 'Itemized billing with GST calculation & payment terms'}
               </p>
             </div>
@@ -217,9 +235,9 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
         </div>
 
         {/* Modal Form */}
-        <form onSubmit={handleSubmit} className="p-6 overflow-y-auto space-y-5">
+        <form onSubmit={handleSubmit} className="p-3.5 sm:p-6 overflow-y-auto space-y-4 sm:space-y-5">
           {/* Top row: Type toggle & Party */}
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 sm:gap-4">
             <div>
               <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1.5">
                 {language === 'gu' ? 'ઇન્વૉઇસ પ્રકાર' : 'Invoice Type'}
@@ -315,32 +333,147 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
             </div>
           </div>
 
-          {/* Line Items Table */}
+          {/* Line Items Section */}
           <div>
-            <div className="flex items-center justify-between mb-2">
-              <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
-                ઇન્વૉઇસ આઇટમ્સ (Line Items)
-              </span>
+            <div className="flex items-center justify-between mb-2.5">
+              <div className="flex items-center gap-2">
+                <span className="text-xs font-bold text-slate-800 uppercase tracking-wider">
+                  {language === 'gu' ? 'ઇન્વૉઇસ આઇટમ્સ' : language === 'hi' ? 'इनवॉइस आइटम' : 'Line Items'}
+                </span>
+                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-blue-100 text-blue-700">
+                  {lineItems.length}
+                </span>
+              </div>
               <button
                 type="button"
                 onClick={handleAddItem}
-                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 text-xs font-bold transition-colors"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-blue-50 text-blue-700 hover:bg-blue-100 active:scale-95 text-xs font-bold transition-all border border-blue-200/60 shadow-2xs"
               >
-                <Plus className="w-3.5 h-3.5" />
-                <span>+ આઇટમ ઉમેરો</span>
+                <Plus className="w-3.5 h-3.5 stroke-[2.5]" />
+                <span>{language === 'gu' ? 'આઇટમ ઉમેરો' : language === 'hi' ? 'आइटम जोड़ें' : 'Add Item'}</span>
               </button>
             </div>
 
-            <div className="border border-slate-200 rounded-2xl overflow-hidden">
-              <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100 text-slate-600 font-semibold border-b border-slate-200">
+            {/* A) Mobile Line Item Cards (Android & Mobile View) */}
+            <div className="block md:hidden space-y-3">
+              {lineItems.map((item, idx) => (
+                <div
+                  key={item.id}
+                  className="bg-slate-50/90 border border-slate-200/90 rounded-2xl p-3 space-y-2.5 shadow-2xs"
+                >
+                  {/* Item Card Header */}
+                  <div className="flex items-center justify-between pb-2 border-b border-slate-200/70">
+                    <div className="flex items-center gap-2">
+                      <span className="w-5 h-5 rounded-lg bg-blue-600 text-white font-black text-[11px] flex items-center justify-center">
+                        {idx + 1}
+                      </span>
+                      <span className="text-xs font-bold text-slate-700">
+                        {language === 'gu' ? `આઇટમ #${idx + 1}` : `Item #${idx + 1}`}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center gap-2">
+                      <span className="text-xs font-black text-slate-900 bg-white px-2.5 py-1 rounded-lg border border-slate-200 font-mono">
+                        ₹{item.amount.toLocaleString('en-IN')}
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => handleRemoveItem(idx)}
+                        disabled={lineItems.length <= 1}
+                        className="p-1 rounded-lg text-slate-400 hover:text-rose-600 hover:bg-rose-50 disabled:opacity-25 transition-colors"
+                        title="Delete Item"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </button>
+                    </div>
+                  </div>
+
+                  {/* Full-width Description Input */}
+                  <div>
+                    <label className="block text-[11px] font-semibold text-slate-600 mb-1">
+                      {language === 'gu' ? 'આઇટમ વિગત / પ્રોડક્ટ નામ' : 'Item Description / Name'}
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={item.description}
+                      onChange={e => handleItemChange(idx, 'description', e.target.value)}
+                      placeholder={language === 'gu' ? 'પ્રોડક્ટનું નામ લખો...' : 'Enter product / item name...'}
+                      className="w-full px-3 py-2 rounded-xl border border-slate-200 bg-white text-xs font-medium focus:ring-2 focus:ring-blue-500 shadow-2xs"
+                    />
+                  </div>
+
+                  {/* 4-column compact grid for HSN, Qty, Rate, GST */}
+                  <div className="grid grid-cols-4 gap-2 pt-1">
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1 text-center">HSN</label>
+                      <input
+                        type="text"
+                        value={item.hsnCode}
+                        onChange={e => handleItemChange(idx, 'hsnCode', e.target.value)}
+                        placeholder="HSN"
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono text-center shadow-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1 text-center">
+                        {language === 'gu' ? 'જથ્થો' : 'Qty'}
+                      </label>
+                      <input
+                        type="number"
+                        min="1"
+                        value={item.quantity === 0 ? '' : item.quantity}
+                        placeholder="1"
+                        onChange={e => handleItemChange(idx, 'quantity', e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-center shadow-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1 text-right">
+                        {language === 'gu' ? 'ભાવ ₹' : 'Rate ₹'}
+                      </label>
+                      <input
+                        type="number"
+                        min="0"
+                        value={item.rate === 0 ? '' : item.rate}
+                        placeholder="0"
+                        onChange={e => handleItemChange(idx, 'rate', e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
+                        className="w-full px-1.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-bold text-right shadow-2xs"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-[10px] font-semibold text-slate-500 mb-1 text-center">GST %</label>
+                      <select
+                        value={item.gstPercent}
+                        onChange={e => handleItemChange(idx, 'gstPercent', Number(e.target.value))}
+                        className="w-full px-1 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-semibold shadow-2xs text-center"
+                      >
+                        <option value={0}>0%</option>
+                        <option value={5}>5%</option>
+                        <option value={12}>12%</option>
+                        <option value={18}>18%</option>
+                        <option value={28}>28%</option>
+                      </select>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* B) Desktop Line Items Table (Tablets & Windows View) */}
+            <div className="hidden md:block border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+              <table className="w-full text-left text-xs min-w-[680px]">
+                <thead className="bg-slate-100/80 text-slate-700 font-semibold border-b border-slate-200">
                   <tr>
-                    <th className="p-3 w-5/12">આઇટમ વિગત (Item Name)</th>
+                    <th className="p-3 w-5/12">{language === 'gu' ? 'આઇટમ વિગત (Item Name)' : 'Item Description'}</th>
                     <th className="p-3 w-2/12">HSN</th>
-                    <th className="p-3 w-1/12 text-center">જથ્થો (Qty)</th>
-                    <th className="p-3 w-2/12 text-right">ભાવ (Rate ₹)</th>
+                    <th className="p-3 w-1/12 text-center">{language === 'gu' ? 'જથ્થો (Qty)' : 'Qty'}</th>
+                    <th className="p-3 w-2/12 text-right">{language === 'gu' ? 'ભાવ (Rate ₹)' : 'Rate (₹)'}</th>
                     <th className="p-3 w-1/12 text-center">GST %</th>
-                    <th className="p-3 w-2/12 text-right">રકમ (Total ₹)</th>
+                    <th className="p-3 w-2/12 text-right">{language === 'gu' ? 'રકમ (Total ₹)' : 'Total (₹)'}</th>
                     <th className="p-3 w-12 text-center"></th>
                   </tr>
                 </thead>
@@ -353,8 +486,8 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                           required
                           value={item.description}
                           onChange={e => handleItemChange(idx, 'description', e.target.value)}
-                          placeholder="દા.ત. કોટન પ્રિન્ટેડ સાડી 50 નંગ"
-                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium"
+                          placeholder={language === 'gu' ? 'પ્રોડક્ટનું નામ લખો...' : 'Enter product / item name...'}
+                          className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-medium focus:ring-2 focus:ring-blue-500"
                         />
                       </td>
                       <td className="p-2.5">
@@ -362,7 +495,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                           type="text"
                           value={item.hsnCode}
                           onChange={e => handleItemChange(idx, 'hsnCode', e.target.value)}
-                          placeholder="5007"
+                          placeholder="HSN"
                           className="w-full px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs font-mono"
                         />
                       </td>
@@ -370,8 +503,9 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                         <input
                           type="number"
                           min="1"
-                          value={item.quantity}
-                          onChange={e => handleItemChange(idx, 'quantity', e.target.value)}
+                          value={item.quantity === 0 ? '' : item.quantity}
+                          placeholder="1"
+                          onChange={e => handleItemChange(idx, 'quantity', e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
                           className="w-16 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-center font-bold"
                         />
                       </td>
@@ -379,8 +513,9 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                         <input
                           type="number"
                           min="0"
-                          value={item.rate}
-                          onChange={e => handleItemChange(idx, 'rate', e.target.value)}
+                          value={item.rate === 0 ? '' : item.rate}
+                          placeholder="0"
+                          onChange={e => handleItemChange(idx, 'rate', e.target.value === '' ? 0 : Math.max(0, Number(e.target.value)))}
                           className="w-24 px-2 py-1.5 rounded-lg border border-slate-200 bg-white text-xs text-right font-bold"
                         />
                       </td>
@@ -394,9 +529,10 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                           <option value={5}>5%</option>
                           <option value={12}>12%</option>
                           <option value={18}>18%</option>
+                          <option value={28}>28%</option>
                         </select>
                       </td>
-                      <td className="p-2.5 text-right font-black text-slate-900">
+                      <td className="p-2.5 text-right font-black text-slate-900 font-mono">
                         ₹{item.amount.toLocaleString('en-IN')}
                       </td>
                       <td className="p-2.5 text-center">
@@ -404,7 +540,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
                           type="button"
                           onClick={() => handleRemoveItem(idx)}
                           disabled={lineItems.length <= 1}
-                          className="p-1 rounded-md text-slate-400 hover:text-rose-600 disabled:opacity-30"
+                          className="p-1.5 rounded-md text-slate-400 hover:text-rose-600 disabled:opacity-30 transition-colors"
                         >
                           <Trash2 className="w-4 h-4" />
                         </button>
@@ -417,9 +553,11 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
           </div>
 
           {/* Totals Summary Card */}
-          <div className="bg-slate-50 p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row items-center justify-between gap-4">
+          <div className="bg-slate-50/90 p-3.5 sm:p-4 rounded-2xl border border-slate-200 flex flex-col md:flex-row items-stretch md:items-center justify-between gap-4">
             <div className="flex-1 w-full">
-              <label className="block text-xs font-semibold text-slate-600 mb-1">નોંધ / શરતો (Notes / Terms)</label>
+              <label className="block text-xs font-semibold text-slate-600 mb-1">
+                {language === 'gu' ? 'નોંધ / શરતો (Notes / Terms)' : 'Notes / Terms'}
+              </label>
               <input
                 type="text"
                 value={notes}
@@ -430,35 +568,35 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
 
             <div className="w-full md:w-64 space-y-1.5 text-xs text-right">
               <div className="flex justify-between text-slate-500">
-                <span>સબટોટલ (Subtotal):</span>
-                <span className="font-semibold text-slate-800">₹{subtotal.toLocaleString('en-IN')}</span>
+                <span>{language === 'gu' ? 'સબટોટલ (Subtotal):' : 'Subtotal:'}</span>
+                <span className="font-semibold text-slate-800 font-mono">₹{subtotal.toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between text-slate-500">
-                <span>GST ટેક્સ રકમ (Tax):</span>
-                <span className="font-semibold text-slate-800">₹{Math.round(taxAmount).toLocaleString('en-IN')}</span>
+                <span>{language === 'gu' ? 'GST ટેક્સ રકમ (Tax):' : 'GST Tax:'}</span>
+                <span className="font-semibold text-slate-800 font-mono">₹{Math.round(taxAmount).toLocaleString('en-IN')}</span>
               </div>
               <div className="flex justify-between text-base font-black text-slate-900 pt-2 border-t border-slate-200">
-                <span>કુલ રકમ (Total):</span>
-                <span className="text-emerald-700">₹{totalAmount.toLocaleString('en-IN')}</span>
+                <span>{language === 'gu' ? 'કુલ રકમ (Total):' : 'Total Amount:'}</span>
+                <span className="text-emerald-700 font-mono">₹{totalAmount.toLocaleString('en-IN')}</span>
               </div>
             </div>
           </div>
 
           {/* Footer Submit */}
-          <div className="flex items-center justify-end gap-3 pt-2">
+          <div className="flex flex-col-reverse sm:flex-row items-stretch sm:items-center justify-end gap-2.5 sm:gap-3 pt-2">
             <button
               type="button"
               onClick={onClose}
-              className="px-5 py-2.5 rounded-xl border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50"
+              className="w-full sm:w-auto px-5 py-2.5 rounded-xl border border-slate-200 text-xs sm:text-sm font-semibold text-slate-600 hover:bg-slate-50 text-center"
             >
-              રદ કરો (Cancel)
+              {language === 'gu' ? 'રદ કરો (Cancel)' : 'Cancel'}
             </button>
             <button
               type="submit"
-              className="px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center gap-2"
+              className="w-full sm:w-auto px-6 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 min-h-[42px]"
             >
               <CheckCircle2 className="w-4 h-4" />
-              <span>{initialInvoice ? 'ઇન્વૉઇસ અપડેટ કરો (Update Invoice)' : 'ઇન્વૉઇસ સેવ કરો (Save Invoice)'}</span>
+              <span>{initialInvoice ? (language === 'gu' ? 'ઇન્વૉઇસ અપડેટ કરો' : 'Update Invoice') : (language === 'gu' ? 'ઇન્વૉઇસ સેવ કરો' : 'Save Invoice')}</span>
             </button>
           </div>
         </form>

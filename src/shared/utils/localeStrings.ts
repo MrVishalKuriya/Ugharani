@@ -55,8 +55,8 @@ export const UI_TRANSLATIONS = {
   },
 
   // Actions & Buttons
-  addDueEntry: { gu: '+ નવો હિસાબ ઉમેરો', hi: '+ नया हिसाब जोड़ें', en: '+ Add Due Entry' },
-  addParty: { gu: '+ નવા ગ્રાહક ઉમેરો', hi: '+ नई पार्टी जोड़ें', en: '+ Add Party' },
+  addDueEntry: { gu: 'નવો હિસાબ ઉમેરો', hi: 'नया हिसाब जोड़ें', en: 'Add Due Entry' },
+  addParty: { gu: 'નવા ગ્રાહક ઉમેરો', hi: 'नई पार्टी जोड़ें', en: 'Add Party' },
   searchDuesPlaceholder: {
     gu: 'ગ્રાહક, ફોન નંબર અથવા બિલ વિગત શોધો...',
     hi: 'ग्राहक, फोन या बिल विवरण खोजें...',

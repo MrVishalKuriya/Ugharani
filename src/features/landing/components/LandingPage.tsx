@@ -25,6 +25,13 @@ import {
 } from 'lucide-react';
 import { PrivacyPolicyModal } from './PrivacyPolicyModal';
 import { TermsOfServiceModal } from './TermsOfServiceModal';
+import { 
+  ShaderBackdrop, 
+  CountUp, 
+  SpotlightCard, 
+  MagneticButton,
+  BrandLogo
+} from '../../../shared/components';
 
 interface LandingPageProps {
   language: 'gu' | 'hi' | 'en';
@@ -62,15 +69,16 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-800 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
-      {/* 1. Sticky Navigation Header */}
-      <header className="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-slate-200/80">
+    <div className="relative min-h-screen text-slate-800 flex flex-col font-sans selection:bg-blue-100 selection:text-blue-900">
+      {/* 1. Ambient WebGL Shader Canvas from Shaders.com */}
+      <ShaderBackdrop interactive={true} />
+
+      {/* 2. Sticky Navigation Header */}
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-20 flex items-center justify-between">
           {/* Logo & Brand */}
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 text-white flex items-center justify-center font-black text-xl shadow-md shadow-blue-500/20">
-              ઉ
-            </div>
+            <BrandLogo size={42} animated />
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="font-extrabold text-slate-900 text-lg tracking-tight">ઉઘરાણી</span>
@@ -103,14 +111,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           {/* Right Header Actions */}
           <div className="flex items-center gap-2 sm:gap-3">
             {/* Language Switcher Dropdown / Buttons */}
-            <div className="flex items-center p-1 bg-slate-100 rounded-xl border border-slate-200">
+            <div className="flex items-center p-1 bg-white/70 backdrop-blur-sm rounded-xl border border-slate-200">
               {(['gu', 'hi', 'en'] as const).map(l => (
                 <button
                   key={l}
                   onClick={() => onLanguageChange(l)}
                   className={`px-2.5 py-1 text-xs font-bold rounded-lg transition-all ${
                     language === l
-                      ? 'bg-white text-blue-700 shadow-xs'
+                      ? 'bg-blue-600 text-white shadow-xs'
                       : 'text-slate-500 hover:text-slate-800'
                   }`}
                 >
@@ -119,8 +127,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ))}
             </div>
 
-            {/* Primary Action Button */}
-            <button
+            {/* Primary Action Button with Magnetic micro-interaction */}
+            <MagneticButton
               onClick={handleAction}
               className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition-all"
             >
@@ -152,19 +160,19 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   <span>{language === 'gu' ? 'Google સાઇન-ઇન' : 'Sign in with Google'}</span>
                 </>
               )}
-            </button>
+            </MagneticButton>
           </div>
         </div>
       </header>
 
-      {/* 2. Hero Section */}
-      <section className="relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-28 bg-gradient-to-b from-white via-blue-50/30 to-slate-50">
+      {/* 3. Hero Section */}
+      <section className="relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-28">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
             
             {/* Left Content Column */}
             <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50 border border-blue-200/80 text-blue-700 text-xs font-bold">
+              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/90 backdrop-blur-xs border border-blue-200/80 text-blue-700 text-xs font-bold shadow-xs">
                 <Sparkles size={14} className="text-blue-600 animate-pulse" />
                 <span>
                   {language === 'gu'
@@ -197,7 +205,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
               {/* CTAs */}
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
-                <button
+                <MagneticButton
                   onClick={handleAction}
                   className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-xl shadow-blue-500/25 hover:shadow-blue-500/35 transition-all transform hover:-translate-y-0.5"
                 >
@@ -207,11 +215,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                       : (language === 'gu' ? 'Google સાથે મફત શરૂ કરો' : 'Start Free with Google')}
                   </span>
                   <ArrowRight size={17} />
-                </button>
+                </MagneticButton>
 
                 <a
                   href="#features"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-xs transition-all"
+                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white/85 backdrop-blur-md border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-xs transition-all"
                 >
                   <span>{language === 'gu' ? 'બધા ફીચર્સ જુઓ' : 'Explore Features'}</span>
                   <ChevronDown size={15} className="text-slate-400" />
@@ -235,11 +243,14 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
             </div>
 
-            {/* Right Interactive Mockup Column */}
+            {/* Right Interactive Mockup Column with Spotlight & CountUp */}
             <div className="lg:col-span-5 relative">
-              <div className="relative mx-auto max-w-sm rounded-3xl bg-white p-5 shadow-2xl border border-slate-200/90 space-y-4">
+              <SpotlightCard
+                variant="blue"
+                className="relative mx-auto max-w-sm rounded-3xl p-5 shadow-2xl border-slate-200/90 space-y-4"
+              >
                 {/* Mock Card: Summary Header */}
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3">
+                <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3 shadow-md">
                   <div className="flex items-center justify-between text-xs text-slate-300">
                     <span className="font-semibold">શ્રી ગણેશ ટેક્સટાઇલ્સ (Demo)</span>
                     <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
@@ -248,16 +259,20 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </div>
                   <div>
                     <span className="text-[11px] text-slate-400 block uppercase font-medium">તમારે લેવાના (Receivables)</span>
-                    <span className="text-2xl font-black text-emerald-400">₹34,500</span>
+                    <div className="text-2xl font-black text-emerald-400">
+                      <CountUp value={34500} prefix="₹" />
+                    </div>
                   </div>
                   <div className="pt-1 flex items-center justify-between text-[11px] text-slate-300 border-t border-slate-700">
                     <span>ગ્રાહકો: 14 પક્ષકારો</span>
-                    <span className="text-slate-400">આપવાના: ₹12,000</span>
+                    <span className="text-slate-400">
+                      આપવાના: <CountUp value={12000} prefix="₹" />
+                    </span>
                   </div>
                 </div>
 
                 {/* Mock Item 1: Live Transliteration Demo (Demo Customer 1) */}
-                <div className="p-3.5 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200/80 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
                       રાશ
@@ -272,13 +287,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-sm text-rose-600 block leading-tight">₹4,500</span>
+                    <div className="font-bold text-sm text-rose-600 block leading-tight">
+                      <CountUp value={4500} prefix="₹" />
+                    </div>
                     <span className="text-[9px] font-bold text-rose-500 uppercase tracking-tight">લેવાના (GET)</span>
                   </div>
                 </div>
 
                 {/* Mock Item 2: Demo Customer 2 */}
-                <div className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
+                <div className="p-3 rounded-2xl bg-white/70 border border-slate-200/80 flex items-center justify-between">
                   <div className="flex items-center gap-3">
                     <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
                       પ્રપ
@@ -293,13 +310,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </div>
                   </div>
                   <div className="text-right">
-                    <span className="font-bold text-xs text-emerald-600 block leading-tight">₹2,100</span>
+                    <div className="font-bold text-xs text-emerald-600 block leading-tight">
+                      <CountUp value={2100} prefix="₹" />
+                    </div>
                     <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-tight">આપવાના (GIVE)</span>
                   </div>
                 </div>
 
                 {/* Mock Item: WhatsApp Reminder Preview */}
-                <div className="p-3.5 rounded-2xl bg-emerald-50/70 border border-emerald-200 text-xs text-emerald-950 space-y-2">
+                <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950 space-y-2">
                   <div className="flex items-center gap-1.5 font-bold text-emerald-800">
                     <MessageCircle size={15} className="text-emerald-600" />
                     <span>WhatsApp ૧-ક્લિક રીમાઇન્ડર</span>
@@ -319,15 +338,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                     </span>
                   </div>
                 </div>
-              </div>
+              </SpotlightCard>
             </div>
 
           </div>
         </div>
       </section>
 
-      {/* 3. Features Section ("fechars") */}
-      <section id="features" className="py-20 bg-white border-t border-slate-200/80">
+      {/* 4. Features Section with SpotlightCards */}
+      <section id="features" className="py-20 bg-white/70 backdrop-blur-md border-t border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -346,10 +365,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </p>
           </div>
 
-          {/* Feature Grid */}
+          {/* Feature Grid with SpotlightCards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
             {/* Feature 1 */}
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 hover:border-blue-300 hover:shadow-lg transition-all space-y-3">
+            <SpotlightCard variant="blue" className="p-6 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
                 <Receipt size={24} />
               </div>
@@ -361,10 +380,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'ગ્રાહકો પાસેથી "લેવાના" અને સપ્લાયરોને "આપવાના" હિસાબનું ૧૦૦% ચોક્કસ ચોખ્ખું બેલેન્સ (Net Balance) ઓટોમેટિક ગણાઈ જાય છે.'
                   : 'Automated credit and debit ledger computation. Know your exact net receivables and payables without manual accounting books.'}
               </p>
-            </div>
+            </SpotlightCard>
 
             {/* Feature 2 */}
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 hover:border-emerald-300 hover:shadow-lg transition-all space-y-3">
+            <SpotlightCard variant="emerald" className="p-6 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
                 <QrCode size={24} />
               </div>
@@ -376,11 +395,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'દરેક બિલ મુજબ ચોક્કસ રકમ સાથેનો UPI QR કોડ જનરેટ થાય છે. Google Pay, PhonePe, Paytm કે BHIM થી પૈસા સીધા તમારા બેંક ખાતામાં જમા થાય છે.'
                   : 'Generate bill-specific dynamic QR codes compliant with NPCI specifications. Direct merchant bank settlements with zero transaction fees.'}
               </p>
-            </div>
+            </SpotlightCard>
 
             {/* Feature 3 */}
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 hover:border-green-300 hover:shadow-lg transition-all space-y-3">
-              <div className="w-12 h-12 rounded-2xl bg-green-100 text-green-700 flex items-center justify-center font-bold">
+            <SpotlightCard variant="emerald" className="p-6 space-y-3">
+              <div className="w-12 h-12 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
                 <MessageCircle size={24} />
               </div>
               <h3 className="font-bold text-slate-900 text-base">
@@ -391,10 +410,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'ગ્રાહકને સન્માનપૂર્વક ગુજરાતી, હિન્દી કે અંગ્રેજીમાં બાકી રકમની સીધી UPI ચુકવણી લિંક સાથે WhatsApp મેસેજ મોકલી શકાય છે.'
                   : 'Send respectful payment reminders with automated deep-linked UPI payment URLs directly to customer WhatsApp with one tap.'}
               </p>
-            </div>
+            </SpotlightCard>
 
             {/* Feature 4 */}
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:shadow-lg transition-all space-y-3">
+            <SpotlightCard variant="blue" className="p-6 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
                 <Globe size={24} />
               </div>
@@ -406,10 +425,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'અંગ્રેજીમાં લખેલા ગ્રાહકના નામ ભાષા સ્વિચ કરતાં જ આપમેળે ગુજરાતી અથવા હિન્દીમાં કન્વર્ટ થઈ જાય છે (દા.ત. "naman" ➡️ "નમન").'
                   : 'Instant bidirectional transliteration engine converts English names and locations into regional Gujarati and Hindi scripts dynamically.'}
               </p>
-            </div>
+            </SpotlightCard>
 
             {/* Feature 5 */}
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 hover:border-amber-300 hover:shadow-lg transition-all space-y-3">
+            <SpotlightCard variant="default" className="p-6 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
                 <Users size={24} />
               </div>
@@ -421,10 +440,10 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'જો તમારી પાસે એક કરતાં વધુ દુકાન કે પેઢી હોય, તો એક જ ડિવાઇસમાંથી એકાઉન્ટ સ્વિચ કરી શકો છો અને બિનજરૂરી ખાતા રિમૂવ કરી શકો છો.'
                   : 'Manage multiple businesses, branches, or family firms in one interface. Switch accounts instantly or remove obsolete profiles safely.'}
               </p>
-            </div>
+            </SpotlightCard>
 
             {/* Feature 6 */}
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 hover:border-purple-300 hover:shadow-lg transition-all space-y-3">
+            <SpotlightCard variant="default" className="p-6 space-y-3">
               <div className="w-12 h-12 rounded-2xl bg-purple-100 text-purple-700 flex items-center justify-center font-bold">
                 <KeyRound size={24} />
               </div>
@@ -436,13 +455,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'તમારી ખાતાવહી કોઈપણ ખોલી ન શકે તે માટે ૪-અંકનો સુરક્ષા PIN લૉક અને નકલી પેમેન્ટ સ્ક્રીનશોટથી બચવા માટે બેંક UTR નંબર ચેકર સિસ્ટમ.'
                   : 'Secure your app with a 4-digit PIN lock screen, verify 12-digit bank reference numbers (UTR) against tampering, and export offline backups.'}
               </p>
-            </div>
+            </SpotlightCard>
           </div>
         </div>
       </section>
 
-      {/* 4. Future Paid Plans & Pricing Section ("and in fuchrs is ped") */}
-      <section id="pricing" className="py-20 bg-slate-50 border-t border-slate-200/80">
+      {/* 5. Future Paid Plans & Pricing Section with SpotlightCards */}
+      <section id="pricing" className="py-20 bg-slate-50/70 backdrop-blur-md border-t border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Section Header */}
           <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -451,51 +470,53 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </span>
             <h2 className="text-2xl sm:text-4xl font-extrabold text-slate-900 tracking-tight">
               {language === 'gu'
-                ? 'હાલમાં ૧૦૦% મફત • ભવિષ્યમાં એડવાન્સ્ડ પેઇડ ફીચર્સ'
-                : '100% Free Today • Sustainable Pro Plans Tomorrow'}
+                ? 'હાલમાં ૧૦૦% મફત, ભવિષ્યમાં પરવડે તેવા પ્લાન્સ'
+                : 'Free Today, Transparent & Affordable Tomorrow'}
             </h2>
             <p className="text-xs sm:text-sm text-slate-500 leading-relaxed">
               {language === 'gu'
-                ? 'અમે પારદર્શિતામાં માનીએ છીએ: હાલના તમામ કોર ફીચર્સ શરૂઆતના વેપારીઓ માટે મફત છે. ભવિષ્યમાં પ્રીમિયમ ક્લાઉડ સિંક અને SMS પેઇડ સબસ્ક્રિપ્શન મોડેલમાં આવશે.'
-                : 'Complete transparency: core bookkeeping is free for early adopters. In the future, advanced automated SMS, cloud multi-device sync, and GST modules will be offered under affordable Pro plans.'}
+                ? 'હાલના તમામ વેપારીઓ માટે મૂળભૂત ખાતાવહી હંમેશા મફત રહેશે. વધારાની અદ્યતન સુવિધાઓ માટે ભવિષ્યમાં પ્રીમિયમ પ્લાન રજૂ થશે.'
+                : 'All foundational ledger tools remain perpetually free. Optional paid upgrades will support automated cloud sync and enterprise invoicing.'}
             </p>
           </div>
 
-          {/* Pricing Grid */}
+          {/* Pricing Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8 items-stretch">
-            {/* Plan 1: Free Starter */}
-            <div className="rounded-3xl bg-white p-7 border-2 border-emerald-500 shadow-md flex flex-col justify-between relative">
-              <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-emerald-500 text-white font-bold text-[10px] uppercase tracking-wider">
-                {language === 'gu' ? 'હાલમાં સક્રિય (Active)' : 'Active Plan'}
-              </div>
-
+            {/* Plan 1: Starter Free (Current) */}
+            <SpotlightCard
+              variant="emerald"
+              className="p-7 border-emerald-300 shadow-sm flex flex-col justify-between relative"
+            >
               <div className="space-y-4">
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-extrabold uppercase tracking-wide">
+                  {language === 'gu' ? 'હાલમાં ચાલુ (ACTIVE NOW)' : 'ACTIVE NOW'}
+                </div>
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-xl">
-                    {language === 'gu' ? 'સ્ટાર્ટર ખાતાવહી' : 'Starter Free'}
+                    {language === 'gu' ? 'મફત સ્ટાર્ટર (Free Starter)' : 'Free Starter'}
                   </h3>
                   <p className="text-xs text-slate-500 mt-1">
-                    {language === 'gu' ? 'દરેક નાના વેપારી અને દુકાનદાર માટે' : 'For individual retailers and shops'}
+                    {language === 'gu' ? 'નાના વેપારીઓ અને દુકાનદારો માટે' : 'For individual retailers & merchants'}
                   </p>
                 </div>
 
                 <div className="flex items-baseline gap-1">
                   <span className="text-4xl font-black text-slate-900">₹0</span>
-                  <span className="text-xs text-slate-400 font-semibold">/ {language === 'gu' ? 'હંમેશ માટે મફત' : 'Lifetime Free'}</span>
+                  <span className="text-xs text-slate-400 font-semibold">/ {language === 'gu' ? 'જીવનભર મફત' : 'Lifetime Free'}</span>
                 </div>
 
                 <ul className="space-y-2.5 pt-2 text-xs text-slate-700">
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                    <span>{language === 'gu' ? 'અમર્યાદિત ગ્રાહકો અને બાકી હિસાબ' : 'Unlimited customers & dues'}</span>
+                    <span>{language === 'gu' ? 'અનલિમિટેડ ગ્રાહકો અને લેણાં હિસાબ' : 'Unlimited customers & due records'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                    <span>{language === 'gu' ? 'ડાયનેમિક NPCI UPI QR કોડ જનરેશન' : 'Dynamic UPI QR generation'}</span>
+                    <span>{language === 'gu' ? 'ડાયનેમિક NPCI UPI QR કોડ્સ (Zero Fee)' : 'Dynamic UPI QR codes (Zero fees)'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                    <span>{language === 'gu' ? '૧-ક્લિક WhatsApp પેમેન્ટ રિમાઇન્ડર્સ' : '1-Click WhatsApp payment reminders'}</span>
+                    <span>{language === 'gu' ? 'WhatsApp ૧-ક્લિક UPI રિમાઇન્ડર મેસેજ' : 'WhatsApp 1-click reminders'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
@@ -516,10 +537,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {isLoggedIn ? (language === 'gu' ? 'ડેશબોર્ડ પર જાઓ' : 'Go to Dashboard') : (language === 'gu' ? 'હમણાં મફત વાપરો' : 'Use Free Now')}
                 </button>
               </div>
-            </div>
+            </SpotlightCard>
 
             {/* Plan 2: Pro Business (Active via Code) */}
-            <div className="rounded-3xl bg-white p-7 border-2 border-amber-400 shadow-lg flex flex-col justify-between relative">
+            <SpotlightCard
+              variant="default"
+              className="p-7 border-2 border-amber-400 shadow-xl flex flex-col justify-between relative bg-white/95"
+            >
               <div className="absolute -top-3.5 right-6 px-3 py-1 rounded-full bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 font-extrabold text-[10px] uppercase tracking-wider shadow-xs">
                 {language === 'gu' ? 'કોડ સાથે સક્રિય (AVAILABLE WITH CODE)' : 'ACTIVE WITH PRO CODE'}
               </div>
@@ -569,18 +593,21 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </div>
 
               <div className="pt-6">
-                <button
+                <MagneticButton
                   onClick={onOpenApp}
                   className="w-full py-3 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-600 hover:to-yellow-600 text-slate-950 font-black text-xs transition-all shadow-md hover:shadow-lg flex items-center justify-center gap-1.5"
                 >
                   <Sparkles size={14} />
                   <span>{language === 'gu' ? 'એપ્લિકેશનમાં પ્રો કોડ સક્રિય કરો' : 'Redeem Pro Code in App'}</span>
-                </button>
+                </MagneticButton>
               </div>
-            </div>
+            </SpotlightCard>
 
             {/* Plan 3: Enterprise */}
-            <div className="rounded-3xl bg-white p-7 border border-slate-200 shadow-xs flex flex-col justify-between">
+            <SpotlightCard
+              variant="blue"
+              className="p-7 border border-slate-200 shadow-xs flex flex-col justify-between"
+            >
               <div className="space-y-4">
                 <div>
                   <h3 className="font-extrabold text-slate-900 text-xl">
@@ -620,13 +647,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   {language === 'gu' ? 'સંપર્ક કરો (Contact Us)' : 'Contact Sales'}
                 </a>
               </div>
-            </div>
+            </SpotlightCard>
           </div>
         </div>
       </section>
 
-      {/* 5. Privacy & Security Section ("Privesiy and polisys") */}
-      <section id="privacy" className="py-20 bg-white border-t border-slate-200/80">
+      {/* 6. Privacy & Security Section with SpotlightCards */}
+      <section id="privacy" className="py-20 bg-white/70 backdrop-blur-md border-t border-slate-200/80">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-12">
           {/* Header */}
           <div className="text-center max-w-3xl mx-auto space-y-3">
@@ -647,7 +674,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 
           {/* Privacy Cards Grid */}
           <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3">
+            <SpotlightCard variant="blue" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-2xl bg-blue-100 text-blue-700 flex items-center justify-center font-bold">
                 <Database size={20} />
               </div>
@@ -659,9 +686,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'ગ્રાહકોની યાદી, ફોન નંબરો અને બાકી હિસાબ તમારા પોતાના ફોન/કમ્પ્યુટરના લોકલ સ્ટોરેજમાં રહે છે. અમારું સર્વર તમારા ગ્રાહકોના વ્યક્તિગત સંપર્કો સ્ટોર કરતું નથી.'
                   : 'Customer phone numbers and dues remain securely in your local browser sandbox. We never harvest, monetize, or sell merchant contacts to third parties.'}
               </p>
-            </div>
+            </SpotlightCard>
 
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3">
+            <SpotlightCard variant="emerald" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-bold">
                 <ShieldCheck size={20} />
               </div>
@@ -673,9 +700,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'ઉઘરાણી એપ કોઈપણ પેમેન્ટ પોતાના ખાતામાં રોકી રાખતી નથી. પૈસા ગ્રાહકના બેંક ખાતામાંથી સીધા તમારા વેપારી UPI ID માં જમા થાય છે.'
                   : 'We do not escrow or pool money. QR codes directly trigger NPCI UPI inter-bank routing directly into your registered merchant VPA.'}
               </p>
-            </div>
+            </SpotlightCard>
 
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3">
+            <SpotlightCard variant="blue" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-2xl bg-indigo-100 text-indigo-700 flex items-center justify-center font-bold">
                 <Globe size={20} />
               </div>
@@ -687,9 +714,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'Google Sign-In ફક્ત સુરક્ષિત વેપારી લોગિન (Name, Email, Profile Picture) માટે વપરાય છે. એપ તમારા પર્સનલ ઇમેઇલ્સ કે ફાઇલો ક્યારેય વાંચતી નથી.'
                   : 'We strictly request basic Google identity scopes (name and email) solely to authenticate multi-tenant merchant sessions.'}
               </p>
-            </div>
+            </SpotlightCard>
 
-            <div className="p-6 rounded-3xl bg-slate-50 border border-slate-200 space-y-3">
+            <SpotlightCard variant="default" className="p-6 space-y-3">
               <div className="w-10 h-10 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center font-bold">
                 <Download size={20} />
               </div>
@@ -701,11 +728,11 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   ? 'તમે ગમે ત્યારે તમારો હિસાબ સુરક્ષિત JSON ફાઇલ તરીકે ડાઉનલોડ કરી શકો છો અથવા ૧-ક્લિકમાં ડિવાઇસમાંથી હંમેશ માટે બધો ડેટા ડિલીટ કરી શકો છો.'
                   : 'You have full sovereignty over your records. Download your raw database backup anytime, or permanently wipe all session records.'}
               </p>
-            </div>
+            </SpotlightCard>
           </div>
 
           {/* Policy Document Modal Triggers */}
-          <div className="p-6 rounded-3xl bg-blue-50/60 border border-blue-200 flex flex-col sm:flex-row items-center justify-between gap-4">
+          <div className="p-6 rounded-3xl bg-blue-50/70 border border-blue-200 flex flex-col sm:flex-row items-center justify-between gap-4">
             <div>
               <h4 className="font-bold text-slate-900 text-sm">
                 {language === 'gu' ? 'સંપૂર્ણ કાયદેસર દસ્તાવેજો અને નીતિઓ વાંચો:' : 'Review Official Policy Documents:'}
@@ -732,8 +759,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 6. FAQ Section */}
-      <section id="faq" className="py-20 bg-slate-50 border-t border-slate-200/80">
+      {/* 7. FAQ Section */}
+      <section id="faq" className="py-20 bg-slate-50/70 backdrop-blur-md border-t border-slate-200/80">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-10">
           <div className="text-center space-y-2">
             <span className="text-xs uppercase font-extrabold tracking-wider px-3 py-1 rounded-full bg-slate-200 text-slate-700">
@@ -773,7 +800,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             ].map((faq, idx) => (
               <div
                 key={idx}
-                className="bg-white rounded-2xl border border-slate-200 overflow-hidden transition-all shadow-xs"
+                className="bg-white/85 backdrop-blur-md rounded-2xl border border-slate-200 overflow-hidden transition-all shadow-xs"
               >
                 <button
                   type="button"
@@ -797,7 +824,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         </div>
       </section>
 
-      {/* 7. Bottom CTA Banner */}
+      {/* 8. Bottom CTA Banner */}
       <section className="py-16 bg-gradient-to-r from-blue-600 to-indigo-700 text-white text-center">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 space-y-6">
           <h2 className="text-2xl sm:text-4xl font-extrabold tracking-tight">
@@ -811,7 +838,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               : 'Zero hidden fees. Zero credit card needed. Start organizing your business receivables in less than 60 seconds.'}
           </p>
           <div className="pt-2">
-            <button
+            <MagneticButton
               onClick={handleAction}
               className="inline-flex items-center gap-2 px-8 py-4 rounded-2xl bg-white hover:bg-slate-100 text-blue-700 font-extrabold text-sm shadow-xl transition-all transform hover:-translate-y-0.5"
             >
@@ -821,19 +848,17 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   : (language === 'gu' ? 'Google થી તુરંત શરૂ કરો' : 'Get Started Free with Google')}
               </span>
               <ArrowRight size={17} />
-            </button>
+            </MagneticButton>
           </div>
         </div>
       </section>
 
-      {/* 8. Footer */}
-      <footer className="bg-slate-900 text-slate-400 text-xs py-12 border-t border-slate-800">
+      {/* 9. Footer */}
+      <footer className="bg-slate-900/95 backdrop-blur-md text-slate-400 text-xs py-12 border-t border-slate-800">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-8">
           <div className="flex flex-col sm:flex-row items-center justify-between gap-6">
             <div className="flex items-center gap-3">
-              <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-bold text-base">
-                ઉ
-              </div>
+              <BrandLogo size={34} />
               <span className="font-extrabold text-white text-base">ઉઘરાણી (Ugharani)</span>
             </div>
 

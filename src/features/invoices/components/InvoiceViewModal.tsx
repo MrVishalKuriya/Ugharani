@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { InvoiceEntity, UserAccount } from '../../../shared/types';
 import { X, Printer, MessageCircle, CheckCircle2, ShieldCheck, Building2, QrCode } from 'lucide-react';
 import { formatPartyName, formatDescription, AppLanguage } from '../../../shared/utils/localeStrings';
+import { BrandLogo } from '../../../shared/components/BrandLogo';
 
 interface InvoiceViewModalProps {
   isOpen: boolean;
@@ -65,21 +66,21 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[96vh] sm:max-h-[92vh]">
         {/* Top Action Toolbar */}
-        <div className="px-6 py-3.5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
+        <div className="px-4 sm:px-6 py-3 sm:py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/80 shrink-0">
           <div className="flex items-center gap-2">
             <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider ${
+              className={`px-2.5 py-0.5 rounded-full text-[11px] sm:text-xs font-bold uppercase tracking-wider ${
                 isSale ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
               }`}
             >
               {isSale ? 'ટેક્સ ઇન્વૉઇસ (Tax Invoice)' : 'ખરીદી બિલ (Purchase Bill)'}
             </span>
             <span
-              className={`px-2.5 py-0.5 rounded-full text-xs font-semibold ${
+              className={`px-2 py-0.5 rounded-full text-[11px] sm:text-xs font-semibold ${
                 invoice.status === 'PAID'
                   ? 'bg-emerald-100 text-emerald-800'
                   : invoice.status === 'OVERDUE'
@@ -94,19 +95,20 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
           <div className="flex items-center gap-2">
             <button
               onClick={handlePrint}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
               title="Print Invoice"
             >
               <Printer className="w-3.5 h-3.5" />
-              <span>પ્રિન્ટ (Print)</span>
+              <span className="hidden sm:inline">પ્રિન્ટ (Print)</span>
+              <span className="inline sm:hidden">પ્રિન્ટ</span>
             </button>
 
             <button
               onClick={handleWhatsApp}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors border border-emerald-200"
+              className="inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 text-xs font-bold transition-colors border border-emerald-200"
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              <span>WhatsApp શેર</span>
+              <span>WhatsApp</span>
             </button>
 
             <button
@@ -119,14 +121,12 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
         </div>
 
         {/* Invoice Printable Viewport */}
-        <div className="p-6 sm:p-8 overflow-y-auto space-y-6 print:p-0">
+        <div className="p-4 sm:p-8 overflow-y-auto space-y-5 sm:space-y-6 print:p-0">
           {/* Letterhead & Invoice Metadata */}
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
             <div>
               <div className="flex items-center gap-2 mb-1">
-                <div className="w-8 h-8 rounded-xl bg-blue-600 text-white flex items-center justify-center font-black text-sm">
-                  ઉ
-                </div>
+                <BrandLogo size={32} />
                 <h2 className="font-extrabold text-slate-900 text-xl">{merchant.businessName}</h2>
               </div>
               <p className="text-xs text-slate-500">{merchant.address || 'Surat Textile Market, Surat, Gujarat'}</p>
@@ -159,34 +159,64 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
             </div>
           </div>
 
-          {/* Line Items Table */}
-          <div className="border border-slate-200 rounded-2xl overflow-hidden">
-            <table className="w-full text-left text-xs">
-              <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                <tr>
-                  <th className="p-3">ક્રમ</th>
-                  <th className="p-3">આઇટમ વિગત (Description)</th>
-                  <th className="p-3 text-center">HSN</th>
-                  <th className="p-3 text-center">જથ્થો (Qty)</th>
-                  <th className="p-3 text-right">ભાવ (Rate ₹)</th>
-                  <th className="p-3 text-center">GST</th>
-                  <th className="p-3 text-right">કુલ (Amount ₹)</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {invoice.lineItems.map((item, idx) => (
-                  <tr key={item.id} className="hover:bg-slate-50/50">
-                    <td className="p-3 font-semibold text-slate-400">{idx + 1}</td>
-                    <td className="p-3 font-semibold text-slate-900">{formatDescription(item.description, language)}</td>
-                    <td className="p-3 text-center font-mono text-slate-500">{item.hsnCode || '-'}</td>
-                    <td className="p-3 text-center font-bold text-slate-800">{item.quantity} {item.unit}</td>
-                    <td className="p-3 text-right text-slate-700">₹{item.rate.toLocaleString('en-IN')}</td>
-                    <td className="p-3 text-center font-medium text-slate-600">{item.gstPercent}%</td>
-                    <td className="p-3 text-right font-black text-slate-900">₹{item.amount.toLocaleString('en-IN')}</td>
+          {/* Line Items Section (Mobile Cards + Desktop Table) */}
+          <div className="space-y-2">
+            <span className="text-xs font-bold text-slate-800 uppercase tracking-wider block">
+              {language === 'gu' ? 'ઇન્વૉઇસ આઇટમ્સ (Line Items)' : 'Invoice Line Items'}
+            </span>
+
+            {/* Mobile Line Items Cards (Android & Phone View) */}
+            <div className="block md:hidden space-y-2.5">
+              {invoice.lineItems.map((item, idx) => (
+                <div key={item.id} className="bg-slate-50/90 border border-slate-200 rounded-2xl p-3 space-y-2">
+                  <div className="flex items-center justify-between pb-1.5 border-b border-slate-200/70">
+                    <span className="text-xs font-bold text-slate-900">
+                      {idx + 1}. {formatDescription(item.description, language)}
+                    </span>
+                    <span className="text-xs font-black text-slate-900 font-mono">
+                      ₹{item.amount.toLocaleString('en-IN')}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between text-[11px] text-slate-600">
+                    <span>HSN: <strong className="font-mono text-slate-800">{item.hsnCode || '-'}</strong></span>
+                    <span>{item.quantity} {item.unit} × ₹{item.rate.toLocaleString('en-IN')}</span>
+                    <span className="bg-blue-50 text-blue-700 px-1.5 py-0.5 rounded font-semibold text-[10px]">
+                      GST {item.gstPercent}%
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table View (Tablets & Windows View) */}
+            <div className="hidden md:block border border-slate-200 rounded-2xl overflow-x-auto shadow-2xs">
+              <table className="w-full text-left text-xs min-w-[580px]">
+                <thead className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
+                  <tr>
+                    <th className="p-3">ક્રમ</th>
+                    <th className="p-3">આઇટમ વિગત (Description)</th>
+                    <th className="p-3 text-center">HSN</th>
+                    <th className="p-3 text-center">જથ્થો (Qty)</th>
+                    <th className="p-3 text-right">ભાવ (Rate ₹)</th>
+                    <th className="p-3 text-center">GST</th>
+                    <th className="p-3 text-right">કુલ (Amount ₹)</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody className="divide-y divide-slate-100">
+                  {invoice.lineItems.map((item, idx) => (
+                    <tr key={item.id} className="hover:bg-slate-50/50">
+                      <td className="p-3 font-semibold text-slate-400">{idx + 1}</td>
+                      <td className="p-3 font-semibold text-slate-900">{formatDescription(item.description, language)}</td>
+                      <td className="p-3 text-center font-mono text-slate-500">{item.hsnCode || '-'}</td>
+                      <td className="p-3 text-center font-bold text-slate-800">{item.quantity} {item.unit}</td>
+                      <td className="p-3 text-right text-slate-700">₹{item.rate.toLocaleString('en-IN')}</td>
+                      <td className="p-3 text-center font-medium text-slate-600">{item.gstPercent}%</td>
+                      <td className="p-3 text-right font-black text-slate-900">₹{item.amount.toLocaleString('en-IN')}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
 
           {/* Calculations & Summary */}
@@ -221,7 +251,7 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
         </div>
 
         {/* Footer Payment & Settlement Bar */}
-        <div className="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div className="p-3.5 sm:p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 shrink-0">
           {invoice.balanceDue > 0 ? (
             <>
               {!showSettleInput ? (

@@ -2,19 +2,23 @@ import React, { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation, Navigate, useParams } from 'react-router-dom';
 import { useAuth, AccountSwitcherModal, GoogleSignInCard } from './features/auth';
 import { useCustomers, CustomerCard, CustomerDetailModal, AddCustomerDialog } from './features/customers';
-import { useDues, DuesLedger } from './features/dues';
+import { useDues, DuesLedger, AddDueModal } from './features/dues';
 import { usePayments, CheckPaymentHub, PaymentVerificationModal } from './features/payments';
 import { QrScannerModal, ScanPaymentFab } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
-import { InvoiceList } from './features/invoices';
+import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
 import { 
   TopNavbar, 
-  BottomTabBar, 
   MainTabType, 
   QrCodeModal, 
-  SecurityLockScreen,
-  FeatureTourModal 
+  SecurityLockScreen, 
+  FeatureTourModal,
+  ShaderBackdrop,
+  DesktopSidebar,
+  MobileDock,
+  CommandPalette,
+  ContextualActionFab,
 } from './shared/components';
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
 import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
@@ -48,6 +52,15 @@ export function App() {
     }
   };
 
+  // Windows Desktop Sidebar Collapsed State
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem('ugharani_sidebar_collapsed') === 'true';
+    } catch {
+      return false;
+    }
+  });
+
   // Modals state
   const [isAccountSwitcherOpen, setIsAccountSwitcherOpen] = useState(false);
   const [isQrScannerOpen, setIsQrScannerOpen] = useState(false);
@@ -55,9 +68,24 @@ export function App() {
   const [selectedDueForQr, setSelectedDueForQr] = useState<DueEntity | null>(null);
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState<CustomerEntity | null>(null);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [isAddDueOpen, setIsAddDueOpen] = useState(false);
+  const [isCreateInvoiceOpen, setIsCreateInvoiceOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
+  const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+
+  // Global Ctrl+K / Cmd+K listener
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setIsCommandPaletteOpen(prev => !prev);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, []);
 
   // Customer search state for customers tab
   const [customerSearch, setCustomerSearch] = useState('');
@@ -225,266 +253,309 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col font-sans pb-28 sm:pb-24 select-none">
-      {/* Top Google Header */}
-      <TopNavbar
-        currentUser={currentUser}
+    <div className="relative min-h-screen text-slate-900 flex font-sans select-none overflow-x-hidden">
+      {/* 1. Ambient WebGL Shader Canvas from Shaders.com */}
+      <ShaderBackdrop interactive={true} />
+
+      {/* 2. Windows / Desktop Collapsible Sidebar (>= 1024px) */}
+      <DesktopSidebar
+        activeTab={activeTab}
+        onTabChange={handleTabChange}
         language={language}
-        onLanguageChange={handleLanguageChange}
+        isCollapsed={isSidebarCollapsed}
+        onToggleCollapse={() => {
+          setIsSidebarCollapsed(prev => {
+            const next = !prev;
+            try {
+              localStorage.setItem('ugharani_sidebar_collapsed', String(next));
+            } catch {
+              // Ignore
+            }
+            return next;
+          });
+        }}
+        currentUser={currentUser}
         onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
         onOpenProModal={() => setIsProModalOpen(true)}
         onTriggerSync={auth.triggerCloudSync}
         isSyncing={auth.isSyncing}
         syncState={auth.syncState}
         isCloudSyncEnabled={auth.isCloudSyncEnabled}
-        onToggleCloudSync={auth.toggleCloudSync}
-        onSignOut={() => {
-          auth.signOut();
-        }}
+        onOpenQrScanner={() => setIsQrScannerOpen(true)}
+        onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
-      {/* Main Content Area connected to Real Routes */}
-      <main className="flex-1 max-w-6xl w-full mx-auto px-2.5 sm:px-4 py-3 sm:py-6">
-        <Routes>
-          {/* Default Route: Landing Page */}
-          <Route
-            path="/"
-            element={
-              <LandingPage
-                language={language}
-                onLanguageChange={handleLanguageChange}
-                isLoggedIn={true}
-                onOpenApp={() => navigate('/dues')}
-                onLoginWithOAuth={auth.signInWithGoogleOAuth}
-              />
-            }
-          />
+      {/* 3. Main Viewport Area (offset for fixed DesktopSidebar on lg displays) */}
+      <div className={`flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-300 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+        {/* Top Navbar Header */}
+        <TopNavbar
+          currentUser={currentUser}
+          language={language}
+          onLanguageChange={handleLanguageChange}
+          onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
+          onOpenProModal={() => setIsProModalOpen(true)}
+          onTriggerSync={auth.triggerCloudSync}
+          isSyncing={auth.isSyncing}
+          syncState={auth.syncState}
+          isCloudSyncEnabled={auth.isCloudSyncEnabled}
+          onToggleCloudSync={auth.toggleCloudSync}
+          onSignOut={() => {
+            auth.signOut();
+          }}
+          activeTab={activeTab}
+          onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        />
 
-          {/* Tab 1: Dues (હિસાબ) */}
-          <Route
-            path="/dues"
-            element={
-              <div className="space-y-5">
-                <KhatabookSummaryCards
-                  youWillGet={duesHook.totals.youWillGet}
-                  youWillGive={duesHook.totals.youWillGive}
+        {/* Content Area connected to Real Routes */}
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-24 lg:pb-8">
+          <Routes>
+            {/* Default Route: Landing Page */}
+            <Route
+              path="/"
+              element={
+                <LandingPage
                   language={language}
-                  onViewDues={type => duesHook.setFilter(type)}
+                  onLanguageChange={handleLanguageChange}
+                  isLoggedIn={true}
+                  onOpenApp={() => navigate('/dues')}
+                  onLoginWithOAuth={auth.signInWithGoogleOAuth}
                 />
+              }
+            />
 
-                <div id="tour-dues-ledger">
-                  <DuesLedger
-                    userId={currentUser.id}
-                    customers={customersHook.customers}
-                    onShowQr={due => setSelectedDueForQr(due)}
+            {/* Tab 1: Dues (હિસાબ) */}
+            <Route
+              path="/dues"
+              element={
+                <div className="space-y-5">
+                  <KhatabookSummaryCards
+                    youWillGet={duesHook.totals.youWillGet}
+                    youWillGive={duesHook.totals.youWillGive}
                     language={language}
+                    onViewDues={type => duesHook.setFilter(type)}
                   />
-                </div>
-              </div>
-            }
-          />
 
-          {/* Tab 2: Customers (ગ્રાહકો / પાર્ટી) */}
-          <Route
-            path="/customers"
-            element={
-              <div id="tour-customers-section" className="space-y-4">
-                <KhatabookSummaryCards
-                  youWillGet={duesHook.totals.youWillGet}
-                  youWillGive={duesHook.totals.youWillGive}
-                  language={language}
-                  onViewDues={() => navigate('/dues')}
-                />
-
-                {/* Customers header & search */}
-                <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
-                  <div className="relative flex-1">
-                    <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
-                    <input
-                      type="text"
-                      placeholder={
-                        language === 'gu'
-                          ? 'ગ્રાહકનું નામ અથવા મોબાઈલ નંબર શોધો...'
-                          : language === 'hi'
-                          ? 'पार्टी का नाम या मोबाइल नंबर खोजें...'
-                          : 'Search party name or mobile number...'
-                      }
-                      value={customerSearch}
-                      onChange={e => setCustomerSearch(e.target.value)}
-                      className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+                  <div id="tour-dues-ledger">
+                    <DuesLedger
+                      userId={currentUser.id}
+                      customers={customersHook.customers}
+                      onShowQr={due => setSelectedDueForQr(due)}
+                      language={language}
                     />
                   </div>
-
-                  <button
-                    onClick={() => setIsAddCustomerOpen(true)}
-                    className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold shadow-md hover:shadow-lg transition-all"
-                  >
-                    <UserPlus className="w-4 h-4" />
-                    <span>{language === 'gu' ? 'નવા ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}</span>
-                  </button>
                 </div>
+              }
+            />
 
-                {/* Customers list */}
-                {filteredCustomers.length === 0 ? (
-                  <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm">
-                    <Users className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-                    <h4 className="font-bold text-slate-800 text-sm">
-                      {language === 'gu' ? 'કોઈ ગ્રાહક મળ્યા નથી' : language === 'hi' ? 'कोई पार्टी नहीं मिली' : 'No parties found'}
-                    </h4>
-                    <p className="text-xs text-slate-500 mt-1 mb-4">
-                      {language === 'gu'
-                        ? 'ખાતાવહીમાં ગ્રાહક ઉમેરવા ઉપરના બટન પર ક્લિક કરો.'
-                        : language === 'hi'
-                        ? 'बहीखाते में ग्राहक जोड़ने के लिए ऊपर दिए गए बटन पर क्लिक करें।'
-                        : 'Click the button below to add your first customer.'}
-                    </p>
+            {/* Tab 2: Customers (ગ્રાહકો / પાર્ટી) */}
+            <Route
+              path="/customers"
+              element={
+                <div id="tour-customers-section" className="space-y-4">
+                  <KhatabookSummaryCards
+                    youWillGet={duesHook.totals.youWillGet}
+                    youWillGive={duesHook.totals.youWillGive}
+                    language={language}
+                    onViewDues={() => navigate('/dues')}
+                  />
+
+                  {/* Customers header & search */}
+                  <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                    <div className="relative flex-1">
+                      <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <input
+                        type="text"
+                        placeholder={
+                          language === 'gu'
+                            ? 'ગ્રાહકનું નામ અથવા મોબાઈલ નંબર શોધો...'
+                            : language === 'hi'
+                            ? 'पार्टी का नाम या मोबाइल नंबर खोजें...'
+                            : 'Search party name or mobile number...'
+                        }
+                        value={customerSearch}
+                        onChange={e => setCustomerSearch(e.target.value)}
+                        className="w-full pl-10 pr-4 py-2.5 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+                      />
+                    </div>
+
                     <button
                       onClick={() => setIsAddCustomerOpen(true)}
-                      className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold"
+                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold shadow-md hover:shadow-lg transition-all"
                     >
-                      + {language === 'gu' ? 'નવો ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}
+                      <UserPlus className="w-4 h-4" />
+                      <span>{language === 'gu' ? 'નવા ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}</span>
                     </button>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-                    {filteredCustomers.map(customer => {
-                      const balance = customersHook.customerBalances.get(customer.id) || 0;
-                      return (
-                        <CustomerCard
-                          key={customer.id}
-                          customer={customer}
-                          balance={balance}
-                          language={language}
-                          onClick={() => setSelectedCustomerForDetail(customer)}
-                        />
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            }
-          />
 
-          {/* Tab 3: ERP Invoices (ઇન્વૉઇસ / બિલિંગ) */}
-          <Route
-            path="/invoices"
-            element={
-              <InvoiceList
-                userId={currentUser.id}
-                customers={customersHook.customers}
-                merchant={currentUser}
-                language={language}
-              />
-            }
-          />
+                  {/* Customers list */}
+                  {filteredCustomers.length === 0 ? (
+                    <div className="bg-white/85 backdrop-blur-md rounded-3xl border border-slate-200 p-12 text-center shadow-xs">
+                      <Users className="w-12 h-12 text-slate-300 mx-auto mb-2" />
+                      <h4 className="font-bold text-slate-800 text-sm">
+                        {language === 'gu' ? 'કોઈ ગ્રાહક મળ્યા નથી' : language === 'hi' ? 'कोई पार्टी नहीं मिली' : 'No parties found'}
+                      </h4>
+                      <p className="text-xs text-slate-500 mt-1 mb-4">
+                        {language === 'gu'
+                          ? 'ખાતાવહીમાં ગ્રાહક ઉમેરવા ઉપરના બટન પર ક્લિક કરો.'
+                          : language === 'hi'
+                          ? 'बहीखाते में ग्राहक जोड़ने के लिए ऊपर दिए गए बटन पर क्लिक करें।'
+                          : 'Click the button below to add your first customer.'}
+                      </p>
+                      <button
+                        onClick={() => setIsAddCustomerOpen(true)}
+                        className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold shadow-xs"
+                      >
+                        + {language === 'gu' ? 'નવો ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {filteredCustomers.map(customer => {
+                        const balance = customersHook.customerBalances.get(customer.id) || 0;
+                        return (
+                          <CustomerCard
+                            key={customer.id}
+                            customer={customer}
+                            balance={balance}
+                            language={language}
+                            onClick={() => setSelectedCustomerForDetail(customer)}
+                          />
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+              }
+            />
 
-          {/* Tab 4: Verify Payment Hub (ચકાસણી કેન્દ્ર) */}
-          <Route
-            path="/check-payment"
-            element={
-              <CheckPaymentHub
-                userId={currentUser.id}
-                customers={customersHook.customers}
-                onOpenScanner={() => setIsQrScannerOpen(true)}
-                language={language}
-              />
-            }
-          />
+            {/* Tab 3: ERP Invoices (ઇન્વૉઇસ / બિલિંગ) */}
+            <Route
+              path="/invoices"
+              element={
+                <InvoiceList
+                  userId={currentUser.id}
+                  customers={customersHook.customers}
+                  merchant={currentUser}
+                  language={language}
+                />
+              }
+            />
 
-          {/* Tab 5: Khatabook Billing Report (રિપોર્ટ) */}
-          <Route
-            path="/billing"
-            element={
-              <BillingReport
-                dues={duesHook.allDues}
-                customers={customersHook.customers}
-                payments={paymentsHook.payments}
-                language={language}
-              />
-            }
-          />
+            {/* Tab 4: Verify Payment Hub (ચકાસણી કેન્દ્ર) */}
+            <Route
+              path="/check-payment"
+              element={
+                <CheckPaymentHub
+                  userId={currentUser.id}
+                  customers={customersHook.customers}
+                  onOpenScanner={() => setIsQrScannerOpen(true)}
+                  language={language}
+                />
+              }
+            />
 
-          {/* Tab 6: Settings (સેટિંગ્સ) */}
-          <Route
-            path="/settings"
-            element={
-              <SettingsScreen
-                currentUser={currentUser}
-                language={language}
-                onLanguageChange={handleLanguageChange}
-                onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
-                onOpenProModal={() => setIsProModalOpen(true)}
-                onTriggerSync={auth.triggerCloudSync}
-                isSyncing={auth.isSyncing}
-                isCloudSyncEnabled={auth.isCloudSyncEnabled}
-                onToggleCloudSync={auth.toggleCloudSync}
-                onUpdateMerchantProfile={handleUpdateMerchantProfile}
-                securityPin={auth.securityPin}
-                onUpdateSecurityPin={auth.updateSecurityPin}
-                onLockApp={auth.lockApp}
-                onSignOut={() => {
-                  auth.signOut();
-                }}
-              />
-            }
-          />
+            {/* Tab 5: Khatabook Billing Report (રિપોર્ટ) */}
+            <Route
+              path="/billing"
+              element={
+                <BillingReport
+                  dues={duesHook.allDues}
+                  customers={customersHook.customers}
+                  payments={paymentsHook.payments}
+                  language={language}
+                />
+              }
+            />
 
-          {/* Landing, Privacy & Policies Pages */}
-          <Route
-            path="/landing"
-            element={
-              <LandingPage
-                language={language}
-                onLanguageChange={handleLanguageChange}
-                isLoggedIn={true}
-                onOpenApp={() => navigate('/dues')}
-                onLoginWithOAuth={auth.signInWithGoogleOAuth}
-              />
-            }
-          />
-          <Route
-            path="/privacy"
-            element={
-              <LandingPage
-                language={language}
-                onLanguageChange={handleLanguageChange}
-                isLoggedIn={true}
-                onOpenApp={() => navigate('/dues')}
-                onLoginWithOAuth={auth.signInWithGoogleOAuth}
-              />
-            }
-          />
-          <Route
-            path="/pricing"
-            element={
-              <LandingPage
-                language={language}
-                onLanguageChange={handleLanguageChange}
-                isLoggedIn={true}
-                onOpenApp={() => navigate('/dues')}
-                onLoginWithOAuth={auth.signInWithGoogleOAuth}
-              />
-            }
-          />
+            {/* Tab 6: Settings (સેટિંગ્સ) */}
+            <Route
+              path="/settings"
+              element={
+                <SettingsScreen
+                  currentUser={currentUser}
+                  language={language}
+                  onLanguageChange={handleLanguageChange}
+                  onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
+                  onOpenProModal={() => setIsProModalOpen(true)}
+                  onTriggerSync={auth.triggerCloudSync}
+                  isSyncing={auth.isSyncing}
+                  isCloudSyncEnabled={auth.isCloudSyncEnabled}
+                  onToggleCloudSync={auth.toggleCloudSync}
+                  onUpdateMerchantProfile={handleUpdateMerchantProfile}
+                  securityPin={auth.securityPin}
+                  onUpdateSecurityPin={auth.updateSecurityPin}
+                  onLockApp={auth.lockApp}
+                  onSignOut={() => {
+                    auth.signOut();
+                  }}
+                />
+              }
+            />
 
-          {/* Fallback unknown route */}
-          <Route path="*" element={<Navigate to="/dues" replace />} />
-        </Routes>
-      </main>
+            {/* Landing, Privacy & Policies Pages */}
+            <Route
+              path="/landing"
+              element={
+                <LandingPage
+                  language={language}
+                  onLanguageChange={handleLanguageChange}
+                  isLoggedIn={true}
+                  onOpenApp={() => navigate('/dues')}
+                  onLoginWithOAuth={auth.signInWithGoogleOAuth}
+                />
+              }
+            />
+            <Route
+              path="/privacy"
+              element={
+                <LandingPage
+                  language={language}
+                  onLanguageChange={handleLanguageChange}
+                  isLoggedIn={true}
+                  onOpenApp={() => navigate('/dues')}
+                  onLoginWithOAuth={auth.signInWithGoogleOAuth}
+                />
+              }
+            />
+            <Route
+              path="/pricing"
+              element={
+                <LandingPage
+                  language={language}
+                  onLanguageChange={handleLanguageChange}
+                  isLoggedIn={true}
+                  onOpenApp={() => navigate('/dues')}
+                  onLoginWithOAuth={auth.signInWithGoogleOAuth}
+                />
+              }
+            />
 
-      {/* Extended Google Material 3 Floating Action Button (FAB) */}
-      {location.pathname !== '/settings' && !isLandingRoute && (
-        <ScanPaymentFab
-          onClick={() => setIsQrScannerOpen(true)}
-          language={language}
-        />
+            {/* Fallback unknown route */}
+            <Route path="*" element={<Navigate to="/dues" replace />} />
+          </Routes>
+        </main>
+      </div>
+
+      {/* Floating Contextual Add Action Button on Mobile/Android screens (above the thumb dock) */}
+      {!isLandingRoute && (
+        <div className="lg:hidden">
+          <ContextualActionFab
+            activeTab={activeTab}
+            language={language}
+            onAddCustomer={() => setIsAddCustomerOpen(true)}
+            onAddDue={() => setIsAddDueOpen(true)}
+            onAddInvoice={() => setIsCreateInvoiceOpen(true)}
+            onVerifyPayment={() => setIsQrScannerOpen(true)}
+          />
+        </div>
       )}
 
-      {/* Bottom Material 3 Navigation Bar linked to router */}
-      <BottomTabBar
+      {/* ReactBits MobileDock Navigation on Mobile/Android screens (< 1024px) with Center Scan QR Hero */}
+      <MobileDock
         activeTab={activeTab}
         onTabChange={handleTabChange}
         language={language}
+        onOpenQrScanner={() => setIsQrScannerOpen(true)}
       />
 
       {/* --- Modals & Overlays --- */}
@@ -601,6 +672,45 @@ export function App() {
         />
       )}
 
+      {/* 6b. Add Due / Transaction Modal (triggered from Contextual FAB) */}
+      {isAddDueOpen && (
+        <AddDueModal
+          isOpen={isAddDueOpen}
+          onClose={() => setIsAddDueOpen(false)}
+          customers={customersHook.customers}
+          language={language}
+          onSubmit={formData => {
+            duesHook.addDue(formData);
+            setIsAddDueOpen(false);
+            duesHook.refreshDues();
+            customersHook.refreshCustomers();
+          }}
+        />
+      )}
+
+      {/* 6c. Create ERP Invoice Modal (triggered from Contextual FAB) */}
+      {isCreateInvoiceOpen && (
+        <CreateInvoiceModal
+          isOpen={isCreateInvoiceOpen}
+          onClose={() => setIsCreateInvoiceOpen(false)}
+          parties={customersHook.customers}
+          userId={currentUser.id}
+          language={language}
+          onSubmit={invData => {
+            const today = new Date().toISOString().split('T')[0];
+            const newInvoice = {
+              ...invData,
+              id: `inv_${Date.now()}`,
+              createdAt: today,
+            };
+            db.saveInvoice(newInvoice);
+            setIsCreateInvoiceOpen(false);
+            duesHook.refreshDues();
+            customersHook.refreshCustomers();
+          }}
+        />
+      )}
+
       {/* 7. Security App PIN Lock Overlay */}
       {auth.isAppLocked && auth.securityPin && (
         <SecurityLockScreen
@@ -651,6 +761,20 @@ export function App() {
         language={language}
         onClose={() => setIsTourOpen(false)}
         onNavigateTab={(route) => navigate(route)}
+      />
+
+      {/* 10. Command Palette Quick Launcher (Ctrl+K) */}
+      <CommandPalette
+        isOpen={isCommandPaletteOpen}
+        onClose={() => setIsCommandPaletteOpen(false)}
+        language={language}
+        customers={customersHook.customers}
+        onNavigateTab={handleTabChange}
+        onOpenQrScanner={() => setIsQrScannerOpen(true)}
+        onOpenAddCustomer={() => setIsAddCustomerOpen(true)}
+        onSelectCustomer={customer => setSelectedCustomerForDetail(customer)}
+        onToggleCloudSync={auth.toggleCloudSync}
+        onLockApp={auth.lockApp}
       />
     </div>
   );

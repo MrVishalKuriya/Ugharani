@@ -3,8 +3,12 @@
 @tailwind utilities;
 
 @layer base {
+  html {
+    scroll-behavior: smooth;
+  }
   body {
     -webkit-tap-highlight-color: transparent;
+    font-feature-settings: "cv02", "cv03", "cv04", "cv11";
   }
 }
 
@@ -17,9 +21,24 @@
   background: transparent;
 }
 ::-webkit-scrollbar-thumb {
-  background: #dadce0;
+  background: #cbd5e1;
   border-radius: 9999px;
 }
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
 .dark ::-webkit-scrollbar-thumb {
-  background: #444746;
+  background: #475569;
+}
+
+/* Tabular figures for Indian Rupee amounts */
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Safe area insets for Android and iOS mobile gesture navigation */
+@supports (padding-bottom: env(safe-area-inset-bottom)) {
+  .pb-safe {
+    padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
 }

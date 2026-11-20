@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <defs>
+    <!-- Background Gradient -->
+    <linearGradient id="ugharani-bg" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1D4ED8" />
+      <stop offset="60%" stop-color="#2563EB" />
+      <stop offset="100%" stop-color="#0284C7" />
+    </linearGradient>
+
+    <!-- Glyph Gradient -->
+    <linearGradient id="ugharani-glyph" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#EFF6FF" />
+    </linearGradient>
+
+    <!-- Growth Accent Gradient -->
+    <linearGradient id="ugharani-accent" x1="0%" y1="100%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#10B981" />
+      <stop offset="100%" stop-color="#34D399" />
+    </linearGradient>
+
+    <!-- Inner Glow Filter -->
+    <filter id="soft-shadow" x="-10%" y="-10%" width="125%" height="125%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#1E3A8A" flood-opacity="0.25" />
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Squircle Badge -->
+  <rect x="6" y="6" width="108" height="108" rx="28" fill="url(#ugharani-bg)" />
+  <rect x="6" y="6" width="108" height="108" rx="28" stroke="rgba(255,255,255,0.2)" stroke-width="2" />
+
+  <!-- Luminous Edge Highlight -->
+  <path d="M 16 34 C 16 20, 20 16, 34 16 L 86 16 C 70 16, 20 18, 16 34 Z" fill="rgba(255,255,255,0.18)" />
+
+  <!-- Stylized Gujarati "ઉ" with Growth & Ledger Curve -->
+  <g filter="url(#soft-shadow)">
+    <!-- Top Arc of "ઉ" -->
+    <path
+      d="M 36 41 C 36 30, 46 25, 59 25 C 72 25, 80 32, 80 41 C 80 48, 74 53, 63 56 C 74 58, 83 65, 83 76 C 83 89, 70 96, 54 96 C 40 96, 33 89, 33 80"
+      stroke="url(#ugharani-glyph)"
+      stroke-width="10.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Middle Knot Accent Bar (Ledger / Rupee Connection) -->
+    <path
+      d="M 44 56 C 53 56, 61 56, 66 56"
+      stroke="url(#ugharani-glyph)"
+      stroke-width="9.5"
+      stroke-linecap="round"
+    />
+
+    <!-- Ascending Recovery / Growth Arrow Finial on bottom tail -->
+    <path
+      d="M 75 72 L 91 55 M 91 55 L 79 55 M 91 55 L 91 67"
+      stroke="url(#ugharani-accent)"
+      stroke-width="6.5"
+      stroke-linecap="round"
+      stroke-linejoin="round"
+    />
+
+    <!-- Prosperity Spark Dot -->
+    <circle cx="89" cy="31" r="5" fill="#34D399" />
+  </g>
+</svg>

@@ -4,8 +4,10 @@ import { CustomerEntity, DueEntity, DueFilter } from '../types';
 import { DueItemCard } from './DueItemCard';
 import { AddDueModal } from './AddDueModal';
 import { EditDueModal } from './EditDueModal';
-import { Search, Plus, AlertCircle } from 'lucide-react';
+import { Search, Plus, AlertCircle, Sparkles } from 'lucide-react';
 import { t, AppLanguage } from '../../../shared/utils/localeStrings';
+import { AnimatedTabs, TabItem } from '../../../shared/components/AnimatedTabs';
+import { MagneticButton } from '../../../shared/components/MagneticButton';
 
 interface DuesLedgerProps {
   userId: string;
@@ -36,13 +38,13 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingDue, setEditingDue] = useState<DueEntity | null>(null);
 
-  const filters: { key: DueFilter; labelGu: string; labelHi: string; labelEn: string; count?: number }[] = [
-    { key: 'all', labelGu: 'બધા હિસાબ', labelHi: 'सभी', labelEn: 'All Dues' },
-    { key: 'give', labelGu: 'લેવાના (Get)', labelHi: 'लेना है', labelEn: 'Will Get' },
-    { key: 'get', labelGu: 'આપવાના (Give)', labelHi: 'देना है', labelEn: 'Will Give' },
-    { key: 'overdue', labelGu: 'મુદત વીતી ગઈ', labelHi: 'अतिदेय', labelEn: 'Overdue', count: totals.overdueCount },
-    { key: 'pending', labelGu: 'બાકી', labelHi: 'बकाया', labelEn: 'Pending', count: totals.pendingCount },
-    { key: 'paid', labelGu: 'ચુકવાઈ ગયેલ', labelHi: 'पूर्ण', labelEn: 'Settled', count: totals.paidCount },
+  const filterTabs: TabItem<DueFilter>[] = [
+    { id: 'all', label: language === 'gu' ? 'બધા હિસાબ' : language === 'hi' ? 'सभी' : 'All Dues' },
+    { id: 'give', label: language === 'gu' ? 'લેવાના (Get)' : language === 'hi' ? 'लेना है' : 'Will Get' },
+    { id: 'get', label: language === 'gu' ? 'આપવાના (Give)' : language === 'hi' ? 'देना है' : 'Will Give' },
+    { id: 'overdue', label: language === 'gu' ? 'મુદત વીતી ગઈ' : language === 'hi' ? 'अतिदेय' : 'Overdue', badge: totals.overdueCount },
+    { id: 'pending', label: language === 'gu' ? 'બાકી' : language === 'hi' ? 'बकाया' : 'Pending', badge: totals.pendingCount },
+    { id: 'paid', label: language === 'gu' ? 'ચુકવાઈ ગયેલ' : language === 'hi' ? 'पूर्ण' : 'Settled', badge: totals.paidCount },
   ];
 
   return (
@@ -56,56 +58,35 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
             placeholder={t('searchDuesPlaceholder', language)}
             value={searchQuery}
             onChange={e => setSearchQuery(e.target.value)}
-            className="w-full pl-10 pr-4 py-2.5 bg-white border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-sm"
+            className="w-full pl-10 pr-4 py-2.5 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs transition-all"
           />
         </div>
 
-        <button
+        <MagneticButton
           onClick={() => setIsAddModalOpen(true)}
-          className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold shadow-md hover:shadow-lg transition-all"
+          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-bold shadow-md hover:shadow-lg hover:shadow-blue-500/25 transition-all"
         >
           <Plus className="w-4 h-4" />
           <span>{t('addDueEntry', language)}</span>
-        </button>
+        </MagneticButton>
       </div>
 
-      {/* Filter Chips */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-1 scrollbar-none">
-        {filters.map(f => {
-          const isActive = filter === f.key;
-          const label = language === 'gu' ? f.labelGu : language === 'hi' ? f.labelHi : f.labelEn;
-          return (
-            <button
-              key={f.key}
-              onClick={() => setFilter(f.key)}
-              className={`px-3 py-1.5 rounded-full text-xs font-medium whitespace-nowrap transition-all flex items-center gap-1.5 ${
-                isActive
-                  ? 'bg-slate-900 text-white shadow-sm'
-                  : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
-              }`}
-            >
-              <span>{label}</span>
-              {f.count !== undefined && f.count > 0 && (
-                <span
-                  className={`text-[10px] px-1.5 py-0.2 rounded-full font-bold ${
-                    isActive ? 'bg-slate-700 text-white' : 'bg-slate-200 text-slate-700'
-                  }`}
-                >
-                  {f.count}
-                </span>
-              )}
-            </button>
-          );
-        })}
+      {/* ReactBits Animated Segmented Filter Bar */}
+      <div className="w-full overflow-x-auto pb-1 scrollbar-none">
+        <AnimatedTabs<DueFilter>
+          tabs={filterTabs}
+          activeTab={filter}
+          onChange={newFilter => setFilter(newFilter)}
+        />
       </div>
 
       {/* Dues Cards Grid */}
       {dues.length === 0 ? (
-        <div className="bg-white rounded-3xl border border-slate-200 p-12 text-center shadow-sm">
-          <div className="w-16 h-16 rounded-full bg-slate-100 text-slate-400 flex items-center justify-center mx-auto mb-3">
+        <div className="bg-white/85 backdrop-blur-md rounded-3xl border border-slate-200/90 p-12 text-center shadow-xs">
+          <div className="w-16 h-16 rounded-full bg-blue-50 text-blue-500 flex items-center justify-center mx-auto mb-3 border border-blue-200/60 shadow-xs">
             <AlertCircle className="w-8 h-8" />
           </div>
-          <h4 className="text-base font-bold text-slate-800">
+          <h4 className="text-base font-extrabold text-slate-800">
             {t('noDuesFound', language)}
           </h4>
           <p className="text-xs text-slate-500 max-w-sm mx-auto mt-1 mb-4">
@@ -115,7 +96,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
           </p>
           <button
             onClick={() => setIsAddModalOpen(true)}
-            className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold hover:bg-blue-700"
+            className="px-5 py-2.5 bg-blue-600 text-white rounded-xl text-xs font-bold hover:bg-blue-700 active:scale-95 shadow-md transition-all"
           >
             {t('addDueEntry', language)}
           </button>

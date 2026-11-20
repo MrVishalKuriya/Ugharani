@@ -2,6 +2,8 @@ import React from 'react';
 import { CustomerEntity } from '../../../shared/types';
 import { Phone, MessageCircle, ChevronRight } from 'lucide-react';
 import { formatPartyName, formatNotes, AppLanguage } from '../../../shared/utils/localeStrings';
+import { SpotlightCard } from '../../../shared/components/SpotlightCard';
+import { CountUp } from '../../../shared/components/CountUp';
 
 interface CustomerCardProps {
   customer: CustomerEntity;
@@ -48,62 +50,69 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({ customer, balance, l
       const text = language === 'gu' ? 'લેવાના (Get)' : language === 'hi' ? 'लेना है' : 'WILL GET';
       return (
         <>
-          <p className="font-black text-sm text-red-600 leading-tight">₹{balance.toLocaleString('en-IN')}</p>
-          <span className="text-[10px] font-bold text-red-500 uppercase tracking-tight">{text}</span>
+          <div className="font-extrabold text-sm sm:text-base text-rose-600 leading-tight">
+            <CountUp value={balance} prefix="₹" />
+          </div>
+          <span className="text-[10px] font-bold text-rose-500 uppercase tracking-tight">{text}</span>
         </>
       );
     } else if (balance < 0) {
       const text = language === 'gu' ? 'આપવાના (Give)' : language === 'hi' ? 'देना है' : 'WILL GIVE';
       return (
         <>
-          <p className="font-black text-sm text-green-600 leading-tight">₹{Math.abs(balance).toLocaleString('en-IN')}</p>
-          <span className="text-[10px] font-bold text-green-500 uppercase tracking-tight">{text}</span>
+          <div className="font-extrabold text-sm sm:text-base text-emerald-600 leading-tight">
+            <CountUp value={Math.abs(balance)} prefix="₹" />
+          </div>
+          <span className="text-[10px] font-bold text-emerald-500 uppercase tracking-tight">{text}</span>
         </>
       );
     } else {
       const text = language === 'gu' ? 'ક્લીયર' : language === 'hi' ? 'क्लियर' : 'SETTLED';
       return (
         <>
-          <p className="font-bold text-sm text-emerald-600 leading-tight">₹0</p>
-          <span className="text-[10px] text-gray-400 font-medium">{text}</span>
+          <p className="font-bold text-sm text-slate-700 leading-tight">₹0</p>
+          <span className="text-[10px] text-slate-400 font-medium">{text}</span>
         </>
       );
     }
   };
 
+  const cardVariant = balance > 0 ? 'rose' : balance < 0 ? 'emerald' : 'default';
+
   return (
-    <div
+    <SpotlightCard
+      variant={cardVariant}
       onClick={onClick}
-      className={`p-3.5 rounded-2xl border transition-all cursor-pointer bg-white dark:bg-[#1e1f20] hover:shadow-sm flex items-center justify-between gap-3 ${
+      className={`p-3.5 sm:p-4 rounded-2xl cursor-pointer hover:shadow-md transition-all flex items-center justify-between gap-3 ${
         balance > 0
-          ? 'border-red-200 dark:border-red-950/60 hover:border-red-300'
+          ? 'border-rose-200/90 hover:border-rose-300'
           : balance < 0
-          ? 'border-green-200 dark:border-green-950/60 hover:border-green-300'
-          : 'border-gray-200 dark:border-neutral-700 hover:border-gray-300'
+          ? 'border-emerald-200/90 hover:border-emerald-300'
+          : 'border-slate-200/90 hover:border-slate-300'
       }`}
     >
       {/* Left: Avatar & Details */}
       <div className="flex items-center gap-3 min-w-0">
         <div
-          className={`w-11 h-11 rounded-full flex items-center justify-center font-black text-sm shrink-0 border ${
+          className={`w-11 h-11 rounded-2xl flex items-center justify-center font-black text-sm shrink-0 border shadow-xs transition-transform group-hover:scale-105 ${
             balance > 0
-              ? 'bg-red-50 dark:bg-red-950/30 text-red-600 border-red-200 dark:border-red-900'
+              ? 'bg-rose-50 text-rose-600 border-rose-200'
               : balance < 0
-              ? 'bg-green-50 dark:bg-green-950/30 text-green-600 border-green-200 dark:border-green-900'
-              : 'bg-gray-100 dark:bg-neutral-800 text-gray-600 border-gray-200 dark:border-neutral-700'
+              ? 'bg-emerald-50 text-emerald-600 border-emerald-200'
+              : 'bg-slate-100 text-slate-600 border-slate-200'
           }`}
         >
           {initial}
         </div>
         <div className="min-w-0">
-          <h4 className="font-bold text-sm text-gray-900 dark:text-gray-100 truncate">{displayName}</h4>
-          <p className="text-xs text-gray-500 truncate">{customer.whatsappNumber}</p>
-          {displayNotes && <p className="text-[11px] text-gray-400 truncate">{displayNotes}</p>}
+          <h4 className="font-bold text-sm text-slate-900 truncate">{displayName}</h4>
+          <p className="text-xs text-slate-500 truncate">{customer.whatsappNumber}</p>
+          {displayNotes && <p className="text-[11px] text-slate-400 truncate mt-0.5">{displayNotes}</p>}
         </div>
       </div>
 
       {/* Right: Balance & Action Icons */}
-      <div className="flex items-center gap-3 shrink-0">
+      <div className="flex items-center gap-2.5 shrink-0">
         <div className="text-right">
           {getBalanceBadge()}
         </div>
@@ -113,20 +122,20 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({ customer, balance, l
           <button
             onClick={handleCall}
             title="Call"
-            className="p-2 rounded-full hover:bg-blue-50 dark:hover:bg-blue-950/40 text-blue-600 dark:text-blue-400 transition-colors"
+            className="p-2 rounded-xl hover:bg-blue-50 text-blue-600 active:scale-90 transition-transform"
           >
-            <Phone size={16} />
+            <Phone size={15} />
           </button>
           <button
             onClick={handleWhatsApp}
             title="WhatsApp Reminder"
-            className="p-2 rounded-full hover:bg-green-50 dark:hover:bg-green-950/40 text-green-600 dark:text-green-400 transition-colors"
+            className="p-2 rounded-xl hover:bg-emerald-50 text-emerald-600 active:scale-90 transition-transform"
           >
-            <MessageCircle size={16} />
+            <MessageCircle size={15} />
           </button>
-          <ChevronRight size={16} className="text-gray-300 dark:text-neutral-700" />
+          <ChevronRight size={16} className="text-slate-300" />
         </div>
       </div>
-    </div>
+    </SpotlightCard>
   );
 };

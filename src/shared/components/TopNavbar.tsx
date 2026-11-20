@@ -1,8 +1,10 @@
 import React from 'react';
 import { UserAccount } from '../types';
 import { SyncState } from '../lib/syncService';
-import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles } from 'lucide-react';
-import { loc, AppLanguage } from '../utils/localeStrings';
+import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles, FileText, Users, Receipt, ShieldCheck, BarChart3, Settings, Search } from 'lucide-react';
+import { loc } from '../utils/localeStrings';
+import { MainTabType } from './BottomTabBar';
+import { BrandLogo } from './BrandLogo';
 
 interface TopNavbarProps {
   currentUser: UserAccount;
@@ -16,6 +18,8 @@ interface TopNavbarProps {
   isCloudSyncEnabled?: boolean;
   onToggleCloudSync?: (val?: boolean) => void;
   onSignOut?: () => void;
+  activeTab?: MainTabType;
+  onOpenCommandPalette?: () => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
@@ -28,31 +32,53 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   isSyncing = false,
   syncState,
   isCloudSyncEnabled = false,
-  onToggleCloudSync,
   onSignOut,
+  activeTab = 'dues',
+  onOpenCommandPalette,
 }) => {
   const isPro = Boolean(currentUser.isPro);
 
+  const tabLabels: Record<MainTabType, { icon: React.ElementType; title: string }> = {
+    dues: { icon: FileText, title: loc(language, 'હિસાબ (ખાતાવહી)', 'हिसाब (खाता)', 'Dues & Ledger') },
+    customers: { icon: Users, title: loc(language, 'ગ્રાહકો / પાર્ટી', 'पार्टी / ग्राहक', 'Parties & Customers') },
+    invoices: { icon: Receipt, title: loc(language, 'ઇન્વૉઇસ / બિલ', 'बिलिंग / इनवॉइस', 'Invoices & Billing') },
+    check_payment: { icon: ShieldCheck, title: loc(language, 'ચકાસણી કેન્દ્ર', 'सत्यापन केंद्र', 'Verify Payment Hub') },
+    billing: { icon: BarChart3, title: loc(language, 'રિપોર્ટ અને સ્ટેટમેન્ટ', 'रिपोर्ट एवं स्टेटमेंट', 'Reports & Statements') },
+    settings: { icon: Settings, title: loc(language, 'સેટિંગ્સ અને સુરક્ષા', 'सेटिंग्स एवं सुरक्षा', 'Settings & Security') },
+  };
+
+  const currentTabInfo = tabLabels[activeTab] || tabLabels.dues;
+  const TabIcon = currentTabInfo.icon;
+
   return (
-    <header className="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-slate-200">
-      <div className="max-w-6xl mx-auto px-2 sm:px-4 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-4">
-        {/* Brand / Logo */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          <a href="/" className="flex items-center gap-1.5 sm:gap-2.5 hover:opacity-95 transition-opacity cursor-pointer">
-            <div className="w-8 h-8 sm:w-10 sm:h-10 rounded-xl sm:rounded-2xl bg-gradient-to-tr from-blue-600 to-indigo-600 flex items-center justify-center text-white shadow-md shadow-blue-500/20 shrink-0">
-              <span className="font-extrabold text-base sm:text-lg tracking-tight">ઉ</span>
-            </div>
+    <header className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/80 transition-colors">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
+        {/* Left: Mobile Brand OR Desktop Section Breadcrumb */}
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+          {/* Mobile-only brand */}
+          <a href="/" className="flex lg:hidden items-center gap-2 hover:opacity-95 transition-opacity cursor-pointer">
+            <BrandLogo size={32} />
             <div>
-              <div className="flex items-center gap-1">
-                <h1 className="font-extrabold text-slate-900 text-sm sm:text-lg tracking-tight">
-                  {loc(language, 'ઉઘરાણી', 'उघराणी', 'Ugharani')}
-                </h1>
-              </div>
-              <p className="text-[10px] sm:text-[11px] text-slate-500 hidden md:block">
-                {loc(language, 'ડિજિટલ ખાતાવહી અને ચુકવણી કેન્દ્ર', 'डिजिटल बहीखाता एवं भुगतान केंद्र', 'Digital Ledger & Verification')}
-              </p>
+              <h1 className="font-extrabold text-slate-900 text-sm tracking-tight leading-tight">
+                {loc(language, 'ઉઘરાણી', 'उघराणी', 'Ugharani')}
+              </h1>
             </div>
           </a>
+
+          {/* Desktop-only Active Section Breadcrumb */}
+          <div className="hidden lg:flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200/60 shadow-xs">
+              <TabIcon className="w-4 h-4 stroke-[2.2]" />
+            </div>
+            <div>
+              <h2 className="text-sm font-extrabold text-slate-900 tracking-tight leading-none">
+                {currentTabInfo.title}
+              </h2>
+              <span className="text-[10px] text-slate-400 font-medium">
+                {loc(language, 'ડિજિટલ ખાતાવહી અને ચુકવણી કેન્દ્ર', 'डिजिटल बहीखाता एवं भुगतान केंद्र', 'Digital Ledger & Payments')}
+              </span>
+            </div>
+          </div>
 
           {/* Pro / Starter Plan Badge Button */}
           {onOpenProModal && (
@@ -81,8 +107,36 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           )}
         </div>
 
+        {/* Center: Command Palette Trigger Button (Ctrl+K) */}
+        {onOpenCommandPalette && (
+          <button
+            onClick={onOpenCommandPalette}
+            className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 text-slate-500 text-xs transition-all shadow-2xs group"
+            title="Search (Ctrl + K)"
+          >
+            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors" />
+            <span className="text-slate-500 font-medium">
+              {loc(language, 'શોધો અથવા આદેશ આપો...', 'खोजें या कमांड दें...', 'Quick search...')}
+            </span>
+            <kbd className="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white text-slate-500 border border-slate-200 shadow-2xs">
+              Ctrl K
+            </kbd>
+          </button>
+        )}
+
         {/* Right Controls */}
         <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
+          {/* Mobile Search Icon Trigger */}
+          {onOpenCommandPalette && (
+            <button
+              onClick={onOpenCommandPalette}
+              className="flex md:hidden p-2 rounded-xl border border-slate-200/90 bg-white/80 text-slate-600 hover:bg-slate-100 active:scale-90 transition-all shadow-xs"
+              title="Search (Ctrl + K)"
+            >
+              <Search className="w-4 h-4 text-blue-600" />
+            </button>
+          )}
+
           {/* Mobile compact Sync Icon Button */}
           <button
             onClick={isPro && onTriggerSync ? onTriggerSync : onOpenProModal}

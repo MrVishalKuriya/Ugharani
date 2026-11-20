@@ -25,6 +25,8 @@ import {
   FileCheck
 } from 'lucide-react';
 import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import { SpotlightCard } from '../../../shared/components/SpotlightCard';
+import { MagneticButton } from '../../../shared/components/MagneticButton';
 
 interface SettingsScreenProps {
   currentUser: UserAccount;
@@ -133,7 +135,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   return (
     <div className="space-y-4 max-w-2xl mx-auto animate-fadeIn">
       {/* Google Account Profile Card */}
-      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200 p-4 sm:p-6 shadow-sm">
+      <SpotlightCard variant="blue" className="p-4 sm:p-6 shadow-xs">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 sm:gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <img
@@ -166,27 +168,30 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           </div>
 
-          <button
+          <MagneticButton
             onClick={onOpenAccountSwitcher}
-            className="self-end sm:self-auto px-3.5 py-1.5 sm:py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 shrink-0"
+            className="self-end sm:self-auto px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 active:scale-95 shadow-xs"
           >
             <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
             <span>{loc(language, 'ખાતું બદલો', 'खाता बदलें', 'Switch')}</span>
-          </button>
+          </MagneticButton>
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Dedicated Cloud Auto-Sync Master Switch */}
-      <div className={`rounded-3xl border p-5 shadow-sm transition-all ${
-        isCloudSyncEnabled
-          ? 'bg-white border-emerald-200 ring-1 ring-emerald-500/10'
-          : 'bg-slate-50/90 border-slate-200'
-      }`}>
+      <SpotlightCard
+        variant={isCloudSyncEnabled ? 'emerald' : 'default'}
+        className={`p-5 shadow-xs transition-all ${
+          isCloudSyncEnabled
+            ? 'border-emerald-200'
+            : 'border-slate-200'
+        }`}
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-start sm:items-center gap-3">
             <div className={`p-3 rounded-2xl shrink-0 transition-colors ${
               isCloudSyncEnabled 
-                ? 'bg-emerald-600 text-white shadow-xs' 
+                ? 'bg-emerald-600 text-white shadow-md' 
                 : 'bg-slate-200 text-slate-500'
             }`}>
               <Cloud className="w-6 h-6" />
@@ -250,7 +255,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   }
                   onToggleCloudSync(!isCloudSyncEnabled);
                 }}
-                className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 ${
+                className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 shadow-xs ${
                   isCloudSyncEnabled ? 'bg-emerald-600' : 'bg-slate-300'
                 }`}
                 role="switch"
@@ -268,17 +273,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </div>
           )}
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Business Pro & Multi-Device Cloud Sync Card */}
-      <div className={`rounded-3xl border p-5 shadow-sm transition-all ${
-        currentUser.isPro 
-          ? 'bg-gradient-to-br from-amber-50/80 via-white to-amber-50/40 border-amber-200' 
-          : 'bg-white border-slate-200'
-      }`}>
+      <SpotlightCard
+        variant={currentUser.isPro ? 'default' : 'blue'}
+        className={`p-5 shadow-xs transition-all ${
+          currentUser.isPro 
+            ? 'border-amber-300' 
+            : 'border-slate-200'
+        }`}
+      >
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className={`p-3 rounded-2xl shrink-0 ${currentUser.isPro ? 'bg-amber-500 text-white shadow-xs' : 'bg-slate-100 text-slate-700'}`}>
+            <div className={`p-3 rounded-2xl shrink-0 ${currentUser.isPro ? 'bg-amber-500 text-white shadow-md' : 'bg-blue-50 text-blue-600'}`}>
               <Crown className="w-6 h-6" />
             </div>
             <div>
@@ -308,7 +316,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 type="button"
                 onClick={onTriggerSync}
                 disabled={isSyncing}
-                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5"
+                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 active:scale-95"
                 title={loc(language, 'ક્લાઉડ સિંક કરો', 'क्लाउड सिंक करें', 'Sync Now')}
               >
                 <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
@@ -321,10 +329,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             )}
 
             {onOpenProModal && (
-              <button
+              <MagneticButton
                 type="button"
                 onClick={onOpenProModal}
-                className={`px-3.5 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 ${
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1.5 ${
                   currentUser.isPro
                     ? 'bg-amber-600 hover:bg-amber-700 text-white'
                     : 'bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white'
@@ -336,14 +344,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     ? loc(language, 'પ્લાન વિગત', 'प्लान विवरण', 'Manage Pro') 
                     : loc(language, 'કોડ સક્રિય કરો', 'कोड रिडीम करें', 'Redeem Code')}
                 </span>
-              </button>
+              </MagneticButton>
             )}
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Language Preferences Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+      <SpotlightCard variant="default" className="p-6 shadow-xs">
         <div className="flex items-center gap-2 mb-3">
           <Globe className="w-5 h-5 text-blue-600" />
           <h4 className="font-bold text-slate-900 text-base">
@@ -365,8 +373,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               onClick={() => onLanguageChange(l.id as AppLanguage)}
               className={`p-3.5 rounded-2xl border text-center transition-all ${
                 language === l.id
-                  ? 'border-blue-600 bg-blue-50/60 shadow-sm ring-2 ring-blue-500/20'
-                  : 'border-slate-200 hover:border-slate-300 bg-white'
+                  ? 'border-blue-600 bg-blue-50/80 shadow-xs ring-2 ring-blue-500/20'
+                  : 'border-slate-200 hover:border-slate-300 bg-white/70'
               }`}
             >
               <span className="font-bold text-slate-900 block text-sm">{l.label}</span>
@@ -374,10 +382,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             </button>
           ))}
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Merchant / UPI Profile Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm">
+      <SpotlightCard variant="blue" className="p-6 shadow-xs">
         <div className="flex items-center gap-2 mb-3">
           <Building2 className="w-5 h-5 text-indigo-600" />
           <h4 className="font-bold text-slate-900 text-base">
@@ -396,7 +404,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               value={businessName}
               onChange={e => setBusinessName(e.target.value)}
               placeholder="e.g. Shree Ganesh Textiles"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
             />
           </div>
 
@@ -410,7 +418,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               value={vpa}
               onChange={e => setVpa(e.target.value)}
               placeholder="merchant@okaxis"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
             />
           </div>
 
@@ -418,19 +426,19 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <span className="text-xs text-slate-400">
               {loc(language, 'આ UPI ID ગ્રાહકોના QR કોડમાં વાપરવામાં આવશે.', 'यह UPI ID ग्राहकों के QR कोड में इस्तेमाल होगा।', 'Used to construct instant NPCI payment QR codes.')}
             </span>
-            <button
+            <MagneticButton
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-xs transition-colors flex items-center gap-1.5"
+              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5 active:scale-95"
             >
               {savedSuccess ? <Check size={14} /> : <Save size={14} />}
               <span>{savedSuccess ? loc(language, 'સાચવ્યું!', 'सहेजा गया!', 'Saved!') : loc(language, 'પ્રોફાઇલ સાચવો', 'प्रोफाइल सहेजें', 'Save Profile')}</span>
-            </button>
+            </MagneticButton>
           </div>
         </form>
-      </div>
+      </SpotlightCard>
 
       {/* Security PIN Protection Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-sm space-y-4">
+      <SpotlightCard variant="emerald" className="p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
           <div className="w-10 h-10 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
             <Lock size={20} />
@@ -467,7 +475,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                       alert(loc(language, 'PIN ૪ અંકનો હોવો જરૂરી છે.', 'PIN ४ अंकों का होना चाहिए।', 'PIN must be 4 digits.'));
                     }
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-semibold"
+                  className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-semibold active:scale-95 transition-all"
                 >
                   {loc(language, 'PIN બદલો', 'PIN बदलें', 'Change PIN')}
                 </button>
@@ -476,7 +484,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   onClick={() => {
                     onUpdateSecurityPin?.(null);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold"
+                  className="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold active:scale-95 transition-all"
                 >
                   {loc(language, 'PIN બંધ કરો', 'PIN हटाएं', 'Disable PIN')}
                 </button>
@@ -492,7 +500,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   'Protect your ledger from unauthorized access with a 4-digit PIN.'
                 )}
               </span>
-              <button
+              <MagneticButton
                 type="button"
                 onClick={() => {
                   const pin = window.prompt(loc(language, '૪-અંકનો સિક્યોરિટી પિન લખો (દા.ત. 1234):', '४-अंकीय सुरक्षा पिन दर्ज करें (उदा. 1234):', 'Enter a 4-digit PIN (e.g. 1234):'));
@@ -503,33 +511,33 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     alert(loc(language, 'કૃપા કરીને બરાબર ૪ અંક દાખલ કરો.', 'कृपया ठीक ४ अंक दर्ज करें।', 'Please enter exactly 4 digits.'));
                   }
                 }}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors shrink-0"
+                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all shrink-0 active:scale-95"
               >
                 + {loc(language, 'નવો PIN સેટ કરો', 'नया PIN सेट करें', 'Set 4-digit PIN')}
-              </button>
+              </MagneticButton>
             </div>
           )}
         </div>
 
         {/* Security Compliance Badges */}
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 text-center pt-1">
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+          <div className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
             <ShieldCheck size={14} className="text-emerald-600" />
             <span>256-bit AES Local Data</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+          <div className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
             <Globe size={14} className="text-blue-600" />
             <span>Google Identity Secured</span>
           </div>
-          <div className="p-2.5 rounded-xl bg-slate-50 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
+          <div className="p-2.5 rounded-xl bg-slate-50/80 border border-slate-200 text-slate-700 text-[11px] font-semibold flex items-center justify-center gap-1.5">
             <QrCode size={14} className="text-indigo-600" />
             <span>NPCI UPI Anti-Tamper</span>
           </div>
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Data Privacy & Backup Export Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-4">
+      <SpotlightCard variant="default" className="p-6 shadow-xs space-y-4">
         <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
           <div className="w-10 h-10 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
             <Database size={20} />
@@ -544,29 +552,35 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </div>
 
+        {backupMessage && (
+          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
+            {backupMessage}
+          </div>
+        )}
+
         <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
-          <button
+          <MagneticButton
             type="button"
             onClick={handleExportBackup}
-            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all"
+            className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-slate-200 hover:border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all shadow-xs"
           >
             <Download size={14} className="text-blue-600" />
             <span>{loc(language, 'સંપૂર્ણ બેકઅપ ડાઉનલોડ કરો (Export JSON)', 'संपूर्ण बैकअप डाउनलोड करें (Export JSON)', 'Export Backup (JSON)')}</span>
-          </button>
+          </MagneticButton>
 
           <button
             type="button"
             onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all"
+            className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 rounded-xl border border-slate-200 text-slate-700 hover:bg-slate-50 text-xs font-semibold transition-all active:scale-95"
           >
             <Upload size={13} />
             <span>{loc(language, 'રિસ્ટોર કરો', 'रिस्टोर करें', 'Restore Backup')}</span>
           </button>
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Platform Features, Policies & Future Plans Card */}
-      <div className="bg-white rounded-3xl border border-slate-200 p-6 shadow-xs space-y-3">
+      <SpotlightCard variant="default" className="p-6 shadow-xs space-y-3">
         <div className="flex items-center gap-3 pb-3 border-b border-slate-100">
           <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
             <Globe size={20} />
@@ -601,11 +615,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <span>{loc(language, 'પ્રાઇવસી પોલિસી', 'गोपनीयता नीति', 'Privacy Policy')}</span>
           </a>
         </div>
-      </div>
+      </SpotlightCard>
 
       {/* Google Logout Card */}
       {onSignOut && (
-        <div className="bg-white rounded-3xl border border-rose-200/80 p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+        <SpotlightCard variant="rose" className="p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-rose-200/80">
           <div className="flex items-center gap-3">
             <div className="w-10 h-10 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
               <LogOut size={20} />
@@ -619,15 +633,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </p>
             </div>
           </div>
-          <button
+          <MagneticButton
             type="button"
             onClick={onSignOut}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-700 font-bold text-xs border border-rose-200 transition-colors active:scale-95 shadow-xs"
           >
             <LogOut size={14} />
             <span>{loc(language, 'Google લોગ-આઉટ કરો', 'Google लॉग-आउट करें', 'Log Out from Google')}</span>
-          </button>
-        </div>
+          </MagneticButton>
+        </SpotlightCard>
       )}
 
       {/* Hidden File Input for Restore */}
