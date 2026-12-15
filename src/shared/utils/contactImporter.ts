@@ -1,21 +1,38 @@
+import { GOOGLE_CLIENT_ID } from '../../features/auth/utils/googleIdentity';
+
 export interface ImportedContact {
   id: string;
   name: string;
   phone: string;
   normalizedPhone: string;
   notes?: string;
-  source: 'phone' | 'vcard' | 'csv' | 'paste';
+  photoUrl?: string;
+  source: 'phone' | 'google' | 'vcard' | 'csv' | 'paste';
 }
 
 export type NativeContactPickerError =
   | 'UNSUPPORTED'
   | 'IFRAME_BLOCKED'
   | 'CANCELLED'
+  | 'PERMISSION_DENIED'
   | 'ERROR';
 
 export interface NativeContactPickResult {
   contacts: ImportedContact[];
   errorCode?: NativeContactPickerError;
+}
+
+export type GoogleContactsSyncError =
+  | 'GIS_NOT_LOADED'
+  | 'CANCELLED'
+  | 'POPUP_BLOCKED'
+  | 'OAUTH_NOT_CONFIGURED'
+  | 'API_ERROR';
+
+export interface GoogleContactsSyncResult {
+  contacts: ImportedContact[];
+  errorCode?: GoogleContactsSyncError;
+  errorMessage?: string;
 }
 
 interface NavigatorWithContacts extends Navigator {
@@ -27,6 +44,12 @@ interface NavigatorWithContacts extends Navigator {
     getProperties?: () => Promise<string[]>;
   };
 }
+
+const PHONEBOOK_CACHE_PREFIX = 'ugharani_phonebook_v2_';
+const CONTACTS_PERM_PREFIX = 'ugharani_contacts_perm_v2_';
+
+// In-memory only Google Contacts access token (never stored in localStorage/sessionStorage)
+let inMemoryContactsToken: string | null = null;
 
 /**
  * Extract pure digits (preferring the last 10 Indian digits for deduplication).
@@ -72,9 +95,13 @@ export function isTopLevelWindow(): boolean {
   }
 }
 
+export function isAndroidDevice(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  return /android/i.test(navigator.userAgent || '');
+}
+
 /**
- * Checks if the browser supports the Web Contact Picker API in a top-level context
- * (Android Chrome 80+ / Edge Android / Samsung Internet).
+ * Checks if the browser exposes the Web Contact Picker API (Android Chrome 80+ / Edge Android).
  */
 export function isNativeContactPickerSupported(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') {
@@ -89,7 +116,117 @@ export function canInvokeNativeContactPicker(): boolean {
 }
 
 /**
- * Launches Android's native Contacts picker to pick 1 or multiple contacts in one click.
+ * Persistent Phonebook Cache (saves synced/picked phone contacts locally so the Khatabook
+ * A-Z Contact Directory stays ready every time you tap + Add Customer).
+ */
+export function loadCachedPhonebook(userId: string): ImportedContact[] {
+  try {
+    const raw = localStorage.getItem(`${PHONEBOOK_CACHE_PREFIX}${userId || 'default'}`);
+    if (!raw) return [];
+    const parsed = JSON.parse(raw);
+    return Array.isArray(parsed) ? parsed : [];
+  } catch {
+    return [];
+  }
+}
+
+export function saveCachedPhonebook(userId: string, contacts: ImportedContact[]): ImportedContact[] {
+  const merged = deduplicateContacts(contacts);
+  try {
+    localStorage.setItem(
+      `${PHONEBOOK_CACHE_PREFIX}${userId || 'default'}`,
+      JSON.stringify(merged.slice(0, 2000))
+    );
+  } catch {
+    // Ignore storage quota errors
+  }
+  return merged;
+}
+
+export function mergeIntoCachedPhonebook(
+  userId: string,
+  incoming: ImportedContact[]
+): ImportedContact[] {
+  const existing = loadCachedPhonebook(userId);
+  return saveCachedPhonebook(userId, [...incoming, ...existing]);
+}
+
+export function clearCachedPhonebook(userId: string): void {
+  try {
+    localStorage.removeItem(`${PHONEBOOK_CACHE_PREFIX}${userId || 'default'}`);
+    localStorage.removeItem(`${CONTACTS_PERM_PREFIX}${userId || 'default'}`);
+  } catch {
+    // Ignore
+  }
+}
+
+export function hasContactsPermissionFlag(userId: string): boolean {
+  try {
+    return localStorage.getItem(`${CONTACTS_PERM_PREFIX}${userId || 'default'}`) === 'granted';
+  } catch {
+    return false;
+  }
+}
+
+export function setContactsPermissionFlag(userId: string, granted: boolean): void {
+  try {
+    if (granted) {
+      localStorage.setItem(`${CONTACTS_PERM_PREFIX}${userId || 'default'}`, 'granted');
+    } else {
+      localStorage.removeItem(`${CONTACTS_PERM_PREFIX}${userId || 'default'}`);
+    }
+  } catch {
+    // Ignore
+  }
+}
+
+export function deduplicateContacts(list: ImportedContact[]): ImportedContact[] {
+  const seen = new Set<string>();
+  const out: ImportedContact[] = [];
+
+  for (const item of list) {
+    const key =
+      item.normalizedPhone ||
+      getPhoneCompareKey(item.phone) ||
+      item.name.trim().toLowerCase();
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    out.push(item);
+  }
+
+  return out.sort((a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: 'base' }));
+}
+
+export function groupContactsAlphabetically(
+  contacts: ImportedContact[]
+): Array<{ letter: string; items: ImportedContact[] }> {
+  const map = new Map<string, ImportedContact[]>();
+
+  contacts.forEach((contact) => {
+    const firstChar = (contact.name || '#').trim().charAt(0).toUpperCase();
+    const bucket = /^[A-Z]$/.test(firstChar)
+      ? firstChar
+      : /^[\u0A80-\u0AFF\u0900-\u097F]$/.test(firstChar)
+      ? firstChar
+      : '#';
+
+    const list = map.get(bucket) || [];
+    list.push(contact);
+    map.set(bucket, list);
+  });
+
+  return Array.from(map.entries())
+    .sort(([a], [b]) => {
+      if (a === '#') return 1;
+      if (b === '#') return -1;
+      return a.localeCompare(b);
+    })
+    .map(([letter, items]) => ({ letter, items }));
+}
+
+/**
+ * Launches Android's native Contacts permission/picker (navigator.contacts.select).
+ * Checks supported properties dynamically for maximum Android browser compatibility.
  */
 export async function pickNativePhoneContacts(
   multiple = true
@@ -104,7 +241,20 @@ export async function pickNativePhoneContacts(
   }
 
   try {
-    const rawList = await nav.contacts.select(['name', 'tel'], { multiple });
+    let propsToRequest = ['name', 'tel'];
+    if (typeof nav.contacts.getProperties === 'function') {
+      try {
+        const supported = await nav.contacts.getProperties();
+        const filtered = propsToRequest.filter((p) => supported.includes(p));
+        if (filtered.length > 0) {
+          propsToRequest = filtered;
+        }
+      } catch {
+        // Fallback to ['name', 'tel']
+      }
+    }
+
+    const rawList = await nav.contacts.select(propsToRequest, { multiple });
     if (!rawList || rawList.length === 0) {
       return { contacts: [], errorCode: 'CANCELLED' };
     }
@@ -136,18 +286,178 @@ export async function pickNativePhoneContacts(
     return { contacts: parsed };
   } catch (err) {
     const error = err as { name?: string; message?: string };
+    const msg = (error?.message || '').toLowerCase();
     if (error?.name === 'AbortError') {
       return { contacts: [], errorCode: 'CANCELLED' };
     }
-    if (
-      error?.name === 'SecurityError' ||
-      error?.name === 'NotAllowedError' ||
-      error?.message?.toLowerCase().includes('top-level')
-    ) {
+    if (error?.name === 'SecurityError' || msg.includes('top-level')) {
       return { contacts: [], errorCode: 'IFRAME_BLOCKED' };
+    }
+    if (error?.name === 'NotAllowedError') {
+      return { contacts: [], errorCode: 'PERMISSION_DENIED' };
     }
     return { contacts: [], errorCode: 'ERROR' };
   }
+}
+
+/**
+ * Fetches the user's real Android/Google synced phone contacts via Google People API
+ * after requesting explicit read-only contacts permission (`contacts.readonly`).
+ */
+async function fetchPeopleConnections(accessToken: string): Promise<ImportedContact[]> {
+  const url =
+    'https://people.googleapis.com/v1/people/me/connections' +
+    '?personFields=names,phoneNumbers,photos,organizations' +
+    '&pageSize=1000&sortOrder=FIRST_NAME_ASCENDING';
+
+  const res = await fetch(url, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+
+  if (res.status === 401) {
+    inMemoryContactsToken = null;
+    throw new Error('UNAUTHORIZED');
+  }
+
+  if (!res.ok) {
+    const errBody = await res.text().catch(() => '');
+    throw new Error(errBody || `HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+  const connections: Array<{
+    resourceName?: string;
+    names?: Array<{ displayName?: string }>;
+    phoneNumbers?: Array<{ value?: string; canonicalForm?: string }>;
+    photos?: Array<{ url?: string; default?: boolean }>;
+    organizations?: Array<{ name?: string }>;
+  }> = data?.connections || [];
+
+  const parsed: ImportedContact[] = [];
+
+  connections.forEach((person, idx) => {
+    const rawName = (person.names?.[0]?.displayName || '').trim();
+    const rawPhone = (
+      person.phoneNumbers?.[0]?.canonicalForm ||
+      person.phoneNumbers?.[0]?.value ||
+      ''
+    ).trim();
+
+    if (!rawPhone && !rawName) return;
+    // Prioritize contacts that actually have a phone number for Khatabook ledger
+    if (!rawPhone) return;
+
+    const formattedPhone = normalizeIndianPhone(rawPhone);
+    const org = (person.organizations?.[0]?.name || '').trim();
+    const photo = person.photos?.find((p) => p.url && !p.default)?.url;
+
+    parsed.push({
+      id: `google_${person.resourceName || idx}`,
+      name: rawName || formattedPhone,
+      phone: formattedPhone,
+      normalizedPhone: getPhoneCompareKey(formattedPhone),
+      notes: org && org !== rawName ? org : undefined,
+      photoUrl: photo,
+      source: 'google',
+    });
+  });
+
+  return deduplicateContacts(parsed);
+}
+
+export async function syncGooglePhoneContacts(): Promise<GoogleContactsSyncResult> {
+  // Reuse in-memory token if already granted in this session
+  if (inMemoryContactsToken) {
+    try {
+      const contacts = await fetchPeopleConnections(inMemoryContactsToken);
+      return { contacts };
+    } catch {
+      inMemoryContactsToken = null;
+    }
+  }
+
+  const google = (window as unknown as { google?: any }).google;
+  if (!google?.accounts?.oauth2?.initTokenClient) {
+    return {
+      contacts: [],
+      errorCode: 'GIS_NOT_LOADED',
+      errorMessage: 'Google Contacts service is still loading. Please try again in a moment.',
+    };
+  }
+
+  return new Promise<GoogleContactsSyncResult>((resolve) => {
+    let settled = false;
+    const finish = (res: GoogleContactsSyncResult) => {
+      if (settled) return;
+      settled = true;
+      resolve(res);
+    };
+
+    try {
+      const tokenClient = google.accounts.oauth2.initTokenClient({
+        client_id: GOOGLE_CLIENT_ID,
+        scope: 'https://www.googleapis.com/auth/contacts.readonly',
+        callback: async (tokenResponse: any) => {
+          if (tokenResponse?.error) {
+            const errStr = String(tokenResponse.error || '').toLowerCase();
+            if (errStr.includes('access_denied') || errStr.includes('popup_closed')) {
+              finish({ contacts: [], errorCode: 'CANCELLED' });
+              return;
+            }
+            finish({
+              contacts: [],
+              errorCode: 'OAUTH_NOT_CONFIGURED',
+              errorMessage: tokenResponse.error_description || tokenResponse.error,
+            });
+            return;
+          }
+
+          if (!tokenResponse?.access_token) {
+            finish({ contacts: [], errorCode: 'CANCELLED' });
+            return;
+          }
+
+          inMemoryContactsToken = tokenResponse.access_token;
+          try {
+            const contacts = await fetchPeopleConnections(tokenResponse.access_token);
+            finish({ contacts });
+          } catch (fetchErr: any) {
+            finish({
+              contacts: [],
+              errorCode: 'API_ERROR',
+              errorMessage: fetchErr?.message || 'Failed to read Google Contacts.',
+            });
+          }
+        },
+        error_callback: (err: any) => {
+          const type = String(err?.type || '').toLowerCase();
+          if (type === 'popup_closed') {
+            finish({ contacts: [], errorCode: 'CANCELLED' });
+          } else if (type === 'popup_failed_to_open') {
+            finish({
+              contacts: [],
+              errorCode: 'POPUP_BLOCKED',
+              errorMessage: 'Browser blocked the Google permission popup. Please allow popups and try again.',
+            });
+          } else {
+            finish({
+              contacts: [],
+              errorCode: 'OAUTH_NOT_CONFIGURED',
+              errorMessage: err?.message || 'Could not authorize Google Contacts on this origin.',
+            });
+          }
+        },
+      });
+
+      tokenClient.requestAccessToken({ prompt: 'consent' });
+    } catch (err: any) {
+      finish({
+        contacts: [],
+        errorCode: 'OAUTH_NOT_CONFIGURED',
+        errorMessage: err?.message || 'Unable to launch Google Contacts permission popup.',
+      });
+    }
+  });
 }
 
 /**
@@ -181,7 +491,6 @@ function decodeQuotedPrintableUtf8(input: string): string {
 export function parseVCardText(vcfText: string): ImportedContact[] {
   if (!vcfText || !vcfText.trim()) return [];
 
-  // Unfold folded vCard lines (CRLF or LF followed by single space/tab)
   const unfolded = vcfText.replace(/\r?\n[ \t]/g, '');
   const blocks = unfolded.split(/BEGIN:VCARD/i).slice(1);
   const results: ImportedContact[] = [];
@@ -219,7 +528,6 @@ export function parseVCardText(vcfText: string): ImportedContact[] {
         fnName = valPart;
       } else if (baseKey === 'N' && valPart && !structuredName) {
         const parts = valPart.split(';').map((p) => p.trim()).filter(Boolean);
-        // N is Last;First;Middle;Prefix;Suffix
         if (parts.length >= 2) {
           structuredName = `${parts[1]} ${parts[0]}`.trim();
         } else if (parts.length === 1) {
@@ -238,8 +546,7 @@ export function parseVCardText(vcfText: string): ImportedContact[] {
     const formattedPhone = normalizeIndianPhone(phone);
     if (!finalName && !formattedPhone) return;
 
-    const dedupeKey =
-      getPhoneCompareKey(formattedPhone) || finalName.toLowerCase();
+    const dedupeKey = getPhoneCompareKey(formattedPhone) || finalName.toLowerCase();
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);
 
@@ -257,7 +564,7 @@ export function parseVCardText(vcfText: string): ImportedContact[] {
     });
   });
 
-  return results;
+  return deduplicateContacts(results);
 }
 
 function splitCsvLine(line: string): string[] {
@@ -354,8 +661,7 @@ export function parseContactsCsv(csvText: string): ImportedContact[] {
 
     if (!name && !formattedPhone) return;
 
-    const dedupeKey =
-      getPhoneCompareKey(formattedPhone) || name.toLowerCase();
+    const dedupeKey = getPhoneCompareKey(formattedPhone) || name.toLowerCase();
     if (seenKeys.has(dedupeKey)) return;
     seenKeys.add(dedupeKey);
 
@@ -369,13 +675,13 @@ export function parseContactsCsv(csvText: string): ImportedContact[] {
     });
   });
 
-  return results;
+  return deduplicateContacts(results);
 }
 
 /**
  * Extracts contacts from pasted text lines such as:
  * "Rameshbhai Patel 9825012345"
- * "Suresh Traders - +91 98765 43210 (Rajkot)"
+ * "Suresh Traders - +91 98765 43210"
  */
 export function parseQuickPasteContacts(text: string): ImportedContact[] {
   if (!text || !text.trim()) return [];
@@ -412,11 +718,11 @@ export function parseQuickPasteContacts(text: string): ImportedContact[] {
     });
   });
 
-  return results;
+  return deduplicateContacts(results);
 }
 
 /**
- * Single-line helper for smart paste inside the Name field of AddCustomerDialog.
+ * Single-line helper for smart paste inside the Name field.
  */
 export function extractNameAndPhoneFromPaste(
   text: string

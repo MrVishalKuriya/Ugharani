@@ -11,6 +11,8 @@ interface AddCustomerDialogProps {
   onAdd: (name: string, phone: string, notes: string) => void;
   onClose: () => void;
   onOpenContactImport?: () => void;
+  initialName?: string;
+  initialPhone?: string;
   language?: AppLanguage;
 }
 
@@ -18,10 +20,12 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   onAdd,
   onClose,
   onOpenContactImport,
+  initialName = '',
+  initialPhone = '',
   language = 'gu',
 }) => {
-  const [name, setName] = useState('');
-  const [phone, setPhone] = useState('');
+  const [name, setName] = useState(initialName);
+  const [phone, setPhone] = useState(initialPhone);
   const [notes, setNotes] = useState('');
   const [googleSuggestedName, setGoogleSuggestedName] = useState('');
   const [pickerNotice, setPickerNotice] = useState<string | null>(null);

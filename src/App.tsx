@@ -61,6 +61,7 @@ export function App() {
   const [selectedDueForQr, setSelectedDueForQr] = useState<DueEntity | null>(null);
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState<CustomerEntity | null>(null);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [manualAddPrefill, setManualAddPrefill] = useState<{ name?: string; phone?: string }>({});
   const [isContactImportOpen, setIsContactImportOpen] = useState(false);
   const [isAddDueOpen, setIsAddDueOpen] = useState(false);
   const [isCreateInvoiceOpen, setIsCreateInvoiceOpen] = useState(false);
@@ -438,31 +439,34 @@ export function App() {
                       <button
                         type="button"
                         onClick={() => setIsContactImportOpen(true)}
-                        className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-blue-50 text-[#1155CC] border border-blue-200 hover:border-blue-300 rounded-md text-xs sm:text-sm font-bold shadow-2xs whitespace-nowrap transition-colors"
+                        className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap transition-colors"
                       >
                         <Contact className="w-4 h-4 shrink-0" />
                         <span>
                           {loc(
                             language,
-                            'કોન્ટેક્ટ્સ (1-Click)',
-                            'कॉन्टैक्ट्स (1-Click)',
-                            '1-Click Contacts'
+                            '+ કોન્ટેક્ટમાંથી ઉમેરો',
+                            '+ कॉन्टैक्ट से जोड़ें',
+                            '+ Add from Contacts'
                           )}
                         </span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => setIsAddCustomerOpen(true)}
-                        className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap transition-colors"
+                        onClick={() => {
+                          setManualAddPrefill({});
+                          setIsAddCustomerOpen(true);
+                        }}
+                        className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-blue-50 text-[#1155CC] border border-blue-200 hover:border-blue-300 rounded-md text-xs sm:text-sm font-bold shadow-2xs whitespace-nowrap transition-colors"
                       >
                         <UserPlus className="w-4 h-4 shrink-0" />
                         <span>
                           {language === 'gu'
-                            ? 'નવા ગ્રાહક'
+                            ? 'મેન્યુઅલ'
                             : language === 'hi'
-                            ? 'नई पार्टी'
-                            : 'Add Party'}
+                            ? 'मैन्युअल'
+                            : 'Manual'}
                         </span>
                       </button>
                     </div>
@@ -667,7 +671,7 @@ export function App() {
           <ContextualActionFab
             activeTab={activeTab}
             language={language}
-            onAddCustomer={() => setIsAddCustomerOpen(true)}
+            onAddCustomer={() => setIsContactImportOpen(true)}
             onAddDue={() => setIsAddDueOpen(true)}
             onAddInvoice={() => setIsCreateInvoiceOpen(true)}
             onVerifyPayment={() => setIsQrScannerOpen(true)}
@@ -784,29 +788,43 @@ export function App() {
         />
       )}
 
-      {/* 6. Add Customer Dialog */}
+      {/* 6. Add Customer Dialog (Manual Entry / Prefilled from Khatabook Contact Search) */}
       {isAddCustomerOpen && (
         <AddCustomerDialog
           language={language}
+          initialName={manualAddPrefill.name}
+          initialPhone={manualAddPrefill.phone}
           onAdd={(name, phone, notes) => {
-            customersHook.addCustomer(name, phone, notes);
+            const created = customersHook.addCustomer(name, phone, notes);
             setIsAddCustomerOpen(false);
+            setManualAddPrefill({});
             customersHook.refreshCustomers();
+            setSelectedCustomerForDetail(created);
           }}
           onOpenContactImport={() => setIsContactImportOpen(true)}
-          onClose={() => setIsAddCustomerOpen(false)}
+          onClose={() => {
+            setIsAddCustomerOpen(false);
+            setManualAddPrefill({});
+          }}
         />
       )}
 
-      {/* 6a. One-Click Phone Contact Import Modal */}
+      {/* 6a. Khatabook Full-Screen Contact Permission & 1-Tap Add Directory */}
       <ContactImportModal
         isOpen={isContactImportOpen}
         onClose={() => setIsContactImportOpen(false)}
+        userId={currentUser.id}
         existingCustomers={customersHook.customers}
         language={language}
         onAddCustomer={(name, phone, notes) => {
-          customersHook.addCustomer(name, phone, notes || '');
+          const created = customersHook.addCustomer(name, phone, notes || '');
           customersHook.refreshCustomers();
+          return created;
+        }}
+        onOpenCustomerDetail={customer => setSelectedCustomerForDetail(customer)}
+        onOpenManualAdd={prefill => {
+          setManualAddPrefill(prefill || {});
+          setIsAddCustomerOpen(true);
         }}
       />
 
@@ -909,7 +927,7 @@ export function App() {
         customers={customersHook.customers}
         onNavigateTab={handleTabChange}
         onOpenQrScanner={() => setIsQrScannerOpen(true)}
-        onOpenAddCustomer={() => setIsAddCustomerOpen(true)}
+        onOpenAddCustomer={() => setIsContactImportOpen(true)}
         onSelectCustomer={customer => setSelectedCustomerForDetail(customer)}
         onToggleCloudSync={auth.toggleCloudSync}
         onLockApp={auth.lockApp}
