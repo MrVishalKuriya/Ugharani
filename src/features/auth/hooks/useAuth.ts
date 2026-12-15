@@ -17,6 +17,7 @@ export function useAuth() {
   const [isSyncing, setIsSyncing] = useState<boolean>(false);
   const [syncState, setSyncState] = useState<SyncState>(() => syncService.getState());
   const [syncTick, setSyncTick] = useState<number>(0);
+  const [lastRemoteMutation, setLastRemoteMutation] = useState<DeviceMutation | null>(null);
   const [isLoading, setIsLoading] = useState<boolean>(false);
   const [authError, setAuthError] = useState<string | null>(null);
   const [isCloudSyncEnabled, setIsCloudSyncEnabled] = useState<boolean>(() => syncService.isSyncEnabled());
@@ -187,6 +188,7 @@ export function useAuth() {
               db.savePayment(data, true);
             }
           }
+          setLastRemoteMutation(mutation);
           setSyncTick(t => t + 1);
         },
         () => {
@@ -692,6 +694,7 @@ export function useAuth() {
     isSyncing,
     syncState,
     syncTick,
+    lastRemoteMutation,
     isLoading,
     authError,
     securityPin,

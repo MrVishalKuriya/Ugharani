@@ -1,7 +1,22 @@
 import React from 'react';
 import { UserAccount } from '../types';
 import { SyncState } from '../lib/syncService';
-import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles, FileText, Users, Receipt, ShieldCheck, BarChart3, Settings, Search, BookOpen } from 'lucide-react';
+import {
+  Crown,
+  Cloud,
+  RefreshCw,
+  ChevronDown,
+  LogOut,
+  FileText,
+  Users,
+  Receipt,
+  ShieldCheck,
+  BarChart3,
+  Settings,
+  Search,
+  BookOpen,
+  Bell,
+} from 'lucide-react';
 import { loc } from '../utils/localeStrings';
 import { MainTabType } from './BottomTabBar';
 import { BrandLogo } from './BrandLogo';
@@ -20,6 +35,8 @@ interface TopNavbarProps {
   onSignOut?: () => void;
   activeTab?: MainTabType;
   onOpenCommandPalette?: () => void;
+  unreadNotificationCount?: number;
+  onOpenNotifications?: () => void;
 }
 
 export const TopNavbar: React.FC<TopNavbarProps> = ({
@@ -35,179 +52,175 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   onSignOut,
   activeTab = 'dues',
   onOpenCommandPalette,
+  unreadNotificationCount = 0,
+  onOpenNotifications,
 }) => {
   const isPro = Boolean(currentUser.isPro);
 
   const tabLabels: Record<MainTabType, { icon: React.ElementType; title: string }> = {
-    dues: { icon: FileText, title: loc(language, 'હિસાબ (ખાતાવહી)', 'हिसाब (खाता)', 'Dues & Ledger') },
-    cashbook: { icon: BookOpen, title: loc(language, 'રોજમેળ (આવક-જાવક)', 'कैशबुक (आवक-जावक)', 'Daily Aavak / Javak') },
-    customers: { icon: Users, title: loc(language, 'ગ્રાહકો / પાર્ટી', 'पार्टी / ग्राहक', 'Parties & Customers') },
-    invoices: { icon: Receipt, title: loc(language, 'ઇન્વૉઇસ / બિલ', 'बिलिंग / इनवॉइस', 'Invoices & Billing') },
-    check_payment: { icon: ShieldCheck, title: loc(language, 'ચકાસણી કેન્દ્ર', 'सत्यापन केंद्र', 'Verify Payment Hub') },
-    billing: { icon: BarChart3, title: loc(language, 'રિપોર્ટ અને સ્ટેટમેન્ટ', 'रिपोर्ट एवं स्टेटमेंट', 'Reports & Statements') },
-    settings: { icon: Settings, title: loc(language, 'સેટિંગ્સ અને સુરક્ષા', 'सेटिंग्स एवं सुरक्षा', 'Settings & Security') },
+    dues: { icon: FileText, title: loc(language, 'હિસાબ (ખાતાવહી)', 'हिसाब (खाता)', 'Khata Ledger') },
+    cashbook: { icon: BookOpen, title: loc(language, 'રોજમેળ (આવક-જાવક)', 'कैशबुक (आवक-जावक)', 'Daily Cashbook') },
+    customers: { icon: Users, title: loc(language, 'ગ્રાહકો / પાર્ટી', 'पार्टी / ग्राहक', 'Parties') },
+    invoices: { icon: Receipt, title: loc(language, 'ઇન્વૉઇસ / બિલ', 'बिलिंग / इनवॉइस', 'Bills & Invoices') },
+    check_payment: { icon: ShieldCheck, title: loc(language, 'ચકાસણી કેન્દ્ર', 'सत्यापन केंद्र', 'Verify Payments') },
+    billing: { icon: BarChart3, title: loc(language, 'રિપોર્ટ અને સ્ટેટમેન્ટ', 'रिपोर्ट एवं स्टेटमेंट', 'Reports') },
+    settings: { icon: Settings, title: loc(language, 'સેટિંગ્સ અને સુરક્ષા', 'सेटिंग्स एवं सुरक्षा', 'Settings') },
   };
 
   const currentTabInfo = tabLabels[activeTab] || tabLabels.dues;
   const TabIcon = currentTabInfo.icon;
 
   return (
-    <header className="sticky top-0 z-20 bg-white/80 backdrop-blur-md border-b border-slate-200/80 transition-colors">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-4">
-        {/* Left: Mobile Brand OR Desktop Section Breadcrumb */}
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
-          {/* Mobile-only brand */}
-          <a href="/" className="flex lg:hidden items-center gap-2 hover:opacity-95 transition-opacity cursor-pointer">
-            <BrandLogo size={32} />
-            <div>
-              <h1 className="font-extrabold text-slate-900 text-sm tracking-tight leading-tight">
-                {loc(language, 'ઉઘરાણી', 'उघराणी', 'Ugharani')}
-              </h1>
+    <header className="sticky top-0 z-20 bg-[#1155CC] text-white border-b border-blue-700/80 shadow-xs">
+      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+        {/* Left: Khatabook Business Switcher (Mobile) OR Section Title (Desktop) */}
+        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+          {/* Mobile: Signature Khatabook Business Header Switcher */}
+          <button
+            type="button"
+            onClick={onOpenAccountSwitcher}
+            className="flex lg:hidden items-center gap-2 min-w-0 text-left hover:bg-white/10 px-1.5 py-1 rounded-md transition-colors"
+          >
+            <div className="shrink-0 bg-white rounded-md p-0.5">
+              <BrandLogo size={26} />
             </div>
-          </a>
+            <div className="min-w-0">
+              <div className="flex items-center gap-1">
+                <h1 className="font-extrabold text-white text-sm tracking-tight leading-tight truncate max-w-[135px] sm:max-w-[200px]">
+                  {currentUser.businessName || loc(language, 'ઉઘરાણી', 'उघराणी', 'Ugharani')}
+                </h1>
+                <ChevronDown className="w-3.5 h-3.5 text-blue-100 shrink-0" />
+              </div>
+              <span className="text-[10px] text-blue-100 block leading-none truncate">
+                {currentTabInfo.title}
+              </span>
+            </div>
+          </button>
 
-          {/* Desktop-only Active Section Breadcrumb */}
+          {/* Desktop: Active Khatabook Section Title */}
           <div className="hidden lg:flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-xl bg-blue-50 text-blue-700 flex items-center justify-center border border-blue-200/60 shadow-xs">
+            <div className="w-8 h-8 rounded-md bg-white/15 text-white flex items-center justify-center shrink-0">
               <TabIcon className="w-4 h-4 stroke-[2.2]" />
             </div>
             <div>
-              <h2 className="text-sm font-extrabold text-slate-900 tracking-tight leading-none">
+              <h2 className="text-sm font-extrabold text-white tracking-tight leading-none">
                 {currentTabInfo.title}
               </h2>
-              <span className="text-[10px] text-slate-400 font-medium">
-                {loc(language, 'ડિજિટલ ખાતાવહી અને ચુકવણી કેન્દ્ર', 'डिजिटल बहीखाता एवं भुगतान केंद्र', 'Digital Ledger & Payments')}
+              <span className="text-[11px] text-blue-100 font-medium block mt-0.5">
+                {currentUser.businessName || loc(language, 'ડિજિટલ ખાતાવહી', 'डिजिटल बहीखाता', 'Digital Khata Ledger')}
               </span>
             </div>
           </div>
 
-          {/* Pro / Starter Plan Button */}
+          {/* Pro Badge */}
           {onOpenProModal && (
             <button
+              type="button"
               onClick={onOpenProModal}
-              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-all shrink-0 ${
+              className={`hidden sm:inline-flex items-center gap-1 px-2 py-1 rounded-md text-[10px] font-bold uppercase tracking-wider transition-colors shrink-0 ${
                 isPro
-                  ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-900 hover:brightness-105 border border-amber-300'
-                  : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
+                  ? 'bg-amber-400 text-slate-900 hover:bg-amber-300'
+                  : 'bg-white/15 hover:bg-white/25 text-white border border-white/20'
               }`}
-              title={loc(language, 'પ્લાન વિગતો અને એક્ટિવેશન કોડ', 'प्लान विवरण एवं एक्टिवेशन कोड', 'Subscription & Activation Code')}
+              title={loc(language, 'પ્લાન વિગતો', 'प्लान विवरण', 'Business Plan')}
             >
-              {isPro ? (
-                <>
-                  <Crown size={11} className="text-amber-950 sm:w-3 sm:h-3" />
-                  <span>PRO</span>
-                  <Sparkles size={10} className="text-amber-950 hidden sm:inline" />
-                </>
-              ) : (
-                <>
-                  <span className="hidden sm:inline">STARTER</span>
-                  <span className="text-[9px] px-1 rounded bg-amber-400 text-slate-900 font-black">PRO</span>
-                </>
-              )}
+              <Crown size={11} className={isPro ? 'text-amber-950' : 'text-amber-300'} />
+              <span>{isPro ? 'PRO' : 'UPGRADE'}</span>
             </button>
           )}
         </div>
 
-        {/* Center: Command Palette Trigger Button (Ctrl+K) */}
+        {/* Center: Command Palette Quick Search (Desktop) */}
         {onOpenCommandPalette && (
           <button
+            type="button"
             onClick={onOpenCommandPalette}
-            className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 text-slate-500 text-xs transition-all group"
+            className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-md bg-white/15 hover:bg-white/20 border border-white/20 text-blue-50 text-xs transition-colors"
             title="Search (Ctrl + K)"
           >
-            <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors" />
-            <span className="text-slate-500 font-medium">
-              {loc(language, 'શોધો અથવા આદેશ આપો...', 'खोजें या कमांड दें...', 'Quick search...')}
+            <Search className="w-3.5 h-3.5 text-blue-100" />
+            <span className="font-medium whitespace-nowrap">
+              {loc(language, 'ગ્રાહક અથવા હિસાબ શોધો...', 'पार्टी या हिसाब खोजें...', 'Search party or entry...')}
             </span>
-            <kbd className="text-[10px] px-1.5 py-0.5 rounded font-mono bg-white text-slate-500 border border-slate-200">
+            <kbd className="text-[10px] px-1.5 py-0.5 rounded font-mono bg-white/15 text-white border border-white/20">
               Ctrl K
             </kbd>
           </button>
         )}
 
-        {/* Right Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2.5 shrink-0">
-          {/* Mobile Search Icon Trigger */}
-          {onOpenCommandPalette && (
+        {/* Right Controls: Notification Bell, Search (Mobile), Sync, Language, Account, Logout */}
+        <div className="flex items-center gap-1 sm:gap-2 shrink-0">
+          {/* Khatabook Notification Bell with Live Unread Count */}
+          {onOpenNotifications && (
             <button
-              onClick={onOpenCommandPalette}
-              className="flex md:hidden p-2 rounded-lg border border-slate-200/90 bg-white/80 text-slate-600 hover:bg-slate-100 active:scale-95 transition-all"
-              title="Search (Ctrl + K)"
+              type="button"
+              onClick={onOpenNotifications}
+              aria-label="Notifications"
+              title={loc(language, 'નોટિફિકેશન અને ઉઘરાણી એલર્ટ', 'नोटिफिकेशन और अलर्ट', 'Notifications & Reminders')}
+              className="relative w-9 h-9 rounded-md bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-95 transition-all"
             >
-              <Search className="w-4 h-4 text-blue-600" />
+              <Bell className="w-4 h-4" />
+              {unreadNotificationCount > 0 && (
+                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#1155CC] tabular-nums leading-none">
+                  {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
+                </span>
+              )}
             </button>
           )}
 
-          {/* Mobile compact Sync Icon Button */}
-          <button
-            onClick={isPro && onTriggerSync ? onTriggerSync : onOpenProModal}
-            disabled={isSyncing}
-            className={`flex md:hidden p-2 rounded-lg border transition-all ${
-              !isCloudSyncEnabled
-                ? 'bg-slate-100 border-slate-300 text-slate-400'
-                : isSyncing
-                ? 'bg-blue-50 border-blue-300 text-blue-600'
-                : isPro
-                ? 'bg-emerald-50 border-emerald-300 text-emerald-600'
-                : 'bg-blue-50 border-blue-200 text-blue-600'
-            }`}
-            title={!isCloudSyncEnabled ? 'Sync: OFF' : 'Cloud Sync'}
-          >
-            {isSyncing ? (
-              <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
-            ) : (
-              <Cloud className="w-4 h-4" />
-            )}
-          </button>
+          {/* Mobile Search Icon */}
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="flex md:hidden w-9 h-9 rounded-md bg-white/15 hover:bg-white/25 text-white items-center justify-center active:scale-95 transition-all"
+              title="Search"
+              aria-label="Search"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          )}
 
-          {/* Desktop Real-time Cloud Sync Button */}
+          {/* Cloud Sync Button (Desktop) */}
           <button
             id="tour-sync-badge"
+            type="button"
             onClick={onTriggerSync || onOpenProModal}
             disabled={isSyncing}
-            className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
-              !isCloudSyncEnabled
-                ? 'bg-slate-100 border border-slate-300 text-slate-600 hover:bg-slate-200'
-                : isSyncing
-                ? 'bg-blue-50 border border-blue-300 text-blue-700'
-                : isPro
-                ? 'bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100'
-                : 'bg-blue-50 border border-blue-200 text-blue-700 hover:bg-blue-100'
-            }`}
+            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-semibold transition-colors whitespace-nowrap"
             title={
               !isCloudSyncEnabled
-                ? loc(language, 'ક્લાઉડ સિંક બંધ છે (ક્લિક કરી ચાલુ કરો)', 'क्लाउड सिंक बंद है (चालू करने के लिए क्लिक करें)', 'Cloud Sync is OFF (Click to manage)')
+                ? loc(language, 'ક્લાઉડ સિંક બંધ છે', 'क्लाउड सिंक बंद है', 'Cloud Sync OFF')
                 : syncState?.lastUpdatedByDevice
-                ? `${loc(language, 'છેલ્લું અપડેટ:', 'अंतिम अपडेट:', 'Last update from:')} ${syncState.lastUpdatedByDevice} • ${loc(language, 'આ ડિવાઇસ:', 'यह डिवाइस:', 'This device:')} ${syncState.currentDeviceName || 'Current'}`
-                : loc(language, 'ક્લાઉડ સિંક કરવા ક્લિક કરો', 'क्लाउड से सिंक करने हेतु क्लिक करें', 'Click to Sync with Cloud')
+                ? `${loc(language, 'છેલ્લું અપડેટ:', 'अंतिम अपडेट:', 'Updated from:')} ${syncState.lastUpdatedByDevice}`
+                : loc(language, 'ક્લાઉડ સિંક', 'क्लाउड सिंक', 'Cloud Sync')
             }
           >
             {isSyncing ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
+              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
             ) : (
-              <Cloud className={`w-3.5 h-3.5 ${!isCloudSyncEnabled ? 'text-slate-400' : 'text-blue-600'}`} />
+              <Cloud className="w-3.5 h-3.5 text-blue-100" />
             )}
             <span>
               {!isCloudSyncEnabled
-                ? loc(language, 'સિંક બંધ', 'सिंक बंद', 'Sync: OFF')
+                ? loc(language, 'સિંક બંધ', 'सिंक बंद', 'Sync OFF')
                 : isSyncing
-                ? loc(language, 'સિંક થઈ રહ્યું છે...', 'सिंक हो रहा है...', 'Syncing...')
-                : syncState?.lastUpdatedByDevice && syncState.lastUpdatedByDevice !== 'This Device'
-                ? syncState.lastUpdatedByDevice
-                : loc(language, 'લાઇવ સિંક ચાલુ', 'लाइव सिंक चालू', 'Live Sync Active')}
+                ? loc(language, 'સિંક...', 'सिंक...', 'Syncing...')
+                : loc(language, 'સિંક ચાલુ', 'सिंक चालू', 'Synced')}
             </span>
           </button>
 
-          {/* Language selector toggle */}
-          <div className="relative flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
-            {(['gu', 'hi', 'en'] as const).map(l => (
+          {/* Language Selector */}
+          <div className="flex items-center bg-blue-800/60 rounded-md p-0.5 border border-white/15 shrink-0">
+            {(['gu', 'hi', 'en'] as const).map((l) => (
               <button
                 key={l}
+                type="button"
                 onClick={() => onLanguageChange(l)}
-                className={`px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition-all ${
+                className={`px-1.5 sm:px-2 py-1 rounded text-[11px] font-bold transition-colors ${
                   language === l
-                    ? 'bg-white text-slate-900 shadow-xs'
-                    : 'text-slate-500 hover:text-slate-800'
+                    ? 'bg-white text-[#1155CC] shadow-2xs'
+                    : 'text-blue-100 hover:text-white'
                 }`}
               >
                 {l === 'gu' ? 'ગુ' : l === 'hi' ? 'हि' : 'EN'}
@@ -215,40 +228,46 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             ))}
           </div>
 
-          {/* Account Switcher Button */}
+          {/* Desktop Account Switcher */}
           <button
+            type="button"
             onClick={onOpenAccountSwitcher}
-            className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shrink-0"
-            title="Google Account Switcher"
+            className="hidden sm:flex items-center gap-1.5 p-1 pr-2 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 transition-colors shrink-0"
+            title="Switch Business / Account"
           >
             <img
-              src={currentUser.photoUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=1a73e8&color=fff`}
+              src={
+                currentUser.photoUrl ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=ffffff&color=1155cc`
+              }
               referrerPolicy="no-referrer"
               crossOrigin="anonymous"
-              onError={e => {
-                const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=1a73e8&color=fff`;
+              onError={(e) => {
+                const fallbackUrl = `https://ui-avatars.com/api/?name=${encodeURIComponent(currentUser.displayName)}&background=ffffff&color=1155cc`;
                 if (e.currentTarget.src !== fallbackUrl) {
                   e.currentTarget.src = fallbackUrl;
                 }
               }}
               alt={currentUser.displayName}
-              className="w-7 h-7 rounded-md object-cover border border-blue-500/40"
+              className="w-6 h-6 rounded object-cover"
             />
-            <span className="text-xs font-semibold text-slate-700 hidden sm:inline max-w-[100px] truncate">
+            <span className="text-xs font-semibold text-white max-w-[90px] truncate">
               {currentUser.displayName.split(' ')[0]}
             </span>
-            <ChevronDown className="w-3 h-3 text-slate-400 hidden sm:inline" />
+            <ChevronDown className="w-3 h-3 text-blue-100" />
           </button>
 
-          {/* Direct Google Log Out Action */}
+          {/* Log Out Button */}
           {onSignOut && (
             <button
+              type="button"
               onClick={onSignOut}
-              className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-semibold transition-all whitespace-nowrap"
-              title={loc(language, 'Google લોગ-આઉટ (Sign Out)', 'Google लॉग-आउट (Sign Out)', 'Log Out from Google')}
+              className="w-9 h-9 sm:w-auto sm:px-2.5 sm:py-1.5 rounded-md bg-white/10 hover:bg-rose-600 text-white border border-white/20 hover:border-rose-500 text-xs font-semibold inline-flex items-center justify-center gap-1.5 transition-colors whitespace-nowrap"
+              title={loc(language, 'લોગ-આઉટ', 'लॉग-आउट', 'Sign Out')}
+              aria-label="Sign Out"
             >
-              <LogOut size={13} />
-              <span className="hidden md:inline">
+              <LogOut size={14} />
+              <span className="hidden lg:inline">
                 {loc(language, 'લોગ-આઉટ', 'लॉग-आउट', 'Log Out')}
               </span>
             </button>

@@ -15,6 +15,12 @@ interface DuesLedgerProps {
   language: AppLanguage;
   externalFilter?: DueFilter;
   onFilterChange?: (filter: DueFilter) => void;
+  onDueEvent?: (event: {
+    kind: 'entry_added' | 'payment_received';
+    customerName: string;
+    amount: number;
+    transactionType?: 'GIVE' | 'GET';
+  }) => void;
 }
 
 export const DuesLedger: React.FC<DuesLedgerProps> = ({
@@ -24,6 +30,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
   language,
   externalFilter,
   onFilterChange,
+  onDueEvent,
 }) => {
   const {
     dues,
@@ -128,7 +135,15 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
             <DueItemCard
               key={due.id}
               due={due}
-              onMarkPaid={(dueId) => markDueAsPaid(dueId)}
+              onMarkPaid={(dueId) => {
+                markDueAsPaid(dueId);
+                onDueEvent?.({
+                  kind: 'payment_received',
+                  customerName: due.customerName,
+                  amount: due.amountInRupees,
+                  transactionType: due.transactionType,
+                });
+              }}
               onShowQr={(dueItem) => onShowQr(dueItem)}
               onEdit={(dueItem) => setEditingDue(dueItem)}
               onDelete={(dueId) => deleteDue(dueId)}
@@ -142,7 +157,16 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
       <AddDueModal
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
-        onSubmit={(formData) => addDue(formData)}
+        onSubmit={(formData) => {
+          addDue(formData);
+          const party = customers.find((c) => c.id === formData.customerId);
+          onDueEvent?.({
+            kind: 'entry_added',
+            customerName: party?.name || 'Party',
+            amount: formData.amountInRupees,
+            transactionType: formData.transactionType,
+          });
+        }}
         customers={customers}
         language={language}
       />

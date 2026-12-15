@@ -1,10 +1,10 @@
-import React, { useState, useEffect } from 'react';
-import { Routes, Route, useNavigate, useLocation, Navigate, useParams } from 'react-router-dom';
+import React, { useState, useEffect, useMemo, useCallback, useRef } from 'react';
+import { Routes, Route, useNavigate, useLocation, Navigate } from 'react-router-dom';
 import { useAuth, AccountSwitcherModal, GoogleSignInCard } from './features/auth';
 import { useCustomers, CustomerCard, CustomerDetailModal, AddCustomerDialog, ContactImportModal } from './features/customers';
 import { useDues, DuesLedger, AddDueModal } from './features/dues';
 import { usePayments, CheckPaymentHub, PaymentVerificationModal } from './features/payments';
-import { QrScannerModal, ScanPaymentFab } from './features/qr-scanner';
+import { QrScannerModal } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
 import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
@@ -21,9 +21,11 @@ import {
   CommandPalette,
   ContextualActionFab,
   AnimatedTabs,
+  NotificationCenterModal,
+  NotificationToast,
 } from './shared/components';
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
-import { UserPlus, Search, Users, Contact } from 'lucide-react';
+import { UserPlus, Search, Users, Contact, BellRing, BookOpen, Receipt } from 'lucide-react';
 import { db } from './shared/lib/db/indexedDb';
 import { formatPartyName, formatNotes, loc } from './shared/utils/localeStrings';
 import {
@@ -42,6 +44,20 @@ import {
   pickNativePhoneContacts,
   setContactsPermissionFlag,
 } from './shared/utils/contactImporter';
+import {
+  KhataNotificationItem,
+  KhataNotificationType,
+  NotificationSettings,
+  broadcastCrossUserKhataEvent,
+  loadNotificationSettings,
+  loadNotifications,
+  playNotificationChime,
+  requestBrowserNotificationPermission,
+  saveNotificationSettings,
+  saveNotifications,
+  subscribeCrossUserKhataEvents,
+  triggerOsNotification,
+} from './shared/utils/notifications';
 import { LandingPage } from './features/landing';
 import { ProPlanModal } from './features/subscription/components/ProPlanModal';
 
@@ -101,6 +117,183 @@ export function App() {
   const duesHook = useDues(currentUserId);
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
+
+  // Khatabook Notifications & Cross-User Real-Time Alerts State
+  const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
+  const [notifications, setNotifications] = useState<KhataNotificationItem[]>(() =>
+    loadNotifications(currentUserId)
+  );
+  const [notifSettings, setNotifSettings] = useState<NotificationSettings>(() =>
+    loadNotificationSettings(currentUserId)
+  );
+  const [activeNotifToast, setActiveNotifToast] = useState<KhataNotificationItem | null>(null);
+  const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    setNotifications(loadNotifications(currentUserId));
+    setNotifSettings(loadNotificationSettings(currentUserId));
+  }, [currentUserId]);
+
+  const showFloatingToast = useCallback((item: KhataNotificationItem) => {
+    setActiveNotifToast(item);
+    if (toastTimerRef.current) clearTimeout(toastTimerRef.current);
+    toastTimerRef.current = setTimeout(() => {
+      setActiveNotifToast(null);
+    }, 4500);
+  }, []);
+
+  const pushKhataNotification = useCallback(
+    (
+      payload: {
+        type: KhataNotificationType;
+        title: string;
+        message: string;
+        amount?: number;
+        customerName?: string;
+        customerPhone?: string;
+        broadcastToOthers?: boolean;
+      }
+    ) => {
+      const nowIso = new Date().toISOString();
+      const item: KhataNotificationItem = {
+        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        type: payload.type,
+        title: payload.title,
+        message: payload.message,
+        amount: payload.amount,
+        customerName: payload.customerName,
+        customerPhone: payload.customerPhone,
+        createdAt: nowIso,
+        read: false,
+      };
+
+      setNotifications(prev => {
+        const next = [item, ...prev].slice(0, 60);
+        saveNotifications(currentUserId, next);
+        return next;
+      });
+
+      if (notifSettings.soundEnabled) {
+        playNotificationChime();
+      }
+      if (notifSettings.browserEnabled) {
+        triggerOsNotification(item.title, item.message, item.id);
+      }
+      showFloatingToast(item);
+
+      // Broadcast live to any other user/tab using this app
+      if (payload.broadcastToOthers !== false && auth.currentUser) {
+        broadcastCrossUserKhataEvent({
+          eventId: item.id,
+          senderUserId: auth.currentUser.id,
+          senderName: auth.currentUser.businessName || auth.currentUser.displayName,
+          senderEmail: auth.currentUser.email,
+          targetPhoneKey: payload.customerPhone
+            ? getPhoneCompareKey(payload.customerPhone)
+            : undefined,
+          type: payload.type,
+          title: payload.title,
+          message: payload.message,
+          amount: payload.amount,
+          customerName: payload.customerName,
+          createdAt: nowIso,
+        });
+      }
+    },
+    [currentUserId, notifSettings, showFloatingToast, auth.currentUser]
+  );
+
+  // Listen for live notifications whenever ANOTHER user/tab uses the app
+  useEffect(() => {
+    if (!currentUserId) return;
+    return subscribeCrossUserKhataEvents(evt => {
+      // Avoid echoing if the exact same notification id is already in this tab
+      setNotifications(prev => {
+        if (prev.some(n => n.id === evt.eventId)) return prev;
+
+        const isSameAccount = evt.senderUserId === currentUserId;
+        const incomingItem: KhataNotificationItem = {
+          id: evt.eventId,
+          type: evt.type,
+          title: isSameAccount
+            ? evt.title
+            : `${evt.senderName}: ${evt.title}`,
+          message: evt.message,
+          amount: evt.amount,
+          customerName: evt.customerName,
+          createdAt: evt.createdAt,
+          read: false,
+        };
+
+        const next = [incomingItem, ...prev].slice(0, 60);
+        saveNotifications(currentUserId, next);
+        if (notifSettings.soundEnabled) playNotificationChime();
+        if (notifSettings.browserEnabled) {
+          triggerOsNotification(incomingItem.title, incomingItem.message, incomingItem.id);
+        }
+        showFloatingToast(incomingItem);
+        return next;
+      });
+
+      duesHook.refreshDues();
+      customersHook.refreshCustomers();
+      paymentsHook.refreshPayments();
+    });
+  }, [currentUserId, notifSettings, showFloatingToast]);
+
+  // Listen for Supabase Realtime multi-device updates from another device/user on the same account
+  useEffect(() => {
+    const mutation = auth.lastRemoteMutation;
+    if (!mutation || !currentUserId) return;
+
+    const tableLabel =
+      mutation.table === 'dues'
+        ? loc(language, 'હિસાબ એન્ટ્રી', 'हिसाब एंट्री', 'Ledger Entry')
+        : mutation.table === 'customers'
+        ? loc(language, 'ગ્રાહક / પાર્ટી', 'पार्टी', 'Party')
+        : mutation.table === 'payments'
+        ? loc(language, 'ચુકવણી', 'भुगतान', 'Payment')
+        : loc(language, 'બિલ', 'बिल', 'Invoice');
+
+    const title = loc(
+      language,
+      `અન્ય ડિવાઇસ પરથી ${tableLabel} અપડેટ`,
+      `अन्य डिवाइस से ${tableLabel} अपडेट`,
+      `Live Update from Another Device`
+    );
+    const amountStr = mutation.data?.amountInRupees
+      ? ` ₹${Number(mutation.data.amountInRupees).toLocaleString('en-IN')}`
+      : mutation.data?.amountRupees
+      ? ` ₹${Number(mutation.data.amountRupees).toLocaleString('en-IN')}`
+      : '';
+    const partyStr = mutation.data?.customerName || mutation.data?.name || '';
+    const message = `${tableLabel}${partyStr ? ` · ${partyStr}` : ''}${amountStr} (${mutation.eventType})`;
+
+    pushKhataNotification({
+      type: mutation.table === 'payments' ? 'payment_received' : 'entry_added',
+      title,
+      message,
+      broadcastToOthers: false,
+    });
+  }, [auth.lastRemoteMutation]);
+
+  // Compute live Overdue and Today's Due Collection alerts
+  const todayIso = new Date().toISOString().split('T')[0];
+  const overdueDues = useMemo(
+    () =>
+      duesHook.allDues.filter(
+        d => d.status !== 'paid' && (d.status === 'overdue' || d.dueDate < todayIso)
+      ),
+    [duesHook.allDues, todayIso]
+  );
+  const todayDues = useMemo(
+    () => duesHook.allDues.filter(d => d.status !== 'paid' && d.dueDate === todayIso),
+    [duesHook.allDues, todayIso]
+  );
+  const unreadNotificationCount = useMemo(() => {
+    const unreadAct = notifications.filter(n => !n.read).length;
+    return unreadAct + overdueDues.length + todayDues.length;
+  }, [notifications, overdueDues.length, todayDues.length]);
 
   // Save browser cookie the first time the landing page is shown so future visits skip it
   useEffect(() => {
@@ -416,11 +609,13 @@ export function App() {
         isCloudSyncEnabled={auth.isCloudSyncEnabled}
         onOpenQrScanner={() => setIsQrScannerOpen(true)}
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+        unreadNotificationCount={unreadNotificationCount}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
 
-      {/* 3. Main Viewport Area (relative z-10 above ShaderBackdrop; offset for fixed DesktopSidebar on lg displays) */}
-      <div className={`relative z-10 flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-300 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
-        {/* Top Navbar Header */}
+      {/* 3. Main Viewport Area — Full-Page Khatabook Crisp Ledger Shell */}
+      <div className={`relative z-10 flex-1 flex flex-col min-w-0 min-h-screen bg-[#F3F5F9]/85 transition-all duration-200 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+        {/* Authentic Khatabook Deep Blue Top Business Bar */}
         <TopNavbar
           currentUser={currentUser}
           language={language}
@@ -437,15 +632,17 @@ export function App() {
           }}
           activeTab={activeTab}
           onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
+          unreadNotificationCount={unreadNotificationCount}
+          onOpenNotifications={() => setIsNotificationsOpen(true)}
         />
 
         {/* Content Area connected to Real Routes */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-24 lg:pb-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 pb-24 lg:pb-8">
           <Routes>
             {/* Default Route redirects directly to Dues once authenticated */}
             <Route path="/" element={<Navigate to="/dues" replace />} />
 
-            {/* Tab 1: Dues (હિસાબ) */}
+            {/* Tab 1: Dues / Khata Ledger (હિસાબ) */}
             <Route
               path="/dues"
               element={
@@ -458,6 +655,88 @@ export function App() {
                     onOpenReports={() => navigate('/billing')}
                   />
 
+                  {/* Authentic Khatabook 4-Action Quick Strip */}
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+                    <button
+                      type="button"
+                      onClick={() => setIsNotificationsOpen(true)}
+                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                    >
+                      <div className="w-9 h-9 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 relative">
+                        <BellRing className="w-4 h-4" />
+                        {(overdueDues.length + todayDues.length) > 0 && (
+                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                            {overdueDues.length + todayDues.length}
+                          </span>
+                        )}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {loc(language, 'ઉઘરાણી એલર્ટ', 'रिमाइंडर अलर्ट', 'Reminders')}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {overdueDues.length > 0
+                            ? loc(language, `${overdueDues.length} મુદત વીતી`, `${overdueDues.length} अतिदेय`, `${overdueDues.length} overdue`)
+                            : loc(language, 'નોટિફિકેશન જુઓ', 'नोटिफिकेशन देखें', 'All alerts')}
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => navigate('/cashbook')}
+                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                    >
+                      <div className="w-9 h-9 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
+                        <BookOpen className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {loc(language, 'રોજમેળ (Cashbook)', 'कैशबुक (आवक-जावक)', 'Cashbook')}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {loc(language, 'દૈનિક આવક-જાવક', 'दैनिक आवक-जावक', 'Daily In / Out')}
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => handleOpenPhoneContactsFlow(true)}
+                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                    >
+                      <div className="w-9 h-9 rounded-md bg-blue-50 text-[#1155CC] flex items-center justify-center shrink-0">
+                        <Contact className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {loc(language, 'ફોન કોન્ટેક્ટ', 'फ़ोन कॉन्टैक्ट', 'Phone Contacts')}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {loc(language, '1-Click પાર્ટી ઉમેરો', '1-Click पार्टी जोड़ें', '1-Tap Add Party')}
+                        </div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setIsCreateInvoiceOpen(true)}
+                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                    >
+                      <div className="w-9 h-9 rounded-md bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
+                        <Receipt className="w-4 h-4" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-xs font-bold text-slate-900 truncate">
+                          {loc(language, 'નવું બિલ બનાવો', 'नया बिल बनाएं', 'Create Bill')}
+                        </div>
+                        <div className="text-[10px] text-slate-500 truncate">
+                          {loc(language, 'GST બિલ અને PDF', 'GST बिल और PDF', 'GST Invoice')}
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
                   <div id="tour-dues-ledger">
                     <DuesLedger
                       userId={currentUser.id}
@@ -466,6 +745,40 @@ export function App() {
                       language={language}
                       externalFilter={duesHook.filter}
                       onFilterChange={nextFilter => duesHook.setFilter(nextFilter)}
+                      onDueEvent={evt => {
+                        const amtText = `₹${evt.amount.toLocaleString('en-IN')}`;
+                        if (evt.kind === 'payment_received') {
+                          pushKhataNotification({
+                            type: 'payment_received',
+                            title: loc(
+                              language,
+                              `ચુકવણી મળી: ${amtText}`,
+                              `भुगतान प्राप्त: ${amtText}`,
+                              `Payment Settled: ${amtText}`
+                            ),
+                            message: loc(
+                              language,
+                              `${formatPartyName(evt.customerName, language)} નો ${amtText} હિસાબ ચુકવાઈ ગયો.`,
+                              `${formatPartyName(evt.customerName, language)} का ${amtText} हिसाब पूर्ण हुआ।`,
+                              `${formatPartyName(evt.customerName, language)} settled ${amtText}.`
+                            ),
+                            amount: evt.amount,
+                            customerName: evt.customerName,
+                          });
+                        } else {
+                          const dir =
+                            evt.transactionType === 'GIVE'
+                              ? loc(language, 'આપ્યા (લેવાના)', 'दिए (लेना है)', 'You Gave')
+                              : loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got');
+                          pushKhataNotification({
+                            type: 'entry_added',
+                            title: `${dir}: ${amtText}`,
+                            message: `${formatPartyName(evt.customerName, language)} · ${amtText}`,
+                            amount: evt.amount,
+                            customerName: evt.customerName,
+                          });
+                        }
+                      }}
                     />
                   </div>
                 </div>
@@ -773,12 +1086,14 @@ export function App() {
         </div>
       )}
 
-      {/* ReactBits MobileDock Navigation on Mobile/Android screens (< 1024px) with Center Scan QR Hero */}
+      {/* Authentic Khatabook Android 5-Slot Bottom Footer (< 1024px) */}
       <MobileDock
         activeTab={activeTab}
         onTabChange={handleTabChange}
         language={language}
         onOpenQrScanner={() => setIsQrScannerOpen(true)}
+        unreadNotificationCount={unreadNotificationCount}
+        onOpenNotifications={() => setIsNotificationsOpen(true)}
       />
 
       {/* --- Modals & Overlays --- */}
@@ -852,6 +1167,19 @@ export function App() {
             duesHook.addDue(formData);
             duesHook.refreshDues();
             customersHook.refreshCustomers();
+            const amt = `₹${formData.amountInRupees.toLocaleString('en-IN')}`;
+            const dir =
+              formData.transactionType === 'GIVE'
+                ? loc(language, 'આપ્યા (લેવાના)', 'दिए (लेना है)', 'You Gave')
+                : loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got');
+            pushKhataNotification({
+              type: 'entry_added',
+              title: `${dir}: ${amt}`,
+              message: `${formatPartyName(selectedCustomerForDetail.name, language)} · ${amt}`,
+              amount: formData.amountInRupees,
+              customerName: selectedCustomerForDetail.name,
+              customerPhone: selectedCustomerForDetail.whatsappNumber,
+            });
           }}
           onUpdateDue={updated => {
             duesHook.updateDue(updated);
@@ -859,9 +1187,21 @@ export function App() {
             customersHook.refreshCustomers();
           }}
           onMarkPaid={dueId => {
+            const target = duesHook.allDues.find(d => d.id === dueId);
             duesHook.markDueAsPaid(dueId);
             duesHook.refreshDues();
             customersHook.refreshCustomers();
+            if (target) {
+              const amt = `₹${target.amountInRupees.toLocaleString('en-IN')}`;
+              pushKhataNotification({
+                type: 'payment_received',
+                title: loc(language, `ચુકવણી મળી: ${amt}`, `भुगतान प्राप्त: ${amt}`, `Payment Received: ${amt}`),
+                message: `${formatPartyName(selectedCustomerForDetail.name, language)} · ${amt}`,
+                amount: target.amountInRupees,
+                customerName: selectedCustomerForDetail.name,
+                customerPhone: selectedCustomerForDetail.whatsappNumber,
+              });
+            }
           }}
           onOpenQr={due => setSelectedDueForQr(due)}
           onUpdateCustomer={updated => {
@@ -894,6 +1234,13 @@ export function App() {
             setManualAddPrefill({});
             customersHook.refreshCustomers();
             setSelectedCustomerForDetail(created);
+            pushKhataNotification({
+              type: 'party_added',
+              title: loc(language, 'નવા ગ્રાહક ઉમેરાયા', 'नई पार्टी जोड़ी गई', 'New Party Added'),
+              message: `${created.name} (${created.whatsappNumber})`,
+              customerName: created.name,
+              customerPhone: created.whatsappNumber,
+            });
           }}
           onOpenContactImport={() => setIsContactImportOpen(true)}
           onClose={() => {
@@ -917,6 +1264,13 @@ export function App() {
         onAddCustomer={(name, phone, notes) => {
           const created = customersHook.addCustomer(name, phone, notes || '');
           customersHook.refreshCustomers();
+          pushKhataNotification({
+            type: 'party_added',
+            title: loc(language, 'ફોન કોન્ટેક્ટ ઉમેરાયું', 'फ़ोन कॉन्टैक्ट जोड़ा गया', 'Contact Added to Khata'),
+            message: `${created.name} (${created.whatsappNumber})`,
+            customerName: created.name,
+            customerPhone: created.whatsappNumber,
+          });
           return created;
         }}
         onOpenCustomerDetail={customer => setSelectedCustomerForDetail(customer)}
@@ -938,6 +1292,19 @@ export function App() {
             setIsAddDueOpen(false);
             duesHook.refreshDues();
             customersHook.refreshCustomers();
+            const party = customersHook.customers.find(c => c.id === formData.customerId);
+            const amt = `₹${formData.amountInRupees.toLocaleString('en-IN')}`;
+            pushKhataNotification({
+              type: 'entry_added',
+              title:
+                formData.transactionType === 'GIVE'
+                  ? `${loc(language, 'આપ્યા (લેવાના)', 'दिए (लेना है)', 'You Gave')}: ${amt}`
+                  : `${loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got')}: ${amt}`,
+              message: `${party?.name || 'Party'} · ${amt}`,
+              amount: formData.amountInRupees,
+              customerName: party?.name,
+              customerPhone: party?.whatsappNumber,
+            });
           }}
         />
       )}
@@ -1025,10 +1392,127 @@ export function App() {
         customers={customersHook.customers}
         onNavigateTab={handleTabChange}
         onOpenQrScanner={() => setIsQrScannerOpen(true)}
-        onOpenAddCustomer={() => setIsContactImportOpen(true)}
+        onOpenAddCustomer={() => handleOpenPhoneContactsFlow(false)}
         onSelectCustomer={customer => setSelectedCustomerForDetail(customer)}
         onToggleCloudSync={auth.toggleCloudSync}
         onLockApp={auth.lockApp}
+      />
+
+      {/* 11. Khatabook Notification & Payment Reminder Center */}
+      <NotificationCenterModal
+        isOpen={isNotificationsOpen}
+        onClose={() => setIsNotificationsOpen(false)}
+        language={language}
+        notifications={notifications}
+        overdueDues={overdueDues}
+        todayDues={todayDues}
+        settings={notifSettings}
+        onRequestBrowserPermission={async () => {
+          const perm = await requestBrowserNotificationPermission();
+          const next = { ...notifSettings, browserEnabled: perm === 'granted' };
+          setNotifSettings(next);
+          saveNotificationSettings(currentUser.id, next);
+          if (perm === 'granted') {
+            pushKhataNotification({
+              type: 'system',
+              title: loc(
+                language,
+                'નોટિફિકેશન ચાલુ થઈ ગયા!',
+                'नोटिफिकेशन चालू हो गए!',
+                'Notifications Enabled!'
+              ),
+              message: loc(
+                language,
+                'હવે તમને દરેક ઉઘરાણી, ચુકવણી અને અન્ય યુઝરના અપડેટના લાઇવ એલર્ટ મળશે.',
+                'अब आपको हर बकाया, भुगतान और अन्य यूज़र के अपडेट के लाइव अलर्ट मिलेंगे।',
+                'You will now receive live Khatabook alerts for dues, payments, and cross-user updates.'
+              ),
+              broadcastToOthers: false,
+            });
+          }
+        }}
+        onToggleSound={() => {
+          const next = { ...notifSettings, soundEnabled: !notifSettings.soundEnabled };
+          setNotifSettings(next);
+          saveNotificationSettings(currentUser.id, next);
+          if (next.soundEnabled) playNotificationChime();
+        }}
+        onMarkAllRead={() => {
+          setNotifications(prev => {
+            const next = prev.map(n => ({ ...n, read: true }));
+            saveNotifications(currentUser.id, next);
+            return next;
+          });
+        }}
+        onClearAll={() => {
+          setNotifications([]);
+          saveNotifications(currentUser.id, []);
+        }}
+        onSendTestNotification={() => {
+          const pendingTotal = duesHook.totals.youWillGet;
+          pushKhataNotification({
+            type: overdueDues.length > 0 ? 'overdue' : 'system',
+            title: loc(
+              language,
+              'ઉઘરાણી ખાતાબુક એલર્ટ',
+              'उघराणी खाताबुक अलर्ट',
+              'Ughrani Khatabook Alert'
+            ),
+            message: loc(
+              language,
+              `તમારે કુલ ₹${pendingTotal.toLocaleString('en-IN')} લેવાના બાકી છે (${overdueDues.length} મુદત વીતી ઉઘરાણી).`,
+              `आपको कुल ₹${pendingTotal.toLocaleString('en-IN')} लेने बाकी हैं (${overdueDues.length} अतिदेय)।`,
+              `Total You Will Get: ₹${pendingTotal.toLocaleString('en-IN')} (${overdueDues.length} overdue reminders).`
+            ),
+          });
+        }}
+        onRemindDueWhatsApp={due => {
+          const cleanPhone = due.customerPhone.replace(/[^0-9]/g, '');
+          const partyName = formatPartyName(due.customerName, language);
+          const msg =
+            language === 'gu'
+              ? `નમસ્તે ${partyName}, ઉઘરાણી ખાતાબુક યાદી: આપના ₹${due.amountInRupees.toLocaleString('en-IN')} બાકી છે. કૃપા કરીને સમયસર ચુકવણી કરશોજી.`
+              : language === 'hi'
+              ? `नमस्ते ${partyName}, उघराणी खाताबुक रिमाइंडर: आपका ₹${due.amountInRupees.toLocaleString('en-IN')} बकाया है। कृपया समय पर भुगतान करें।`
+              : `Hello ${partyName}, reminder from Ughrani Khata: ₹${due.amountInRupees.toLocaleString('en-IN')} is pending. Please settle soon.`;
+          window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+          pushKhataNotification({
+            type: 'reminder_sent',
+            title: loc(language, 'WhatsApp રિમાઇન્ડર મોકલાયું', 'WhatsApp रिमाइंडर भेजा गया', 'WhatsApp Reminder Sent'),
+            message: `${partyName} · ₹${due.amountInRupees.toLocaleString('en-IN')}`,
+            customerName: due.customerName,
+            customerPhone: due.customerPhone,
+            amount: due.amountInRupees,
+          });
+        }}
+        onMarkDuePaid={dueId => {
+          const target = duesHook.allDues.find(d => d.id === dueId);
+          duesHook.markDueAsPaid(dueId);
+          duesHook.refreshDues();
+          customersHook.refreshCustomers();
+          if (target) {
+            pushKhataNotification({
+              type: 'payment_received',
+              title: loc(
+                language,
+                `ચુકવણી મળી: ₹${target.amountInRupees.toLocaleString('en-IN')}`,
+                `भुगतान प्राप्त: ₹${target.amountInRupees.toLocaleString('en-IN')}`,
+                `Payment Received: ₹${target.amountInRupees.toLocaleString('en-IN')}`
+              ),
+              message: `${formatPartyName(target.customerName, language)}`,
+              customerName: target.customerName,
+              customerPhone: target.customerPhone,
+              amount: target.amountInRupees,
+            });
+          }
+        }}
+      />
+
+      {/* 12. Live Heads-Up Khatabook Notification Toast Banner */}
+      <NotificationToast
+        toast={activeNotifToast}
+        onDismiss={() => setActiveNotifToast(null)}
+        onClick={() => setIsNotificationsOpen(true)}
       />
     </div>
   );
