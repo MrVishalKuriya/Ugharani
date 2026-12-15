@@ -116,7 +116,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
           tone="emerald"
           interactive
           onClick={() => setTypeFilter(typeFilter === 'AAVAK' ? 'ALL' : 'AAVAK')}
-          className={`p-4 sm:p-5 border ${
+          className={`rounded-lg p-4 sm:p-5 border ${
             typeFilter === 'AAVAK' ? 'border-emerald-500 ring-1 ring-emerald-500' : 'border-emerald-200/90'
           }`}
         >
@@ -141,7 +141,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
           tone="rose"
           interactive
           onClick={() => setTypeFilter(typeFilter === 'JAVAK' ? 'ALL' : 'JAVAK')}
-          className={`p-4 sm:p-5 border ${
+          className={`rounded-lg p-4 sm:p-5 border ${
             typeFilter === 'JAVAK' ? 'border-rose-500 ring-1 ring-rose-500' : 'border-rose-200/90'
           }`}
         >
@@ -162,7 +162,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
         </SpotlightCard>
 
         {/* Net Balance & Cash/Online Split */}
-        <SpotlightCard tone="blue" className="p-4 sm:p-5 border border-slate-200/90">
+        <SpotlightCard tone="blue" className="rounded-lg p-4 sm:p-5 border border-slate-200/90">
           <div className="flex items-center justify-between text-xs font-bold text-slate-700">
             <span>{loc(language, 'ચોખ્ખી સિલક (Net Balance)', 'शुद्ध शेष (Net Balance)', 'Net Cash in Hand')}</span>
             <Wallet className="w-4 h-4 text-blue-600" />
@@ -195,7 +195,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
         <MagneticButton
           type="button"
           onClick={() => openAddModal('AAVAK')}
-          className="h-12 px-4 bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 border border-emerald-700"
+          className="h-12 px-4 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 border border-emerald-700"
         >
           <ArrowDownLeft className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>{loc(language, '+ આવક ઉમેરો (IN)', '+ आवक जोड़ें (IN)', '+ Add Aavak (In)')}</span>
@@ -204,7 +204,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
         <MagneticButton
           type="button"
           onClick={() => openAddModal('JAVAK')}
-          className="h-12 px-4 bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 border border-rose-700"
+          className="h-12 px-4 rounded-lg bg-rose-600 hover:bg-rose-700 text-white font-extrabold text-xs sm:text-sm shadow-sm flex items-center justify-center gap-2 border border-rose-700"
         >
           <ArrowUpRight className="w-4 h-4 sm:w-5 sm:h-5" />
           <span>{loc(language, '- જાવક ઉમેરો (OUT)', '- जावक जोड़ें (OUT)', '- Add Javak (Out)')}</span>
@@ -212,7 +212,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
       </div>
 
       {/* Date Control Strip & CSV Export */}
-      <div className="glass-surface border border-slate-200/90 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="glass-surface rounded-lg border border-slate-200/90 p-3 flex flex-col lg:flex-row lg:items-center justify-between gap-3">
         <div className="flex items-center gap-1.5 overflow-x-auto scrollbar-none">
           {dateTabs.map(tab => {
             const active = dateRange === tab.key;
@@ -221,7 +221,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
                 key={tab.key}
                 type="button"
                 onClick={() => selectDateRange(tab.key)}
-                className={`px-3 py-2 text-xs font-bold whitespace-nowrap border transition-colors ${
+                className={`px-3 py-2 rounded-md text-xs font-bold whitespace-nowrap border transition-colors ${
                   active
                     ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50'
@@ -234,7 +234,7 @@ export const CashbookScreen: React.FC<CashbookScreenProps> = ({
         </div>
 
         <div className="flex items-center gap-2 flex-wrap sm:flex-nowrap">
-          <div className="flex items-center border border-slate-200 bg-white">
+          <div className="flex items-center rounded-md overflow-hidden border border-slate-200 bg-white">
             <button
               type="button"
               onClick={() => stepDate(-1)}

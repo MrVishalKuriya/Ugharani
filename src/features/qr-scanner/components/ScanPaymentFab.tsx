@@ -18,7 +18,7 @@ export const ScanPaymentFab: React.FC<ScanPaymentFabProps> = ({ onClick, languag
         type="button"
         onClick={onClick}
         aria-label="Scan Payment QR Code"
-        className="group flex items-center gap-2 px-4 h-12 rounded-none bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-700/25 border border-blue-400/30"
+        className="group flex items-center gap-2 px-4 h-12 rounded-lg bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-semibold text-xs sm:text-sm shadow-lg shadow-blue-700/25 border border-blue-400/30"
       >
         <QrCode className="w-4 h-4 sm:w-5 sm:h-5 group-hover:scale-105 transition-transform" />
         <span className="tracking-tight whitespace-nowrap">

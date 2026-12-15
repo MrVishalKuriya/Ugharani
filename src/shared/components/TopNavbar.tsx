@@ -1,7 +1,7 @@
 import React from 'react';
 import { UserAccount } from '../types';
 import { SyncState } from '../lib/syncService';
-import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles, FileText, Users, Receipt, ShieldCheck, BarChart3, Settings, Search } from 'lucide-react';
+import { Crown, Cloud, RefreshCw, ChevronDown, LogOut, Sparkles, FileText, Users, Receipt, ShieldCheck, BarChart3, Settings, Search, BookOpen } from 'lucide-react';
 import { loc } from '../utils/localeStrings';
 import { MainTabType } from './BottomTabBar';
 import { BrandLogo } from './BrandLogo';
@@ -40,6 +40,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   const tabLabels: Record<MainTabType, { icon: React.ElementType; title: string }> = {
     dues: { icon: FileText, title: loc(language, 'હિસાબ (ખાતાવહી)', 'हिसाब (खाता)', 'Dues & Ledger') },
+    cashbook: { icon: BookOpen, title: loc(language, 'રોજમેળ (આવક-જાવક)', 'कैशबुक (आवक-जावक)', 'Daily Aavak / Javak') },
     customers: { icon: Users, title: loc(language, 'ગ્રાહકો / પાર્ટી', 'पार्टी / ग्राहक', 'Parties & Customers') },
     invoices: { icon: Receipt, title: loc(language, 'ઇન્વૉઇસ / બિલ', 'बिलिंग / इनवॉइस', 'Invoices & Billing') },
     check_payment: { icon: ShieldCheck, title: loc(language, 'ચકાસણી કેન્દ્ર', 'सत्यापन केंद्र', 'Verify Payment Hub') },
@@ -80,11 +81,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             </div>
           </div>
 
-          {/* Pro / Starter Plan Badge Button */}
+          {/* Pro / Starter Plan Button */}
           {onOpenProModal && (
             <button
               onClick={onOpenProModal}
-              className={`flex items-center gap-1 px-2 sm:px-2.5 py-0.5 sm:py-1 rounded-full text-[10px] sm:text-[11px] font-extrabold uppercase tracking-wider transition-all shadow-xs shrink-0 ${
+              className={`flex items-center gap-1 px-2.5 py-1 rounded-md text-[10px] sm:text-[11px] font-bold uppercase tracking-wider transition-all shrink-0 ${
                 isPro
                   ? 'bg-gradient-to-r from-amber-500 to-yellow-400 text-slate-900 hover:brightness-105 border border-amber-300'
                   : 'bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-300'
@@ -111,14 +112,14 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
         {onOpenCommandPalette && (
           <button
             onClick={onOpenCommandPalette}
-            className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-2xl bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 text-slate-500 text-xs transition-all shadow-2xs group"
+            className="hidden md:flex items-center gap-2.5 px-3.5 py-1.5 rounded-lg bg-slate-100/90 hover:bg-slate-200/80 border border-slate-200 text-slate-500 text-xs transition-all group"
             title="Search (Ctrl + K)"
           >
             <Search className="w-3.5 h-3.5 text-slate-400 group-hover:text-blue-600 transition-colors" />
             <span className="text-slate-500 font-medium">
               {loc(language, 'શોધો અથવા આદેશ આપો...', 'खोजें या कमांड दें...', 'Quick search...')}
             </span>
-            <kbd className="text-[10px] px-1.5 py-0.5 rounded-md font-mono bg-white text-slate-500 border border-slate-200 shadow-2xs">
+            <kbd className="text-[10px] px-1.5 py-0.5 rounded font-mono bg-white text-slate-500 border border-slate-200">
               Ctrl K
             </kbd>
           </button>
@@ -130,7 +131,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {onOpenCommandPalette && (
             <button
               onClick={onOpenCommandPalette}
-              className="flex md:hidden p-2 rounded-xl border border-slate-200/90 bg-white/80 text-slate-600 hover:bg-slate-100 active:scale-90 transition-all shadow-xs"
+              className="flex md:hidden p-2 rounded-lg border border-slate-200/90 bg-white/80 text-slate-600 hover:bg-slate-100 active:scale-95 transition-all"
               title="Search (Ctrl + K)"
             >
               <Search className="w-4 h-4 text-blue-600" />
@@ -141,7 +142,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           <button
             onClick={isPro && onTriggerSync ? onTriggerSync : onOpenProModal}
             disabled={isSyncing}
-            className={`flex md:hidden p-1.5 rounded-full border transition-all ${
+            className={`flex md:hidden p-2 rounded-lg border transition-all ${
               !isCloudSyncEnabled
                 ? 'bg-slate-100 border-slate-300 text-slate-400'
                 : isSyncing
@@ -153,23 +154,18 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             title={!isCloudSyncEnabled ? 'Sync: OFF' : 'Cloud Sync'}
           >
             {isSyncing ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
+              <RefreshCw className="w-4 h-4 animate-spin text-blue-600" />
             ) : (
-              <div className="relative">
-                <Cloud className="w-3.5 h-3.5" />
-                <span className={`w-1.5 h-1.5 rounded-full absolute -top-0.5 -right-0.5 ${
-                  !isCloudSyncEnabled ? 'bg-slate-400' : isPro ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500'
-                }`} />
-              </div>
+              <Cloud className="w-4 h-4" />
             )}
           </button>
 
-          {/* Desktop Real-time Cloud Sync Pill Badge */}
+          {/* Desktop Real-time Cloud Sync Button */}
           <button
             id="tour-sync-badge"
             onClick={onTriggerSync || onOpenProModal}
             disabled={isSyncing}
-            className={`hidden md:flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold transition-all shadow-xs ${
+            className={`hidden md:flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold transition-all whitespace-nowrap ${
               !isCloudSyncEnabled
                 ? 'bg-slate-100 border border-slate-300 text-slate-600 hover:bg-slate-200'
                 : isSyncing
@@ -188,39 +184,27 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           >
             {isSyncing ? (
               <RefreshCw className="w-3.5 h-3.5 animate-spin text-blue-600" />
-            ) : !isCloudSyncEnabled ? (
-              <span className="w-2 h-2 rounded-full bg-slate-400" />
             ) : (
-              <span className={`w-2 h-2 rounded-full ${isPro ? 'bg-emerald-500 animate-pulse' : 'bg-blue-500 animate-pulse'}`} />
+              <Cloud className={`w-3.5 h-3.5 ${!isCloudSyncEnabled ? 'text-slate-400' : 'text-blue-600'}`} />
             )}
-            <Cloud className={`w-3.5 h-3.5 ${!isCloudSyncEnabled ? 'text-slate-400' : 'text-blue-600'}`} />
             <span>
               {!isCloudSyncEnabled
-                ? loc(language, 'સિંક બંધ છે (OFF)', 'सिंक बंद है (OFF)', 'Sync: OFF')
-                : isSyncing 
-                ? loc(language, 'સિંક થઈ રહ્યું છે...', 'सिंक हो रहा है...', 'Syncing...') 
+                ? loc(language, 'સિંક બંધ', 'सिंक बंद', 'Sync: OFF')
+                : isSyncing
+                ? loc(language, 'સિંક થઈ રહ્યું છે...', 'सिंक हो रहा है...', 'Syncing...')
                 : syncState?.lastUpdatedByDevice && syncState.lastUpdatedByDevice !== 'This Device'
-                ? `⚡ ${syncState.lastUpdatedByDevice}`
+                ? syncState.lastUpdatedByDevice
                 : loc(language, 'લાઇવ સિંક ચાલુ', 'लाइव सिंक चालू', 'Live Sync Active')}
             </span>
           </button>
 
-          {/* Landing / Features Link */}
-          <a
-            href="/"
-            className="hidden sm:flex items-center gap-1 px-2.5 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-600 text-xs font-semibold transition-colors"
-            title="Landing Page & Features"
-          >
-            <span>{loc(language, 'મુખ્ય પેજ', 'होम', 'Home')}</span>
-          </a>
-
           {/* Language selector toggle */}
-          <div className="relative flex items-center bg-slate-100 rounded-lg sm:rounded-xl p-0.5 border border-slate-200 shrink-0">
+          <div className="relative flex items-center bg-slate-100 rounded-lg p-0.5 border border-slate-200 shrink-0">
             {(['gu', 'hi', 'en'] as const).map(l => (
               <button
                 key={l}
                 onClick={() => onLanguageChange(l)}
-                className={`px-1.5 sm:px-2 py-0.5 sm:py-1 rounded-md sm:rounded-lg text-[11px] sm:text-xs font-semibold transition-all ${
+                className={`px-2 py-1 rounded-md text-[11px] sm:text-xs font-semibold transition-all ${
                   language === l
                     ? 'bg-white text-slate-900 shadow-xs'
                     : 'text-slate-500 hover:text-slate-800'
@@ -231,10 +215,10 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             ))}
           </div>
 
-          {/* Account Switcher Avatar Pill */}
+          {/* Account Switcher Button */}
           <button
             onClick={onOpenAccountSwitcher}
-            className="flex items-center gap-1 sm:gap-2 p-0.5 pl-1 sm:pl-2 sm:pr-2.5 rounded-full border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shadow-xs shrink-0"
+            className="flex items-center gap-1.5 p-1 sm:pr-2.5 rounded-lg border border-slate-200 hover:border-slate-300 hover:bg-slate-50 transition-all shrink-0"
             title="Google Account Switcher"
           >
             <img
@@ -248,7 +232,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 }
               }}
               alt={currentUser.displayName}
-              className="w-7 h-7 sm:w-8 sm:h-8 rounded-full object-cover border border-blue-500/40"
+              className="w-7 h-7 rounded-md object-cover border border-blue-500/40"
             />
             <span className="text-xs font-semibold text-slate-700 hidden sm:inline max-w-[100px] truncate">
               {currentUser.displayName.split(' ')[0]}
@@ -260,7 +244,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           {onSignOut && (
             <button
               onClick={onSignOut}
-              className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-full border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-semibold transition-all shadow-xs"
+              className="flex items-center gap-1.5 py-1.5 px-2.5 rounded-lg border border-rose-200 text-rose-600 hover:bg-rose-50 hover:border-rose-300 text-xs font-semibold transition-all whitespace-nowrap"
               title={loc(language, 'Google લોગ-આઉટ (Sign Out)', 'Google लॉग-आउट (Sign Out)', 'Log Out from Google')}
             >
               <LogOut size={13} />

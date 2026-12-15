@@ -16,7 +16,8 @@ import {
   ArrowRight,
   Phone,
   Sparkles,
-  X
+  X,
+  BookOpen
 } from 'lucide-react';
 import { CustomerEntity, DueEntity } from '../types';
 import { formatPartyName, loc, AppLanguage } from '../utils/localeStrings';
@@ -149,6 +150,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onSelect: () => {
         onClose();
         onNavigateTab('dues');
+      },
+    },
+    {
+      id: 'nav_cashbook',
+      title: loc(language, 'રોજમેળ (દૈનિક આવક-જાવક)', 'कैशबुक (दैनिक आवक-जावक)', 'Daily Business Cashbook (Aavak / Javak)'),
+      category: 'NAVIGATION',
+      icon: BookOpen,
+      shortcut: '2',
+      onSelect: () => {
+        onClose();
+        onNavigateTab('cashbook');
       },
     },
     {

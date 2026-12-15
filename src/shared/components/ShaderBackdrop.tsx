@@ -266,14 +266,14 @@ export const ShaderBackdrop: React.FC<{ interactive?: boolean }> = ({ interactiv
     // Beautiful CSS Mesh Gradient Fallback
     return (
       <div
-        className="fixed inset-0 -z-10 pointer-events-none transition-opacity duration-1000"
+        className="fixed inset-0 z-0 pointer-events-none transition-opacity duration-1000"
         style={{
           background: `
-            radial-gradient(at 0% 0%, rgba(26, 104, 248, 0.25) 0px, transparent 55%),
-            radial-gradient(at 100% 0%, rgba(93, 56, 244, 0.25) 0px, transparent 55%),
-            radial-gradient(at 100% 100%, rgba(4, 196, 224, 0.22) 0px, transparent 55%),
-            radial-gradient(at 0% 100%, rgba(142, 53, 236, 0.20) 0px, transparent 55%),
-            #F1F5FB
+            radial-gradient(at 0% 0%, rgba(26, 104, 248, 0.20) 0px, transparent 55%),
+            radial-gradient(at 100% 0%, rgba(93, 56, 244, 0.20) 0px, transparent 55%),
+            radial-gradient(at 100% 100%, rgba(4, 196, 224, 0.18) 0px, transparent 55%),
+            radial-gradient(at 0% 100%, rgba(142, 53, 236, 0.16) 0px, transparent 55%),
+            #F8FAFC
           `,
         }}
       />
@@ -283,7 +283,7 @@ export const ShaderBackdrop: React.FC<{ interactive?: boolean }> = ({ interactiv
   return (
     <canvas
       ref={canvasRef}
-      className="fixed inset-0 -z-10 pointer-events-none w-full h-full block"
+      className="fixed inset-0 z-0 pointer-events-none w-full h-full block"
     />
   );
 };

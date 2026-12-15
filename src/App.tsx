@@ -8,11 +8,12 @@ import { QrScannerModal, ScanPaymentFab } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
 import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
-import { 
-  TopNavbar, 
-  MainTabType, 
-  QrCodeModal, 
-  SecurityLockScreen, 
+import { CashbookScreen } from './features/cashbook';
+import {
+  TopNavbar,
+  MainTabType,
+  QrCodeModal,
+  SecurityLockScreen,
   FeatureTourModal,
   ShaderBackdrop,
   DesktopSidebar,
@@ -21,9 +22,17 @@ import {
   ContextualActionFab,
 } from './shared/components';
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
-import { UserPlus, Search, Users, AlertCircle } from 'lucide-react';
+import { UserPlus, Search, Users } from 'lucide-react';
 import { db } from './shared/lib/db/indexedDb';
 import { formatPartyName, formatNotes } from './shared/utils/localeStrings';
+import {
+  hasSeenLandingPage,
+  markLandingPageSeen,
+  getSavedLanguageCookie,
+  saveLanguageCookie,
+  getSavedSidebarCookie,
+  saveSidebarCookie,
+} from './shared/utils/cookies';
 import { LandingPage } from './features/landing';
 import { ProPlanModal } from './features/subscription/components/ProPlanModal';
 
@@ -31,35 +40,18 @@ export function App() {
   const navigate = useNavigate();
   const location = useLocation();
   const auth = useAuth();
-  const [language, setLanguage] = useState<'gu' | 'hi' | 'en'>(() => {
-    try {
-      const saved = localStorage.getItem('ugharani_language');
-      if (saved === 'gu' || saved === 'hi' || saved === 'en') {
-        return saved as 'gu' | 'hi' | 'en';
-      }
-    } catch {
-      // Ignore
-    }
-    return 'gu';
-  });
+  const [language, setLanguage] = useState<'gu' | 'hi' | 'en'>(() => getSavedLanguageCookie());
 
   const handleLanguageChange = (newLang: 'gu' | 'hi' | 'en') => {
     setLanguage(newLang);
-    try {
-      localStorage.setItem('ugharani_language', newLang);
-    } catch {
-      // Ignore
-    }
+    saveLanguageCookie(newLang);
   };
 
-  // Windows Desktop Sidebar Collapsed State
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem('ugharani_sidebar_collapsed') === 'true';
-    } catch {
-      return false;
-    }
-  });
+  // Windows Desktop Sidebar Collapsed State (persisted in cookie + localStorage)
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState<boolean>(() => getSavedSidebarCookie());
+
+  // One-time Landing Page display state persisted in browser cookies
+  const [hasVisitedLanding, setHasVisitedLanding] = useState<boolean>(() => hasSeenLandingPage());
 
   // Modals state
   const [isAccountSwitcherOpen, setIsAccountSwitcherOpen] = useState(false);
@@ -96,9 +88,18 @@ export function App() {
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
 
-  // Auto-launch interactive tour on first-time app entry
+  // Save browser cookie the first time the landing page is shown so future visits skip it
+  useEffect(() => {
+    if (!hasVisitedLanding) {
+      markLandingPageSeen();
+    }
+  }, [hasVisitedLanding]);
+
+  // Auto-launch interactive tour on first-time app entry and mark landing seen
   useEffect(() => {
     if (auth.currentUser) {
+      markLandingPageSeen();
+      setHasVisitedLanding(true);
       try {
         const completed = localStorage.getItem('ugharani_tour_completed');
         if (!completed) {
@@ -119,26 +120,59 @@ export function App() {
     }
   }, [auth.syncTick]);
 
-  // Check if current route is Landing, Privacy, Terms, or Pricing
-  const isLandingRoute =
-    location.pathname === '/' ||
+  // Check if user explicitly navigated to /landing, /privacy, /terms, or /pricing
+  const isExplicitLandingRoute =
     location.pathname === '/landing' ||
     location.pathname === '/privacy' ||
     location.pathname === '/terms' ||
     location.pathname === '/pricing';
 
-  // 1. If not authenticated, always render LandingPage at root /
+  const dismissLandingAndOpenLogin = () => {
+    markLandingPageSeen();
+    setHasVisitedLanding(true);
+    setIsLoginModalOpen(true);
+  };
+
+  // 1. If not authenticated: show LandingPage ONLY ONCE on first visit (cookie saved), then show Sign-In directly
   if (!auth.currentUser) {
+    const shouldShowLandingOnce = !hasVisitedLanding || isExplicitLandingRoute;
+
+    if (!shouldShowLandingOnce) {
+      return (
+        <div className="relative min-h-screen text-slate-900 font-sans select-none">
+          <ShaderBackdrop interactive={true} />
+          <div className="relative z-10">
+            <GoogleSignInCard
+              onLoginWithCredential={auth.loginWithGoogleCredential}
+              onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              onLogin={(email, name) => auth.loginWithGoogle(email, name)}
+              savedAccounts={auth.accounts}
+              isLoading={auth.isLoading}
+              error={auth.authError}
+              onClearError={auth.clearAuthError}
+            />
+          </div>
+        </div>
+      );
+    }
+
     return (
-      <>
-        <LandingPage
-          language={language}
-          onLanguageChange={handleLanguageChange}
-          isLoggedIn={false}
-          onOpenApp={() => setIsLoginModalOpen(true)}
-          onLoginWithOAuth={auth.signInWithGoogleOAuth}
-          onOpenLoginModal={() => setIsLoginModalOpen(true)}
-        />
+      <div className="relative min-h-screen text-slate-900 font-sans select-none">
+        <ShaderBackdrop interactive={true} />
+        <div className="relative z-10">
+          <LandingPage
+            language={language}
+            onLanguageChange={handleLanguageChange}
+            isLoggedIn={false}
+            onOpenApp={dismissLandingAndOpenLogin}
+            onLoginWithOAuth={() => {
+              markLandingPageSeen();
+              setHasVisitedLanding(true);
+              return auth.signInWithGoogleOAuth();
+            }}
+            onOpenLoginModal={dismissLandingAndOpenLogin}
+          />
+        </div>
 
         {/* Google Sign-In Modal Overlay */}
         {(isLoginModalOpen || Boolean(auth.authError)) && (
@@ -155,20 +189,25 @@ export function App() {
             />
           </div>
         )}
-      </>
+      </div>
     );
   }
 
-  // 2. If authenticated and visiting root `/` or landing routes, ALWAYS render full-width LandingPage
-  if (isLandingRoute) {
+  // 2. If authenticated and explicitly visiting /landing or policy routes
+  if (isExplicitLandingRoute) {
     return (
-      <LandingPage
-        language={language}
-        onLanguageChange={handleLanguageChange}
-        isLoggedIn={true}
-        onOpenApp={() => navigate('/dues')}
-        onLoginWithOAuth={auth.signInWithGoogleOAuth}
-      />
+      <div className="relative min-h-screen text-slate-900 font-sans select-none">
+        <ShaderBackdrop interactive={true} />
+        <div className="relative z-10">
+          <LandingPage
+            language={language}
+            onLanguageChange={handleLanguageChange}
+            isLoggedIn={true}
+            onOpenApp={() => navigate('/dues')}
+            onLoginWithOAuth={auth.signInWithGoogleOAuth}
+          />
+        </div>
+      </div>
     );
   }
 
@@ -176,6 +215,7 @@ export function App() {
 
   // Derive active tab from URL path
   const getActiveTabFromPath = (path: string): MainTabType => {
+    if (path.startsWith('/cashbook')) return 'cashbook';
     if (path.startsWith('/customers')) return 'customers';
     if (path.startsWith('/invoices')) return 'invoices';
     if (path.startsWith('/check-payment') || path.startsWith('/verify')) return 'check_payment';
@@ -188,6 +228,7 @@ export function App() {
 
   const handleTabChange = (tab: MainTabType) => {
     if (tab === 'dues') navigate('/dues');
+    else if (tab === 'cashbook') navigate('/cashbook');
     else if (tab === 'customers') navigate('/customers');
     else if (tab === 'invoices') navigate('/invoices');
     else if (tab === 'check_payment') navigate('/check-payment');
@@ -266,11 +307,7 @@ export function App() {
         onToggleCollapse={() => {
           setIsSidebarCollapsed(prev => {
             const next = !prev;
-            try {
-              localStorage.setItem('ugharani_sidebar_collapsed', String(next));
-            } catch {
-              // Ignore
-            }
+            saveSidebarCookie(next);
             return next;
           });
         }}
@@ -285,8 +322,8 @@ export function App() {
         onOpenCommandPalette={() => setIsCommandPaletteOpen(true)}
       />
 
-      {/* 3. Main Viewport Area (offset for fixed DesktopSidebar on lg displays) */}
-      <div className={`flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-300 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+      {/* 3. Main Viewport Area (relative z-10 above ShaderBackdrop; offset for fixed DesktopSidebar on lg displays) */}
+      <div className={`relative z-10 flex-1 flex flex-col min-w-0 min-h-screen transition-all duration-300 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
         {/* Top Navbar Header */}
         <TopNavbar
           currentUser={currentUser}
@@ -309,19 +346,8 @@ export function App() {
         {/* Content Area connected to Real Routes */}
         <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-6 pb-24 lg:pb-8">
           <Routes>
-            {/* Default Route: Landing Page */}
-            <Route
-              path="/"
-              element={
-                <LandingPage
-                  language={language}
-                  onLanguageChange={handleLanguageChange}
-                  isLoggedIn={true}
-                  onOpenApp={() => navigate('/dues')}
-                  onLoginWithOAuth={auth.signInWithGoogleOAuth}
-                />
-              }
-            />
+            {/* Default Route redirects directly to Dues once authenticated */}
+            <Route path="/" element={<Navigate to="/dues" replace />} />
 
             {/* Tab 1: Dues (હિસાબ) */}
             <Route
@@ -347,7 +373,19 @@ export function App() {
               }
             />
 
-            {/* Tab 2: Customers (ગ્રાહકો / પાર્ટી) */}
+            {/* Tab 2: Daily Business Cashbook — Aavak & Javak (રોજમેળ) */}
+            <Route
+              path="/cashbook"
+              element={
+                <CashbookScreen
+                  userId={currentUser.id}
+                  customers={customersHook.customers}
+                  language={language}
+                />
+              }
+            />
+
+            {/* Tab 3: Customers (ગ્રાહકો / પાર્ટી) */}
             <Route
               path="/customers"
               element={
@@ -537,7 +575,7 @@ export function App() {
       </div>
 
       {/* Floating Contextual Add Action Button on Mobile/Android screens (above the thumb dock) */}
-      {!isLandingRoute && (
+      {!isExplicitLandingRoute && (
         <div className="lg:hidden">
           <ContextualActionFab
             activeTab={activeTab}

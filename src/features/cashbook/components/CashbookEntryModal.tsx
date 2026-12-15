@@ -160,7 +160,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
       }}
       className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn"
     >
-      <div className="w-full max-w-lg bg-white border border-slate-300 shadow-2xl max-h-[92vh] overflow-y-auto animate-slideUp">
+      <div className="w-full max-w-lg bg-white rounded-t-lg sm:rounded-lg border border-slate-300 shadow-2xl max-h-[92vh] overflow-y-auto animate-slideUp">
         {/* Top Modal Header */}
         <div
           className={`px-5 py-4 border-b flex items-center justify-between ${
@@ -171,7 +171,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
         >
           <div className="flex items-center gap-2.5">
             <div
-              className={`w-9 h-9 flex items-center justify-center text-white ${
+              className={`w-9 h-9 rounded-md flex items-center justify-center text-white ${
                 isAavak ? 'bg-emerald-600' : 'bg-rose-600'
               }`}
             >
@@ -203,14 +203,14 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
 
         <form onSubmit={handleSubmit} className="p-5 space-y-4">
           {/* Type Switcher (Aavak / Javak) */}
-          <div className="grid grid-cols-2 border border-slate-200 bg-slate-100 p-1 gap-1">
+          <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-100 p-1 gap-1">
             <button
               type="button"
               onClick={() => {
                 setType('AAVAK');
                 if (category === 'SHOP_EXPENSE' || category === 'PURCHASE') setCategory('SALES');
               }}
-              className={`py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+              className={`py-2.5 px-3 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 isAavak
                   ? 'bg-emerald-600 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-white'
@@ -225,7 +225,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
                 setType('JAVAK');
                 if (category === 'SALES' || category === 'COLLECTION') setCategory('SHOP_EXPENSE');
               }}
-              className={`py-2.5 px-3 text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+              className={`py-2.5 px-3 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
                 !isAavak
                   ? 'bg-rose-600 text-white shadow-xs'
                   : 'text-slate-600 hover:bg-white'

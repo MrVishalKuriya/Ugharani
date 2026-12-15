@@ -14,7 +14,8 @@ import {
   RefreshCw,
   Sparkles,
   ChevronRight,
-  Search
+  Search,
+  BookOpen
 } from 'lucide-react';
 import { MainTabType } from './BottomTabBar';
 import { UserAccount } from '../types';
@@ -73,11 +74,12 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     shortcut?: string;
   }[] = [
     { id: 'dues', icon: FileText, labelGu: 'હિસાબ (ખાતાવહી)', labelHi: 'हिसाब (खाता)', labelEn: 'Dues & Ledger', shortcut: '1' },
-    { id: 'customers', icon: Users, labelGu: 'ગ્રાહકો / પાર્ટી', labelHi: 'पार्टी / ग्राहक', labelEn: 'Parties & Customers', shortcut: '2' },
-    { id: 'invoices', icon: Receipt, labelGu: 'ઇન્વૉઇસ / બિલ', labelHi: 'बिलिंग / इनवॉइस', labelEn: 'Invoices & Billing', shortcut: '3' },
-    { id: 'check_payment', icon: ShieldCheck, labelGu: 'ચકાસણી કેન્દ્ર', labelHi: 'सत्यापन केंद्र', labelEn: 'Verify Payment Hub', shortcut: '4' },
-    { id: 'billing', icon: BarChart3, labelGu: 'રિપોર્ટ અને સ્ટેટમેન્ટ', labelHi: 'रिपोर्ट एवं स्टेटमेंट', labelEn: 'Reports & Statements', shortcut: '5' },
-    { id: 'settings', icon: Settings, labelGu: 'સેટિંગ્સ અને સુરક્ષા', labelHi: 'सेटिंग्स एवं सुरक्षा', labelEn: 'Settings & Security', shortcut: '6' },
+    { id: 'cashbook', icon: BookOpen, labelGu: 'રોજમેળ (આવક-જાવક)', labelHi: 'कैशबुक (आवक-जावक)', labelEn: 'Daily Aavak / Javak', shortcut: '2' },
+    { id: 'customers', icon: Users, labelGu: 'ગ્રાહકો / પાર્ટી', labelHi: 'पार्टी / ग्राहक', labelEn: 'Parties & Customers', shortcut: '3' },
+    { id: 'invoices', icon: Receipt, labelGu: 'ઇન્વૉઇસ / બિલ', labelHi: 'बिलिंग / इनवॉइस', labelEn: 'Invoices & Billing', shortcut: '4' },
+    { id: 'check_payment', icon: ShieldCheck, labelGu: 'ચકાસણી કેન્દ્ર', labelHi: 'सत्यापन केंद्र', labelEn: 'Verify Payment Hub', shortcut: '5' },
+    { id: 'billing', icon: BarChart3, labelGu: 'રિપોર્ટ અને સ્ટેટમેન્ટ', labelHi: 'रिपोर्ट एवं स्टेटमेंट', labelEn: 'Reports & Statements', shortcut: '6' },
+    { id: 'settings', icon: Settings, labelGu: 'સેટિંગ્સ અને સુરક્ષા', labelHi: 'सेटिंग्स एवं सुरक्षा', labelEn: 'Settings & Security', shortcut: '7' },
   ];
 
   return (

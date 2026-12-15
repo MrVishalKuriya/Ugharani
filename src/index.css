@@ -9,7 +9,103 @@
   body {
     -webkit-tap-highlight-color: transparent;
     font-feature-settings: "cv02", "cv03", "cv04", "cv11";
+    background-color: #f8fafc;
+    color: #0f172a;
   }
+}
+
+/*
+ * Khatabook-style crisp ledger border-radius scale:
+ * Eliminates oversized 16px–24px bubble corners everywhere in favor of
+ * clean, disciplined 6px–8px business ledger radii.
+ */
+.rounded-3xl,
+.rounded-2xl {
+  border-radius: 0.5rem !important; /* 8px */
+}
+.rounded-xl {
+  border-radius: 0.375rem !important; /* 6px */
+}
+
+/* Frosted glass surfaces layered cleanly over the WebGL ShaderBackdrop */
+.glass-surface {
+  background-color: rgba(255, 255, 255, 0.88);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+
+.glass-surface-strong {
+  background-color: rgba(255, 255, 255, 0.94);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+}
+
+/* ReactBits-style SpotlightCard hover illumination (compositor-only, zero rerenders) */
+.spotlight-card {
+  position: relative;
+  overflow: hidden;
+  --spot-x: 50%;
+  --spot-y: 50%;
+  --spot-opacity: 0;
+  --spot-color: rgba(37, 99, 235, 0.1);
+}
+
+.spotlight-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: var(--spot-opacity);
+  transition: opacity 180ms cubic-bezier(0.16, 1, 0.3, 1);
+  background: radial-gradient(
+    280px circle at var(--spot-x) var(--spot-y),
+    var(--spot-color),
+    transparent 70%
+  );
+  z-index: 1;
+}
+
+.spotlight-card > * {
+  position: relative;
+  z-index: 2;
+}
+
+/* Static mesh fallback when WebGL is unavailable */
+.shader-fallback-mesh {
+  background:
+    radial-gradient(ellipse 65% 55% at 15% 15%, rgba(219, 234, 254, 0.72), transparent 65%),
+    radial-gradient(ellipse 55% 60% at 85% 20%, rgba(224, 231, 255, 0.68), transparent 65%),
+    radial-gradient(ellipse 60% 50% at 60% 85%, rgba(224, 242, 254, 0.62), transparent 70%),
+    #f8fafc;
+}
+
+/* Crisp UI entrance animations */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.animate-slideUp {
+  animation: slideUp 200ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
 /* Custom scrollbars */
@@ -22,13 +118,18 @@
 }
 ::-webkit-scrollbar-thumb {
   background: #cbd5e1;
-  border-radius: 9999px;
+  border-radius: 4px;
 }
 ::-webkit-scrollbar-thumb:hover {
   background: #94a3b8;
 }
-.dark ::-webkit-scrollbar-thumb {
-  background: #475569;
+
+.scrollbar-none {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.scrollbar-none::-webkit-scrollbar {
+  display: none;
 }
 
 /* Tabular figures for Indian Rupee amounts */
@@ -40,5 +141,15 @@
 @supports (padding-bottom: env(safe-area-inset-bottom)) {
   .pb-safe {
     padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-fadeIn,
+  .animate-slideUp {
+    animation: none !important;
+  }
+  .spotlight-card::before {
+    display: none;
   }
 }

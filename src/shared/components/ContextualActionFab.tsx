@@ -30,7 +30,7 @@ export const ContextualActionFab: React.FC<ContextualActionFabProps> = ({
   onAddInvoice,
   onVerifyPayment,
 }) => {
-  if (activeTab === 'settings') return null;
+  if (activeTab === 'settings' || activeTab === 'cashbook') return null;
 
   let label = '';
   let Icon = Plus;
@@ -70,9 +70,9 @@ export const ContextualActionFab: React.FC<ContextualActionFabProps> = ({
       <button
         onClick={onClick}
         aria-label={label}
-        className="group relative flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-xl hover:shadow-2xl hover:shadow-blue-600/30 transition-all duration-200 border border-blue-400/40 select-none"
+        className="group relative flex items-center gap-2 px-4 sm:px-5 py-2.5 sm:py-3 rounded-lg bg-blue-600 hover:bg-blue-700 active:scale-95 text-white font-bold text-xs sm:text-sm shadow-lg transition-all duration-150 border border-blue-500/40 select-none"
       >
-        <div className="w-5 h-5 rounded-lg bg-blue-500/60 flex items-center justify-center shrink-0">
+        <div className="w-5 h-5 rounded-md bg-blue-500/60 flex items-center justify-center shrink-0">
           <Icon className="w-3.5 h-3.5 text-white group-hover:scale-110 transition-transform stroke-[2.5]" />
         </div>
         <span className="tracking-wide whitespace-nowrap">
