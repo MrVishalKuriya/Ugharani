@@ -12,16 +12,15 @@ import {
   CheckCircle2,
   ChevronRight,
   ExternalLink,
-  RefreshCw,
   ShieldCheck,
   Sparkles,
   Trash2,
+  PhoneCall,
 } from 'lucide-react';
 import { CustomerEntity } from '../../../shared/types';
 import { AppLanguage, loc } from '../../../shared/utils/localeStrings';
 import {
   ImportedContact,
-  canInvokeNativeContactPicker,
   clearCachedPhonebook,
   getPhoneCompareKey,
   groupContactsAlphabetically,
@@ -35,7 +34,6 @@ import {
   parseVCardText,
   pickNativePhoneContacts,
   setContactsPermissionFlag,
-  syncGooglePhoneContacts,
 } from '../../../shared/utils/contactImporter';
 
 interface ContactImportModalProps {
@@ -46,6 +44,8 @@ interface ContactImportModalProps {
   onAddCustomer: (name: string, phone: string, notes?: string) => CustomerEntity;
   onOpenCustomerDetail?: (customer: CustomerEntity) => void;
   onOpenManualAdd?: (prefill?: { name?: string; phone?: string }) => void;
+  initialNotice?: { type: 'success' | 'info' | 'warning'; text: string } | null;
+  initialIframeBlocked?: boolean;
   language: AppLanguage;
 }
 
@@ -57,6 +57,8 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
   onAddCustomer,
   onOpenCustomerDetail,
   onOpenManualAdd,
+  initialNotice = null,
+  initialIframeBlocked = false,
   language,
 }) => {
   const [contacts, setContacts] = useState<ImportedContact[]>(() =>
@@ -66,12 +68,11 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
   const [pasteText, setPasteText] = useState('');
   const [showPasteArea, setShowPasteArea] = useState(false);
   const [isPickingNative, setIsPickingNative] = useState(false);
-  const [isSyncingGoogle, setIsSyncingGoogle] = useState(false);
-  const [showIframeHint, setShowIframeHint] = useState(false);
+  const [showIframeHint, setShowIframeHint] = useState(initialIframeBlocked);
   const [notice, setNotice] = useState<{
     type: 'success' | 'info' | 'warning';
     text: string;
-  } | null>(null);
+  } | null>(initialNotice);
   const [lastAddedCustomer, setLastAddedCustomer] = useState<CustomerEntity | null>(null);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -80,20 +81,18 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
   const inTopLevel = useMemo(() => isTopLevelWindow(), []);
   const onAndroid = useMemo(() => isAndroidDevice(), []);
   const nativeSupported = useMemo(() => isNativeContactPickerSupported(), []);
-  const canUseNativeNow = useMemo(() => canInvokeNativeContactPicker(), []);
 
-  // Reload user's cached phonebook whenever modal opens or user changes
   useEffect(() => {
     if (isOpen) {
       setContacts(loadCachedPhonebook(userId));
-      setNotice(null);
+      setNotice(initialNotice);
+      setShowIframeHint(initialIframeBlocked || (!inTopLevel && (onAndroid || nativeSupported)));
       setLastAddedCustomer(null);
-      setShowIframeHint(false);
       setTimeout(() => {
         searchInputRef.current?.focus();
       }, 80);
     }
-  }, [isOpen, userId]);
+  }, [isOpen, userId, initialNotice, initialIframeBlocked, inTopLevel, onAndroid, nativeSupported]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -104,7 +103,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
     return () => window.removeEventListener('keydown', handleEsc);
   }, [isOpen, onClose]);
 
-  // Map existing customers by phone key and lowercase name for instant "In Khata" lookup
   const existingCustomerMap = useMemo(() => {
     const byPhone = new Map<string, CustomerEntity>();
     const byName = new Map<string, CustomerEntity>();
@@ -149,148 +147,93 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
 
   if (!isOpen) return null;
 
-  // 1. Primary Permission Flow: Android Native Phone Contacts (or Google Contacts on Desktop)
-  const handleAllowPhoneContacts = async () => {
+  // Directly open the device's default Phone Contacts app (Web Contact Picker API)
+  const handleOpenDefaultPhoneContacts = async () => {
     setNotice(null);
-    setShowIframeHint(false);
+    setIsPickingNative(true);
+    const result = await pickNativePhoneContacts(true);
+    setIsPickingNative(false);
 
-    // If native Contact Picker is directly available (top-level Android Chrome/Edge)
-    if (canUseNativeNow) {
-      setIsPickingNative(true);
-      const result = await pickNativePhoneContacts(true);
-      setIsPickingNative(false);
+    if (result.contacts.length > 0) {
+      setContactsPermissionFlag(userId, true);
+      const updatedCache = mergeIntoCachedPhonebook(userId, result.contacts);
+      setContacts(updatedCache);
 
-      if (result.contacts.length > 0) {
-        setContactsPermissionFlag(userId, true);
-        const updatedCache = mergeIntoCachedPhonebook(userId, result.contacts);
-        setContacts(updatedCache);
-
-        // If user picked 1–5 contacts from phonebook, also auto-add them to Khata in 1 click!
-        if (result.contacts.length <= 5) {
-          let added = 0;
-          let latest: CustomerEntity | null = null;
-          result.contacts.forEach((c) => {
-            if (!findExistingCustomer(c)) {
-              latest = onAddCustomer(c.name, c.phone, c.notes || '');
-              added++;
-            }
-          });
-          if (latest) setLastAddedCustomer(latest);
-          setNotice({
-            type: 'success',
-            text: loc(
-              language,
-              `${added > 0 ? `${added} નવા ગ્રાહક ખાતામાં ઉમેરાયા અને ` : ''}${result.contacts.length} ફોન કોન્ટેક્ટ સેવ થયા.`,
-              `${added > 0 ? `${added} नई पार्टी खाते में जोड़ी गईं और ` : ''}${result.contacts.length} फ़ोन कॉन्टैक्ट लोड हुए।`,
-              `${added > 0 ? `Added ${added} to Khata & ` : ''}Loaded ${result.contacts.length} phone contact${result.contacts.length === 1 ? '' : 's'}.`
-            ),
-          });
-        } else {
-          setNotice({
-            type: 'success',
-            text: loc(
-              language,
-              `${result.contacts.length} ફોન કોન્ટેક્ટ લોડ થયા — કોઈપણ નામ પર ટેપ કરી 1-Click ઉમેરો.`,
-              `${result.contacts.length} फ़ोन कॉन्टैक्ट लोड हुए — किसी भी नाम पर टैप कर 1-Click जोड़ें।`,
-              `Loaded ${result.contacts.length} phone contacts — tap any contact to add in 1 click.`
-            ),
-          });
+      // Add newly selected contacts immediately to Khata in 1 click!
+      let addedCount = 0;
+      let latestCustomer: CustomerEntity | null = null;
+      result.contacts.forEach((c) => {
+        const existing = findExistingCustomer(c);
+        if (!existing) {
+          latestCustomer = onAddCustomer(c.name, c.phone, c.notes || '');
+          addedCount++;
+        } else if (result.contacts.length === 1) {
+          latestCustomer = existing;
         }
+      });
+
+      // If user picked exactly 1 contact from their default Phone Contacts, jump straight into their Khata like Khatabook!
+      if (result.contacts.length === 1 && latestCustomer && onOpenCustomerDetail) {
+        onClose();
+        onOpenCustomerDetail(latestCustomer);
         return;
       }
 
-      if (result.errorCode === 'CANCELLED') return;
-
-      if (result.errorCode === 'IFRAME_BLOCKED') {
-        setShowIframeHint(true);
-        return;
-      }
-
-      if (result.errorCode === 'PERMISSION_DENIED') {
-        setNotice({
-          type: 'warning',
-          text: loc(
-            language,
-            'ફોન કોન્ટેક્ટની પરવાનગી રદ કરવામાં આવી. નીચે Google Contacts અથવા .vcf ફાઇલ વાપરી શકો છો.',
-            'फ़ोन कॉन्टैक्ट अनुमति अस्वीकार की गई। नीचे Google Contacts या .vcf फ़ाइल का उपयोग करें।',
-            'Contacts permission was denied. You can sync Google Contacts or upload a .vcf file below.'
-          ),
-        });
-        return;
-      }
+      if (latestCustomer) setLastAddedCustomer(latestCustomer);
+      setNotice({
+        type: 'success',
+        text: loc(
+          language,
+          `ડિફોલ્ટ ફોન કોન્ટેક્ટમાંથી ${addedCount} નવા ગ્રાહકો ઉમેરાયા અને ${result.contacts.length} કોન્ટેક્ટ સેવ થયા!`,
+          `डिफ़ॉल्ट फ़ोन कॉन्टैक्ट से ${addedCount} नई पार्टियां जोड़ी गईं और ${result.contacts.length} कॉन्टैक्ट सेव हुए!`,
+          `Added ${addedCount} new ${addedCount === 1 ? 'party' : 'parties'} from your Phone Contacts & saved ${result.contacts.length} to directory!`
+        ),
+      });
+      return;
     }
 
-    // If running inside an iframe on Android (e.g., AI Studio preview)
-    if (!inTopLevel && (onAndroid || nativeSupported)) {
+    if (result.errorCode === 'CANCELLED') return;
+
+    if (result.errorCode === 'IFRAME_BLOCKED') {
       setShowIframeHint(true);
       setNotice({
         type: 'info',
         text: loc(
           language,
-          'Android ફોનના સીધા કોન્ટેક્ટ ખોલવા માટે "નવા ટેબમાં ખોલો" પર ટેપ કરો, અથવા નીચે Google Contacts / .vcf વાપરો.',
-          'Android फ़ोन के सीधे कॉन्टैक्ट खोलने के लिए "नए टैब में खोलें" पर टैप करें, या नीचे Google Contacts / .vcf उपयोग करें।',
-          'Android browser security blocks Phone Contacts inside preview frames. Tap "Open Fullscreen" below for native Phone Contacts, or sync Google Contacts / upload .vcf.'
+          'આ પ્રિવ્યૂ ફ્રેમની અંદર બ્રાઉઝર ફોનની ડિફોલ્ટ Contacts એપને બ્લોક કરે છે. નીચે "બ્રાઉઝરમાં ખોલો (Default Phone Contacts)" પર ટેપ કરો — સીધી ફોનની Contacts એપ ખુલશે!',
+          'प्रीव्यू फ़्रेम के अंदर ब्राउज़र फ़ोन के डिफ़ॉल्ट Contacts ऐप को ब्लॉक करता है। नीचे "ब्राउज़र में खोलें" पर टैप करें — सीधा फ़ोन का डिफ़ॉल्ट Contacts ऐप खुलेगा!',
+          'Android Chrome blocks the default Phone Contacts app inside embedded preview frames. Tap "Open in Phone Browser" below to open your default Phone Contacts directly!'
         ),
       });
       return;
     }
 
-    // On Windows / Desktop browsers (where navigator.contacts doesn't exist), launch Google Contacts sync directly
-    await handleSyncGoogleContacts();
-  };
-
-  // 2. Real Google Contacts Permission Sync (Android/Google Phonebook via People API)
-  const handleSyncGoogleContacts = async () => {
-    setIsSyncingGoogle(true);
-    setNotice(null);
-
-    const res = await syncGooglePhoneContacts();
-    setIsSyncingGoogle(false);
-
-    if (res.contacts.length > 0) {
-      setContactsPermissionFlag(userId, true);
-      const updatedCache = mergeIntoCachedPhonebook(userId, res.contacts);
-      setContacts(updatedCache);
-      setNotice({
-        type: 'success',
-        text: loc(
-          language,
-          `Google Contacts માંથી ${res.contacts.length} ફોન કોન્ટેક્ટ સિંક થયા! કોઈપણ નામ પર 1-Click ઉમેરો.`,
-          `Google Contacts से ${res.contacts.length} फ़ोन कॉन्टैक्ट सिंक हुए! किसी भी नाम पर 1-Click जोड़ें।`,
-          `Synced ${res.contacts.length} contacts from Google Contacts! Tap any contact to add in 1 click.`
-        ),
-      });
-      return;
-    }
-
-    if (res.errorCode === 'CANCELLED') return;
-
-    if (res.errorCode === 'POPUP_BLOCKED') {
+    if (result.errorCode === 'PERMISSION_DENIED') {
       setNotice({
         type: 'warning',
         text: loc(
           language,
-          'બ્રાઉઝરે Google પરવાનગી વિન્ડો બ્લોક કરી છે. પોપઅપ ચાલુ કરી ફરી પ્રયાસ કરો અથવા .vcf ફાઇલ અપલોડ કરો.',
-          'ब्राउज़र ने Google अनुमति पॉपअप ब्लॉक किया है। पॉपअप अनुमति दें या .vcf फ़ाइल अपलोड करें।',
-          'Popup was blocked by your browser. Allow popups to grant Google Contacts permission, or upload a .vcf file below.'
+          'ફોન કોન્ટેક્ટની પરવાનગી રદ થઈ. ફરી પ્રયાસ કરો અથવા નીચે .vcf ફાઇલથી ફોનબુક લોડ કરો.',
+          'फ़ोन कॉन्टैक्ट अनुमति रद्द हुई। पुनः प्रयास करें या नीचे .vcf फ़ाइल से फ़ोनबुक लोड करें।',
+          'Phone Contacts permission was dismissed. Try again or load your phonebook via .vcf below.'
         ),
       });
       return;
     }
 
-    // OAuth client origin/brand not enabled or API error — guide cleanly to .vcf / Paste / Fullscreen
+    // Desktop / Windows browser (navigator.contacts not built into desktop Chrome)
     setNotice({
       type: 'info',
       text: loc(
         language,
-        'આ પ્રિવ્યૂ લિંક પર Google Contacts OAuth બ્લોક છે. ફોનમાંથી કોન્ટેક્ટ્સ ઉમેરવા નીચે ".vcf ફાઇલ અપલોડ" કરો અથવા "નામ-નંબર પેસ્ટ" કરો (Android પર "નવા ટેબમાં ખોલો" થી સીધું ચાલશે).',
-        'इस प्रीव्यू लिंक पर Google Contacts अनुमति उपलब्ध नहीं है। कॉन्टैक्ट जोड़ने के लिए नीचे ".vcf फ़ाइल अपलोड" या "क्विक पेस्ट" करें (Android पर "नए टैब में खोलें" से सीधा फ़ोनबुक खुलेगा)।',
-        'Google Contacts sync requires OAuth consent enabled on this domain. Use ".vcf / .csv Upload" (export from Phone/Google Contacts), "Quick Paste", or open in a full browser tab on Android for native Phone Contacts.'
+        'આ ઉપકરણ (Windows/Desktop) પર ડિફોલ્ટ ફોન કોન્ટેક્ટ પિકર ઉપલબ્ધ નથી — Android ફોન પર સીધી Phone Contacts એપ ખુલશે. અહીં ".vcf ફાઇલ અપલોડ" કરો અથવા "નામ-નંબર પેસ્ટ" કરો.',
+        'इस डिवाइस (Windows/Desktop) पर डिफ़ॉल्ट फ़ोन कॉन्टैक्ट पिकर उपलब्ध नहीं है — Android फ़ोन पर सीधा Phone Contacts ऐप खुलेगा। यहाँ ".vcf फ़ाइल अपलोड" या "पेस्ट" करें।',
+        'Default Phone Contacts opens directly on Android Chrome. On Windows/Desktop, upload your phonebook .vcf/.csv file below once to keep all contacts searchable here.'
       ),
     });
   };
 
-  // 3. Upload .vcf / .csv exported from Phone Contacts or Google Contacts
+  // Upload .vcf / .csv exported from Default Phone Contacts
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
@@ -307,7 +250,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
             language,
             'આ ફાઇલમાં કોઈ માન્ય કોન્ટેક્ટ નંબર મળ્યા નથી.',
             'इस फ़ाइल में कोई मान्य कॉन्टैक्ट नंबर नहीं मिला।',
-            'No valid contacts with phone numbers found in this file.'
+            'No valid contacts found in this file.'
           ),
         });
       } else {
@@ -318,9 +261,9 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
           type: 'success',
           text: loc(
             language,
-            `${parsed.length} ફોન કોન્ટેક્ટ સેવ થયા — હવે કોઈપણ નામ પર 1-Click થી ખાતામાં ઉમેરો!`,
+            `${parsed.length} ફોન કોન્ટેક્ટ લોડ થયા — હવે કોઈપણ નામ પર 1-Click થી ખાતામાં ઉમેરો!`,
             `${parsed.length} फ़ोन कॉन्टैक्ट लोड हुए — अब किसी भी नाम पर 1-Click से खाते में जोड़ें!`,
-            `Loaded ${parsed.length} contacts into your Khatabook directory — tap any contact to add in 1 click!`
+            `Loaded ${parsed.length} phone contacts — tap any row to add to Khata in 1 click!`
           ),
         });
       }
@@ -339,7 +282,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
     }
   };
 
-  // 4. Quick Paste multiple contacts (e.g. from WhatsApp / phone notepad)
   const handleParsePaste = () => {
     const parsed = parseQuickPasteContacts(pasteText);
     if (parsed.length === 0) return;
@@ -354,12 +296,12 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
         language,
         `${parsed.length} કોન્ટેક્ટ યાદીમાં ઉમેરાયા — 1-Click થી ખાતામાં ઉમેરો.`,
         `${parsed.length} कॉन्टैक्ट सूची में जोड़े गए — 1-Click से खाते में जोड़ें।`,
-        `Added ${parsed.length} contact${parsed.length === 1 ? '' : 's'} to your directory — tap to add to Khata.`
+        `Loaded ${parsed.length} contact${parsed.length === 1 ? '' : 's'} — tap any row to add to Khata.`
       ),
     });
   };
 
-  // True 1-Tap Contact Add (just like Khatabook!)
+  // True 1-Tap Contact Add (Khatabook UX: adds immediately & offers Open Khata)
   const handleTapContactRow = (contact: ImportedContact) => {
     const existing = findExistingCustomer(contact);
     if (existing) {
@@ -374,7 +316,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
     setLastAddedCustomer(created);
   };
 
-  // 1-Click Add All Remaining Visible Contacts
   const handleAddAllRemaining = () => {
     if (remainingToAdd.length === 0) return;
     let latest: CustomerEntity | null = null;
@@ -393,7 +334,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
     });
   };
 
-  // Khatabook "+ Add New Party" row handler (prefills typed search query as name or phone)
   const handleManualAddFromSearch = () => {
     const q = searchQuery.trim();
     const digitsOnly = q.replace(/[\s+\-()]/g, '');
@@ -416,7 +356,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
       className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
     >
       <div className="bg-white w-full h-[96vh] sm:h-[86vh] sm:max-w-lg flex flex-col rounded-t-lg sm:rounded-lg shadow-2xl border border-slate-200 overflow-hidden">
-        {/* 1. Authentic Khatabook Blue Top Navigation Bar */}
+        {/* 1. Khatabook Blue Header */}
         <div className="bg-[#1155CC] text-white px-3.5 py-3 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
             <button
@@ -431,24 +371,24 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
               <h3 className="font-bold text-sm sm:text-base leading-tight truncate">
                 {loc(
                   language,
-                  'ગ્રાહક / પાર્ટી ઉમેરો',
-                  'पार्टी / ग्राहक जोड़ें',
-                  'Add Party from Contacts'
+                  'ફોન કોન્ટેક્ટમાંથી ગ્રાહક ઉમેરો',
+                  'फ़ोन कॉन्टैक्ट से पार्टी जोड़ें',
+                  'Add Party from Phone Contacts'
                 )}
               </h3>
               <p className="text-[11px] text-blue-100 truncate mt-0.5 tabular-nums">
                 {contacts.length > 0
                   ? loc(
                       language,
-                      `${contacts.length} ફોન કોન્ટેક્ટ ઉપલબ્ધ`,
-                      `${contacts.length} फ़ोन कॉन्टैक्ट उपलब्ध`,
-                      `${contacts.length} Phone Contacts synced`
+                      `${contacts.length} ફોન કોન્ટેક્ટ તૈયાર`,
+                      `${contacts.length} फ़ोन कॉन्टैक्ट तैयार`,
+                      `${contacts.length} Phone Contacts ready`
                     )
                   : loc(
                       language,
-                      'ફોન કોન્ટેક્ટમાંથી 1-Click ઉમેરો',
-                      'फ़ोन कॉन्टैक्ट से 1-Click जोड़ें',
-                      '1-Tap Add from Phonebook'
+                      'તમારી ડિફોલ્ટ Phone Contacts એપમાંથી 1-Click ઉમેરો',
+                      'अपने डिफ़ॉल्ट Phone Contacts ऐप से 1-Click जोड़ें',
+                      'Use Default Phone Contacts in 1 Tap'
                     )}
               </p>
             </div>
@@ -475,9 +415,9 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder={loc(
                 language,
-                'ગ્રાહકનું નામ અથવા મોબાઈલ નંબર લખો...',
-                'पार्टी का नाम या मोबाइल नंबर लिखें...',
-                'Search contact name or phone number...'
+                'ગ્રાહકનું નામ અથવા મોબાઈલ નંબર શોધો...',
+                'पार्टी का नाम या मोबाइल नंबर खोजें...',
+                'Search contact name or mobile number...'
               )}
               className="w-full pl-9 pr-9 py-2.5 bg-slate-50 border border-slate-300 focus:bg-white rounded-md text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 transition-colors"
             />
@@ -494,7 +434,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
           </div>
         </div>
 
-        {/* 3. Khatabook "+ Add New Party" Direct Row (Pinned below Search) */}
+        {/* 3. Pinned Khatabook "+ Add New Party" Direct Row */}
         {onOpenManualAdd && (
           <button
             type="button"
@@ -524,9 +464,9 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                 <div className="text-[11px] text-slate-500 truncate">
                   {loc(
                     language,
-                    'નામ, મોબાઈલ નંબર અને નોંધ સાથે ઉમેરો',
-                    'नाम, मोबाइल नंबर और विवरण के साथ जोड़ें',
-                    'Enter name, mobile number & address'
+                    'નામ, મોબાઈલ નંબર અને સરનામું દાખલ કરો',
+                    'नाम, मोबाइल नंबर और पता दर्ज करें',
+                    'Type party name, mobile number & notes'
                   )}
                 </div>
               </div>
@@ -535,7 +475,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
           </button>
         )}
 
-        {/* Hidden file input for .vcf / .csv */}
         <input
           ref={fileInputRef}
           type="file"
@@ -544,9 +483,8 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
           className="hidden"
         />
 
-        {/* 4. Scrollable Contacts Directory / Permission Area */}
+        {/* 4. Scrollable Default Phone Contacts Area */}
         <div className="flex-1 overflow-y-auto bg-slate-50/60">
-          {/* Status / Error / Hint Banners */}
           {notice && (
             <div className="px-3.5 pt-3">
               <div
@@ -572,42 +510,47 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
             </div>
           )}
 
-          {/* Android Iframe Fullscreen Launch Helper (when user taps Phone Contacts inside preview iframe) */}
+          {/* Direct Fullscreen Browser Launcher when preview iframe blocks Android's Default Phone Contacts */}
           {showIframeHint && !inTopLevel && (
             <div className="px-3.5 pt-3">
               <div className="bg-white border border-blue-200 rounded-lg p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 shadow-2xs">
-                <div className="text-xs text-slate-700">
+                <div className="text-xs text-slate-700 leading-relaxed">
                   <strong className="text-slate-900 block">
                     {loc(
                       language,
-                      'સીધી Phone Contacts પરવાનગી માટે:',
-                      'सीधी Phone Contacts अनुमति के लिए:',
-                      'For Native Android Phone Contacts Permission:'
+                      'ડિફોલ્ટ Phone Contacts સીધા ખોલવા માટે:',
+                      'डिफ़ॉल्ट Phone Contacts सीधे खोलने के लिए:',
+                      'Open Default Phone Contacts Directly:'
                     )}
                   </strong>
                   {loc(
                     language,
-                    'એપને સીધી બ્રાઉઝર ટેબમાં ખોલો — Android ફોનબુક તરત જ ખુલશે.',
-                    'ऐप को सीधे ब्राउज़र टैब में खोलें — Android फ़ोनबुक तुरंत खुलेगी।',
-                    'Open this app in a full browser tab (outside the preview frame) so Android Chrome grants direct Phonebook access.'
+                    'એપને તમારા ફોનના Chrome બ્રાઉઝરમાં ફુલસ્ક્રીન ખોલો — બટન દબાવતા જ ડિફોલ્ટ Phone Contacts ખુલશે.',
+                    'ऐप को अपने फ़ोन के Chrome ब्राउज़र में फुलस्क्रीन खोलें — टैप करते ही डिफ़ॉल्ट Phone Contacts खुल जाएगा।',
+                    'Open the app in a full Chrome tab on your phone so tapping instantly launches your default Phone Contacts app.'
                   )}
                 </div>
                 <a
                   href={window.location.href}
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="min-h-[38px] px-3.5 py-2 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
+                  className="min-h-[40px] px-3.5 py-2 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs font-bold inline-flex items-center justify-center gap-1.5 whitespace-nowrap shrink-0"
                 >
                   <ExternalLink className="w-3.5 h-3.5" />
                   <span>
-                    {loc(language, 'નવા ટેબમાં ખોલો', 'नए टैब में खोलें', 'Open Fullscreen')}
+                    {loc(
+                      language,
+                      'ફોન બ્રાઉઝરમાં ખોલો',
+                      'फ़ोन ब्राउज़र में खोलें',
+                      'Open in Phone Browser'
+                    )}
                   </span>
                 </a>
               </div>
             </div>
           )}
 
-          {/* Quick Paste Drawer (toggleable anytime) */}
+          {/* Quick Paste Drawer */}
           {showPasteArea && (
             <div className="px-3.5 pt-3">
               <div className="bg-white border border-blue-200 rounded-lg p-3 space-y-2.5 shadow-2xs">
@@ -653,7 +596,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
             </div>
           )}
 
-          {/* EMPTY PHONEBOOK STATE: Authentic Khatabook Contacts Permission Card */}
+          {/* EMPTY PHONEBOOK STATE: Default Phone Contacts Permission Card */}
           {contacts.length === 0 ? (
             <div className="p-4 space-y-3">
               <div className="bg-white border border-slate-200 rounded-lg p-5 text-center shadow-2xs space-y-4">
@@ -665,62 +608,48 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                   <h4 className="text-base font-extrabold text-slate-900">
                     {loc(
                       language,
-                      'ફોન કોન્ટેક્ટ્સની પરવાનગી આપો',
-                      'फ़ोन कॉन्टैक्ट्स की अनुमति दें',
-                      'Allow Contacts Permission'
+                      'ડિફોલ્ટ ફોન કોન્ટેક્ટ્સ ખોલો',
+                      'डिफ़ॉल्ट फ़ोन कॉन्टैक्ट्स खोलें',
+                      'Open Default Phone Contacts'
                     )}
                   </h4>
                   <p className="text-xs text-slate-500 leading-relaxed">
                     {loc(
                       language,
-                      'ખાતાબુકની જેમ તમારા ફોનના બધા ગ્રાહકો અહીં દેખાશે — કોઈપણ નામ પર 1-Click ટેપ કરી ખાતું શરૂ કરો. તમારો ડેટા 100% સુરક્ષિત છે.',
-                      'खाताबुक की तरह आपके फ़ोन के सभी संपर्क यहाँ दिखेंगे — किसी भी नाम पर 1-Click टैप कर खाता शुरू करें। आपका डेटा 100% सुरक्षित है।',
-                      'Just like Khatabook, view all your phone contacts here and add any customer in 1 tap. Your contacts stay private on your device.'
+                      'ખાતાબુકની જેમ તમારા ફોનની ડિફોલ્ટ Contacts એપમાંથી ગ્રાહકો પસંદ કરો અને 1-Click માં ખાતું બનાવો. બધા કોન્ટેક્ટ તમારા ફોનમાં જ સુરક્ષિત રહે છે.',
+                      'खाताबुक की तरह अपने फ़ोन के डिफ़ॉल्ट Contacts ऐप से ग्राहक चुनें और 1-Click में खाता बनाएं। सभी कॉन्टैक्ट आपके फ़ोन में ही सुरक्षित रहते हैं।',
+                      'Pick one or multiple customers directly from your default Phone Contacts app and add them to your Khata in 1 click. Contacts stay private on your device.'
                     )}
                   </p>
                 </div>
 
-                {/* Primary Permission CTA */}
                 <div className="space-y-2 pt-1">
+                  {/* Primary CTA: Open Default Phone Contacts */}
                   <button
                     type="button"
-                    onClick={handleAllowPhoneContacts}
-                    disabled={isPickingNative || isSyncingGoogle}
+                    onClick={handleOpenDefaultPhoneContacts}
+                    disabled={isPickingNative}
                     className="w-full min-h-[46px] px-4 py-2.5 bg-[#1155CC] hover:bg-blue-700 active:scale-[0.99] text-white rounded-md text-sm font-bold flex items-center justify-center gap-2 shadow-xs transition-all disabled:opacity-60"
                   >
                     <Smartphone className="w-4 h-4 shrink-0" />
                     <span>
                       {isPickingNative
-                        ? loc(language, 'ફોન કોન્ટેક્ટ ખૂલી રહ્યા છે...', 'फ़ोन कॉन्टैक्ट खुल रहे हैं...', 'Opening Phone Contacts...')
-                        : isSyncingGoogle
-                        ? loc(language, 'Google Contacts સિંક થઈ રહ્યા છે...', 'Google Contacts सिंक हो रहे हैं...', 'Syncing Google Contacts...')
-                        : canUseNativeNow
-                        ? loc(language, 'ફોન કોન્ટેક્ટ પરવાનગી આપો', 'फ़ोन कॉन्टैक्ट अनुमति दें', 'Allow Phone Contacts')
-                        : loc(language, 'ફોન / Google કોન્ટેક્ટ પરવાનગી આપો', 'फ़ोन / Google कॉन्टैक्ट अनुमति दें', 'Allow Contacts Permission')}
+                        ? loc(
+                            language,
+                            'ડિફોલ્ટ ફોન કોન્ટેક્ટ ખૂલી રહ્યા છે...',
+                            'डिफ़ॉल्ट फ़ोन कॉन्टैक्ट खुल रहे हैं...',
+                            'Opening Phone Contacts...'
+                          )
+                        : loc(
+                            language,
+                            'ફોન કોન્ટેક્ટ્સ ખોલો (Default)',
+                            'फ़ोन कॉन्टैक्ट्स खोलें (Default)',
+                            'Open Default Phone Contacts'
+                          )}
                     </span>
                   </button>
 
-                  {/* If native Android picker is available, also provide Google Contacts sync as second option */}
-                  {canUseNativeNow && (
-                    <button
-                      type="button"
-                      onClick={handleSyncGoogleContacts}
-                      disabled={isSyncingGoogle}
-                      className="w-full min-h-[42px] px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#1155CC] border border-blue-200 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors disabled:opacity-60"
-                    >
-                      <RefreshCw className={`w-3.5 h-3.5 ${isSyncingGoogle ? 'animate-spin' : ''}`} />
-                      <span>
-                        {loc(
-                          language,
-                          'બધા Google ફોન કોન્ટેક્ટ સિંક કરો',
-                          'सभी Google फ़ोन कॉन्टैक्ट सिंक करें',
-                          'Sync Full Google Phonebook'
-                        )}
-                      </span>
-                    </button>
-                  )}
-
-                  {/* Always-working Instant Fallback Import Buttons (.vcf / .csv & Quick Paste) */}
+                  {/* Instant Offline Phonebook Loaders (.vcf from Phone Contacts + Quick Paste) */}
                   <div className="grid grid-cols-2 gap-2 pt-1">
                     <button
                       type="button"
@@ -729,7 +658,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                     >
                       <Upload className="w-3.5 h-3.5 text-[#1155CC] shrink-0" />
                       <span className="truncate">
-                        {loc(language, '.vcf / .csv ફાઇલ', '.vcf / .csv फ़ाइल', 'Import .vcf / .csv')}
+                        {loc(language, 'ફોન .vcf લોડ કરો', 'फ़ोन .vcf लोड करें', 'Load Phone .vcf')}
                       </span>
                     </button>
 
@@ -747,23 +676,22 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                 </div>
               </div>
 
-              {/* Helpful 1-line Android / Google Contacts .vcf export tip */}
               <div className="bg-white border border-slate-200 rounded-lg px-3.5 py-2.5 text-[11px] text-slate-500 leading-relaxed">
                 <strong className="text-slate-700">
-                  {loc(language, 'ઝડપી રીત:', 'आसान तरीका:', 'Quick Tip:')}
+                  {loc(language, 'બધા ફોન કોન્ટેક્ટ અંદર જોવા માટે:', 'सभी फ़ोन कॉन्टैक्ट अंदर देखने के लिए:', 'To keep your full phonebook inside the app:')}
                 </strong>{' '}
                 {loc(
                   language,
-                  'ફોનની Contacts એપ → Fix & manage → Export to .vcf ફાઇલ સેવ કરી અહીં અપલોડ કરશો તો તમારા બધા જ ફોન કોન્ટેક્ટ્સ કાયમ માટે અહીં ખાતાબુકની જેમ દેખાશે.',
-                  'फ़ोन के Contacts ऐप → Fix & manage → Export to .vcf फ़ाइल यहाँ अपलोड करें — आपके सभी फ़ोन कॉन्टैक्ट हमेशा खाताबुक की तरह दिखेंगे।',
-                  'Export your phonebook once from Phone Contacts → Export to .vcf (or contacts.google.com) and upload here — your entire phonebook stays searchable inside Ughrani like Khatabook.'
+                  'ફોનની Contacts એપમાં "Export to .vcf" કરી એકવાર અહીં અપલોડ કરો — તમારા બધા જ ફોન કોન્ટેક્ટ A-Z ખાતાબુક યાદીમાં કાયમ માટે દેખાશે.',
+                  'फ़ोन के Contacts ऐप से "Export to .vcf" कर एक बार यहाँ अपलोड करें — आपके सभी फ़ोन कॉन्टैक्ट A-Z खाताबुक लिस्ट में हमेशा दिखेंगे।',
+                  'Export once from Phone Contacts → Export to .vcf and load here — your entire A–Z phonebook stays ready inside Ughrani like Khatabook.'
                 )}
               </div>
             </div>
           ) : (
-            /* LOADED PHONEBOOK STATE: Authentic Khatabook A-Z Contacts Directory */
+            /* LOADED PHONEBOOK STATE: In-App Khatabook A-Z Contacts Directory */
             <div className="pb-4">
-              {/* Compact Directory Action Bar */}
+              {/* Compact Action Strip */}
               <div className="px-3.5 py-2.5 bg-white border-b border-slate-200 flex items-center justify-between gap-2 flex-wrap">
                 <span className="text-xs font-bold text-slate-600 uppercase tracking-wider flex items-center gap-1.5 tabular-nums">
                   <Contact className="w-3.5 h-3.5 text-[#1155CC]" />
@@ -778,14 +706,12 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                 <div className="flex items-center gap-1.5">
                   <button
                     type="button"
-                    onClick={handleAllowPhoneContacts}
-                    disabled={isPickingNative || isSyncingGoogle}
-                    className="px-2.5 py-1.5 bg-blue-50 hover:bg-blue-100 text-[#1155CC] border border-blue-200 rounded-md text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
+                    onClick={handleOpenDefaultPhoneContacts}
+                    disabled={isPickingNative}
+                    className="px-2.5 py-1.5 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-[11px] font-bold inline-flex items-center gap-1 transition-colors"
                   >
-                    <RefreshCw
-                      className={`w-3 h-3 ${isPickingNative || isSyncingGoogle ? 'animate-spin' : ''}`}
-                    />
-                    <span>{loc(language, 'વધુ લોડ', 'और लोड', 'Sync More')}</span>
+                    <PhoneCall className="w-3 h-3" />
+                    <span>{loc(language, 'ફોન કોન્ટેક્ટ', 'फ़ोन कॉन्टैक्ट', 'Pick Phone')}</span>
                   </button>
 
                   <button
@@ -827,7 +753,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                   <button
                     type="button"
                     onClick={handleClearPhonebookCache}
-                    title={loc(language, 'કેશ સાફ કરો', 'कैश साफ़ करें', 'Clear cached contacts')}
+                    title={loc(language, 'યાદી સાફ કરો', 'लिस्ट साफ़ करें', 'Clear cached contacts')}
                     aria-label="Clear cached contacts"
                     className="w-7 h-7 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors"
                   >
@@ -836,7 +762,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                 </div>
               </div>
 
-              {/* A-Z Alphabetical Contact Groups */}
+              {/* A-Z Contact Rows */}
               {groupedContacts.length === 0 ? (
                 <div className="p-8 text-center">
                   <p className="text-xs font-semibold text-slate-600">
@@ -868,7 +794,6 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
               ) : (
                 groupedContacts.map((group) => (
                   <div key={group.letter}>
-                    {/* Sticky Alphabet Header */}
                     <div className="sticky top-0 z-10 px-4 py-1 bg-slate-100/95 backdrop-blur-xs border-b border-slate-200/80 text-[11px] font-extrabold text-slate-500">
                       {group.letter}
                     </div>
@@ -893,17 +818,9 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
                             className="w-full px-4 py-2.5 flex items-center justify-between gap-3 hover:bg-blue-50/40 active:bg-blue-50 cursor-pointer transition-colors"
                           >
                             <div className="flex items-center gap-3 min-w-0">
-                              {contact.photoUrl ? (
-                                <img
-                                  src={contact.photoUrl}
-                                  alt={contact.name}
-                                  className="w-10 h-10 rounded-md object-cover border border-slate-200 shrink-0"
-                                />
-                              ) : (
-                                <div className="w-10 h-10 rounded-md bg-blue-50 text-[#1155CC] border border-blue-200/70 font-bold text-xs flex items-center justify-center shrink-0">
-                                  {initial}
-                                </div>
-                              )}
+                              <div className="w-10 h-10 rounded-md bg-blue-50 text-[#1155CC] border border-blue-200/70 font-bold text-xs flex items-center justify-center shrink-0">
+                                {initial}
+                              </div>
 
                               <div className="min-w-0">
                                 <div className="font-bold text-sm text-slate-900 truncate">
@@ -940,7 +857,7 @@ export const ContactImportModal: React.FC<ContactImportModalProps> = ({
           )}
         </div>
 
-        {/* 5. Khatabook Instant "Added to Khata — Open Khata >" Confirmation Bar */}
+        {/* 5. Instant Khatabook "Added to Khata — Open Khata >" Bar */}
         {lastAddedCustomer && (
           <div className="px-4 py-2.5 bg-emerald-700 text-white flex items-center justify-between gap-3 shrink-0">
             <div className="flex items-center gap-2 min-w-0">

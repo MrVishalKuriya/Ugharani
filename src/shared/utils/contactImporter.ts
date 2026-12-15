@@ -225,8 +225,8 @@ export function groupContactsAlphabetically(
 }
 
 /**
- * Launches Android's native Contacts permission/picker (navigator.contacts.select).
- * Checks supported properties dynamically for maximum Android browser compatibility.
+ * Launches the device's default Phone Contacts app (Web Contact Picker API).
+ * Must be called directly inside a user click/tap handler to satisfy browser user-gesture rules.
  */
 export async function pickNativePhoneContacts(
   multiple = true
@@ -236,25 +236,10 @@ export async function pickNativePhoneContacts(
     return { contacts: [], errorCode: 'UNSUPPORTED' };
   }
 
-  if (!isTopLevelWindow()) {
-    return { contacts: [], errorCode: 'IFRAME_BLOCKED' };
-  }
-
   try {
-    let propsToRequest = ['name', 'tel'];
-    if (typeof nav.contacts.getProperties === 'function') {
-      try {
-        const supported = await nav.contacts.getProperties();
-        const filtered = propsToRequest.filter((p) => supported.includes(p));
-        if (filtered.length > 0) {
-          propsToRequest = filtered;
-        }
-      } catch {
-        // Fallback to ['name', 'tel']
-      }
-    }
-
-    const rawList = await nav.contacts.select(propsToRequest, { multiple });
+    // Request ['name', 'tel'] directly within the user gesture (avoid extra awaits before select()
+    // because some Android WebViews/Chrome versions expire transient user activation across awaits)
+    const rawList = await nav.contacts.select(['name', 'tel'], { multiple });
     if (!rawList || rawList.length === 0) {
       return { contacts: [], errorCode: 'CANCELLED' };
     }
@@ -290,7 +275,7 @@ export async function pickNativePhoneContacts(
     if (error?.name === 'AbortError') {
       return { contacts: [], errorCode: 'CANCELLED' };
     }
-    if (error?.name === 'SecurityError' || msg.includes('top-level')) {
+    if (error?.name === 'SecurityError' || msg.includes('top-level') || !isTopLevelWindow()) {
       return { contacts: [], errorCode: 'IFRAME_BLOCKED' };
     }
     if (error?.name === 'NotAllowedError') {

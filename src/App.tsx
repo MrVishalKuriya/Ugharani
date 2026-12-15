@@ -34,6 +34,14 @@ import {
   getSavedSidebarCookie,
   saveSidebarCookie,
 } from './shared/utils/cookies';
+import {
+  getPhoneCompareKey,
+  isNativeContactPickerSupported,
+  loadCachedPhonebook,
+  mergeIntoCachedPhonebook,
+  pickNativePhoneContacts,
+  setContactsPermissionFlag,
+} from './shared/utils/contactImporter';
 import { LandingPage } from './features/landing';
 import { ProPlanModal } from './features/subscription/components/ProPlanModal';
 
@@ -63,6 +71,8 @@ export function App() {
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
   const [manualAddPrefill, setManualAddPrefill] = useState<{ name?: string; phone?: string }>({});
   const [isContactImportOpen, setIsContactImportOpen] = useState(false);
+  const [contactModalIframeBlocked, setContactModalIframeBlocked] = useState(false);
+  const [contactToast, setContactToast] = useState<string | null>(null);
   const [isAddDueOpen, setIsAddDueOpen] = useState(false);
   const [isCreateInvoiceOpen, setIsCreateInvoiceOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -300,6 +310,77 @@ export function App() {
     paymentsHook.refreshPayments();
   };
 
+  // Opens default Android Phone Contacts directly on click (preserving browser user gesture)
+  // or opens the Khatabook in-app A-Z Contact Add directory when already cached / on desktop.
+  const handleOpenPhoneContactsFlow = async (forceNativePicker = false) => {
+    setContactModalIframeBlocked(false);
+
+    const hasCachedDirectory = loadCachedPhonebook(currentUser.id).length > 0;
+    const shouldTryDefaultPhonebookNow =
+      isNativeContactPickerSupported() && (forceNativePicker || !hasCachedDirectory);
+
+    if (shouldTryDefaultPhonebookNow) {
+      const result = await pickNativePhoneContacts(true);
+
+      if (result.contacts.length > 0) {
+        setContactsPermissionFlag(currentUser.id, true);
+        mergeIntoCachedPhonebook(currentUser.id, result.contacts);
+
+        const existingByPhone = new Map<string, CustomerEntity>();
+        const existingByName = new Map<string, CustomerEntity>();
+        customersHook.customers.forEach((c) => {
+          const pk = getPhoneCompareKey(c.whatsappNumber);
+          if (pk) existingByPhone.set(pk, c);
+          if (c.name) existingByName.set(c.name.trim().toLowerCase(), c);
+        });
+
+        let addedCount = 0;
+        let lastTarget: CustomerEntity | null = null;
+        result.contacts.forEach((contact) => {
+          const existing =
+            (contact.normalizedPhone && existingByPhone.get(contact.normalizedPhone)) ||
+            existingByName.get(contact.name.trim().toLowerCase());
+          if (!existing) {
+            lastTarget = customersHook.addCustomer(contact.name, contact.phone, contact.notes || '');
+            addedCount++;
+          } else if (result.contacts.length === 1) {
+            lastTarget = existing;
+          }
+        });
+
+        customersHook.refreshCustomers();
+
+        if (result.contacts.length === 1 && lastTarget) {
+          setSelectedCustomerForDetail(lastTarget);
+          return;
+        }
+
+        setContactToast(
+          loc(
+            language,
+            `ફોન કોન્ટેક્ટમાંથી ${addedCount} નવા ગ્રાહકો ઉમેરાયા!`,
+            `फ़ोन कॉन्टैक्ट से ${addedCount} नई पार्टियां जोड़ी गईं!`,
+            `Added ${addedCount} ${addedCount === 1 ? 'party' : 'parties'} from Default Phone Contacts!`
+          )
+        );
+        setTimeout(() => setContactToast(null), 4000);
+        return;
+      }
+
+      if (result.errorCode === 'CANCELLED') {
+        return;
+      }
+
+      if (result.errorCode === 'IFRAME_BLOCKED') {
+        setContactModalIframeBlocked(true);
+        setIsContactImportOpen(true);
+        return;
+      }
+    }
+
+    setIsContactImportOpen(true);
+  };
+
   const handleUpdateMerchantProfile = (updated: Partial<UserAccount>) => {
     const newProfile: UserAccount = { ...currentUser, ...updated };
     const allUsers = db.getUsers().map(u => (u.id === currentUser.id ? newProfile : u));
@@ -416,7 +497,20 @@ export function App() {
                     onOpenReports={() => navigate('/billing')}
                   />
 
-                  {/* Khatabook Search + 1-Click Phone Contacts + Add Party Toolbar */}
+                  {/* Khatabook Search + Default Phone Contacts + Manual Add Toolbar */}
+                  {contactToast && (
+                    <div className="px-3.5 py-2.5 bg-emerald-50 border border-emerald-200 text-emerald-800 rounded-md text-xs font-bold flex items-center justify-between gap-2">
+                      <span>{contactToast}</span>
+                      <button
+                        type="button"
+                        onClick={() => setContactToast(null)}
+                        className="text-emerald-700 hover:text-emerald-900 font-bold px-1"
+                      >
+                        ✕
+                      </button>
+                    </div>
+                  )}
+
                   <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
                     <div className="relative flex-1">
                       <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
@@ -438,16 +532,16 @@ export function App() {
                     <div className="flex items-center gap-2 shrink-0">
                       <button
                         type="button"
-                        onClick={() => setIsContactImportOpen(true)}
+                        onClick={() => handleOpenPhoneContactsFlow(true)}
                         className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap transition-colors"
                       >
                         <Contact className="w-4 h-4 shrink-0" />
                         <span>
                           {loc(
                             language,
-                            '+ કોન્ટેક્ટમાંથી ઉમેરો',
-                            '+ कॉन्टैक्ट से जोड़ें',
-                            '+ Add from Contacts'
+                            '+ ફોન કોન્ટેક્ટમાંથી ઉમેરો',
+                            '+ फ़ोन कॉन्टैक्ट से जोड़ें',
+                            '+ Phone Contacts'
                           )}
                         </span>
                       </button>
@@ -519,7 +613,7 @@ export function App() {
                       <div className="flex flex-wrap items-center justify-center gap-2">
                         <button
                           type="button"
-                          onClick={() => setIsContactImportOpen(true)}
+                          onClick={() => handleOpenPhoneContactsFlow(true)}
                           className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#1155CC] border border-blue-200 rounded-md text-xs font-bold transition-colors"
                         >
                           <Contact className="w-3.5 h-3.5" />
@@ -671,7 +765,7 @@ export function App() {
           <ContextualActionFab
             activeTab={activeTab}
             language={language}
-            onAddCustomer={() => setIsContactImportOpen(true)}
+            onAddCustomer={() => handleOpenPhoneContactsFlow(false)}
             onAddDue={() => setIsAddDueOpen(true)}
             onAddInvoice={() => setIsCreateInvoiceOpen(true)}
             onVerifyPayment={() => setIsQrScannerOpen(true)}
@@ -809,12 +903,16 @@ export function App() {
         />
       )}
 
-      {/* 6a. Khatabook Full-Screen Contact Permission & 1-Tap Add Directory */}
+      {/* 6a. Khatabook Full-Screen Default Phone Contacts & 1-Tap Add Directory */}
       <ContactImportModal
         isOpen={isContactImportOpen}
-        onClose={() => setIsContactImportOpen(false)}
+        onClose={() => {
+          setIsContactImportOpen(false);
+          setContactModalIframeBlocked(false);
+        }}
         userId={currentUser.id}
         existingCustomers={customersHook.customers}
+        initialIframeBlocked={contactModalIframeBlocked}
         language={language}
         onAddCustomer={(name, phone, notes) => {
           const created = customersHook.addCustomer(name, phone, notes || '');
