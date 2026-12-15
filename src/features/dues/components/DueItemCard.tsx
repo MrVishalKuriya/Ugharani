@@ -1,8 +1,18 @@
 import React from 'react';
 import { DueEntity } from '../types';
-import { Calendar, Phone, ArrowUpRight, ArrowDownLeft, CheckCircle2, MessageCircle, QrCode, Trash2, AlertTriangle, Pencil } from 'lucide-react';
+import {
+  Calendar,
+  Phone,
+  ArrowUpRight,
+  ArrowDownLeft,
+  CheckCircle2,
+  MessageCircle,
+  QrCode,
+  Trash2,
+  AlertTriangle,
+  Pencil,
+} from 'lucide-react';
 import { formatPartyName, formatDescription, AppLanguage } from '../../../shared/utils/localeStrings';
-import { SpotlightCard } from '../../../shared/components/SpotlightCard';
 import { CountUp } from '../../../shared/components/CountUp';
 import { triggerConfetti } from '../../../shared/utils/confetti';
 
@@ -23,7 +33,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
   onDelete,
   language,
 }) => {
-  const isGive = due.transactionType === 'GIVE'; // Customer owes you (લેવાના)
+  const isGive = due.transactionType === 'GIVE'; // Customer owes you (You Will Get / લેવાના)
   const isOverdue = due.status === 'overdue';
   const isPaid = due.status === 'paid';
 
@@ -53,160 +63,178 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
     onMarkPaid(due.id);
   };
 
-  const amountLabel = isGive
-    ? (language === 'gu' ? 'લેવાની રકમ' : language === 'hi' ? 'लेने की राशि' : 'RECEIVABLE AMOUNT')
-    : (language === 'gu' ? 'આપવાની રકમ' : language === 'hi' ? 'देने की राशि' : 'PAYABLE AMOUNT');
-
-  const cardVariant = isPaid ? 'emerald' : isOverdue ? 'rose' : isGive ? 'emerald' : 'rose';
-
   return (
-    <SpotlightCard
-      variant={cardVariant}
-      className={`p-4 transition-all duration-200 ${
+    <div
+      className={`bg-white rounded-lg border transition-colors p-3.5 sm:p-4 flex flex-col justify-between ${
         isPaid
-          ? 'border-emerald-200/90 bg-white/75 opacity-85'
+          ? 'border-emerald-200/80 bg-slate-50/70'
           : isOverdue
-          ? 'border-rose-300/90 bg-white/90 shadow-sm'
-          : 'border-slate-200/90 bg-white/85 shadow-xs'
+          ? 'border-rose-300 shadow-2xs'
+          : 'border-slate-200 hover:border-blue-300 shadow-2xs'
       }`}
     >
-      {/* Top row: Status badges & Date */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          <span
-            className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold ${
-              isGive
-                ? 'bg-emerald-100 text-emerald-800'
-                : 'bg-rose-100 text-rose-800'
-            }`}
-          >
-            {isGive ? (
-              <>
-                <ArrowDownLeft className="w-3.5 h-3.5" />
-                {language === 'gu' ? 'તમારે લેવાના' : language === 'hi' ? 'आपको मिलेगा' : 'You Will Get'}
-              </>
-            ) : (
-              <>
-                <ArrowUpRight className="w-3.5 h-3.5" />
-                {language === 'gu' ? 'તમારે આપવાના' : language === 'hi' ? 'आपको देना है' : 'You Will Give'}
-              </>
+      <div>
+        {/* Top Row: Direction Label + Status + Due Date */}
+        <div className="flex items-center justify-between gap-2 pb-2.5 border-b border-slate-100">
+          <div className="flex items-center gap-2 min-w-0">
+            <span
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold ${
+                isGive
+                  ? 'bg-emerald-50 text-emerald-700 border border-emerald-200/80'
+                  : 'bg-rose-50 text-rose-700 border border-rose-200/80'
+              }`}
+            >
+              {isGive ? (
+                <>
+                  <ArrowDownLeft className="w-3 h-3" />
+                  {language === 'gu'
+                    ? 'લેવાના'
+                    : language === 'hi'
+                    ? 'लेना है'
+                    : "You'll get"}
+                </>
+              ) : (
+                <>
+                  <ArrowUpRight className="w-3 h-3" />
+                  {language === 'gu'
+                    ? 'આપવાના'
+                    : language === 'hi'
+                    ? 'देना है'
+                    : "You'll give"}
+                </>
+              )}
+            </span>
+
+            {isPaid && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+                {language === 'gu' ? 'ચુકવાઈ ગયું' : language === 'hi' ? 'पूर्ण' : 'Settled'}
+              </span>
             )}
-          </span>
 
-          {isPaid && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-emerald-50 text-emerald-700 border border-emerald-200">
-              <CheckCircle2 className="w-3 h-3 text-emerald-600" />
-              {language === 'gu' ? 'ચુકવાઈ ગયું' : language === 'hi' ? 'पूर्ण' : 'Settled'}
-            </span>
-          )}
-
-          {isOverdue && !isPaid && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-700 animate-pulse border border-rose-200">
-              <AlertTriangle className="w-3 h-3 text-rose-600" />
-              {language === 'gu' ? 'મુદત વીતી ગઈ' : language === 'hi' ? 'अतिदेय' : 'Overdue'}
-            </span>
-          )}
-        </div>
-
-        <div className="flex items-center gap-1 text-xs text-slate-500 shrink-0">
-          <Calendar className="w-3.5 h-3.5 text-slate-400" />
-          <span>{due.dueDate}</span>
-        </div>
-      </div>
-
-      {/* Middle row: Customer info & Amount */}
-      <div className="flex items-start justify-between gap-3 my-2">
-        <div className="min-w-0 flex-1">
-          <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
-            {formattedName}
-          </h4>
-          <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1">
-            <Phone className="w-3 h-3 text-slate-400 shrink-0" />
-            <span className="truncate">{due.customerPhone}</span>
+            {isOverdue && !isPaid && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600">
+                <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+                {language === 'gu' ? 'મુદત વીતી' : language === 'hi' ? 'अतिदेय' : 'Overdue'}
+              </span>
+            )}
           </div>
-          {due.description && (
-            <p className="text-xs text-slate-600 mt-1.5 line-clamp-2 bg-slate-100/70 px-2 py-1 rounded-lg border border-slate-200/50">
-              {formattedDesc}
-            </p>
-          )}
+
+          <div className="flex items-center gap-1 text-[11px] text-slate-500 tabular-nums shrink-0">
+            <Calendar className="w-3 h-3 text-slate-400" />
+            <span>{due.dueDate}</span>
+          </div>
         </div>
 
-        <div className="text-right flex-shrink-0">
-          <span className="text-[10px] font-semibold text-slate-400 block uppercase tracking-wider">
-            {amountLabel}
-          </span>
-          <div
-            className={`text-lg sm:text-xl font-extrabold tracking-tight ${
-              isGive ? 'text-emerald-700' : 'text-rose-700'
-            }`}
-          >
-            <CountUp value={due.amountInRupees} prefix="₹" />
+        {/* Middle Row: Party Name + Amount */}
+        <div className="flex items-start justify-between gap-3 py-3">
+          <div className="min-w-0 flex-1">
+            <h4 className="font-bold text-slate-900 text-sm sm:text-base leading-tight truncate">
+              {formattedName}
+            </h4>
+            <div className="flex items-center gap-1.5 text-xs text-slate-500 mt-1 tabular-nums">
+              <Phone className="w-3 h-3 text-slate-400 shrink-0" />
+              <span className="truncate">{due.customerPhone}</span>
+            </div>
+            {due.description && (
+              <p className="text-xs text-slate-600 mt-1.5 line-clamp-2">
+                {formattedDesc}
+              </p>
+            )}
           </div>
-          <div className="text-[10px] text-slate-400 font-mono mt-0.5">
-            {language === 'gu' ? 'સંદર્ભ' : language === 'hi' ? 'संदर्भ' : 'Ref'}: {due.transactionRef}
+
+          <div className="text-right shrink-0">
+            <div
+              className={`text-lg sm:text-xl font-extrabold tracking-tight tabular-nums ${
+                isPaid
+                  ? 'text-slate-500 line-through'
+                  : isGive
+                  ? 'text-emerald-600'
+                  : 'text-rose-600'
+              }`}
+            >
+              <CountUp value={due.amountInRupees} prefix="₹" />
+            </div>
+            <div className="text-[10px] text-slate-400 font-mono mt-0.5">
+              #{due.transactionRef}
+            </div>
           </div>
         </div>
       </div>
 
-      {/* Bottom action row */}
-      <div className="mt-3 pt-3 border-t border-slate-100/80 flex items-center justify-between gap-2 flex-wrap sm:flex-nowrap">
-        <div className="flex items-center gap-1.5 flex-wrap">
-          {/* WhatsApp Reminder Button */}
+      {/* Bottom Action Bar */}
+      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
+        <div className="flex items-center gap-1.5">
           {isGive && !isPaid && (
             <button
+              type="button"
               onClick={sendWhatsAppReminder}
-              className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 active:scale-95 transition-all shadow-xs"
+              className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors"
               title="Send WhatsApp Reminder"
             >
               <MessageCircle className="w-3.5 h-3.5" />
-              <span>{language === 'gu' ? 'વોટ્સએપ' : language === 'hi' ? 'व्हाट्सएप' : 'WhatsApp'}</span>
+              <span>
+                {language === 'gu'
+                  ? 'વોટ્સએપ'
+                  : language === 'hi'
+                  ? 'व्हाट्सएप'
+                  : 'Remind'}
+              </span>
             </button>
           )}
 
-          {/* Show QR code button */}
           <button
+            type="button"
             onClick={() => onShowQr(due)}
-            className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-all shadow-xs"
+            className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
             title="Generate UPI QR"
           >
-            <QrCode className="w-3.5 h-3.5 text-blue-600" />
-            <span>{language === 'gu' ? 'QR કોડ' : language === 'hi' ? 'QR कोड' : 'QR Code'}</span>
+            <QrCode className="w-3.5 h-3.5 text-[#1155CC]" />
+            <span>{language === 'gu' ? 'QR' : language === 'hi' ? 'QR' : 'QR'}</span>
           </button>
         </div>
 
-        <div className="flex items-center gap-1.5">
-          {/* Mark as paid button */}
+        <div className="flex items-center gap-1">
           {!isPaid && (
             <button
+              type="button"
               onClick={handleMarkPaidClick}
-              className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-md hover:shadow-lg active:scale-95 transition-all"
+              className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs active:scale-95 transition-all"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
-              <span>{language === 'gu' ? 'ચુકવાઈ ગયું' : language === 'hi' ? 'पूर्ण मार्क करें' : 'Mark Paid'}</span>
+              <span>
+                {language === 'gu'
+                  ? 'ચુકવાઈ ગયું'
+                  : language === 'hi'
+                  ? 'पूर्ण करें'
+                  : 'Mark Paid'}
+              </span>
             </button>
           )}
 
-          {/* Edit button */}
           {onEdit && (
             <button
+              type="button"
               onClick={() => onEdit(due)}
-              className="p-1.5 rounded-xl text-slate-400 hover:text-blue-600 hover:bg-blue-50 active:scale-95 transition-all"
+              className="w-8 h-8 rounded-md text-slate-400 hover:text-[#1155CC] hover:bg-blue-50 flex items-center justify-center transition-colors"
               title="Edit record"
+              aria-label="Edit record"
             >
               <Pencil className="w-3.5 h-3.5" />
             </button>
           )}
 
-          {/* Delete button */}
           <button
+            type="button"
             onClick={() => onDelete(due.id)}
-            className="p-1.5 rounded-xl text-slate-400 hover:text-rose-600 hover:bg-rose-50 active:scale-95 transition-all"
+            className="w-8 h-8 rounded-md text-slate-400 hover:text-rose-600 hover:bg-rose-50 flex items-center justify-center transition-colors"
             title="Delete record"
+            aria-label="Delete record"
           >
             <Trash2 className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
-    </SpotlightCard>
+    </div>
   );
 };

@@ -1,22 +1,31 @@
 import React, { useState, useEffect } from 'react';
-import { X, UserPlus, Sparkles } from 'lucide-react';
+import { X, UserPlus, Sparkles, Contact, Upload, CheckCircle2 } from 'lucide-react';
 import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import {
+  extractNameAndPhoneFromPaste,
+  normalizeIndianPhone,
+  pickNativePhoneContacts,
+} from '../../../shared/utils/contactImporter';
 
 interface AddCustomerDialogProps {
   onAdd: (name: string, phone: string, notes: string) => void;
   onClose: () => void;
+  onOpenContactImport?: () => void;
   language?: AppLanguage;
 }
 
 export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   onAdd,
   onClose,
+  onOpenContactImport,
   language = 'gu',
 }) => {
   const [name, setName] = useState('');
   const [phone, setPhone] = useState('');
   const [notes, setNotes] = useState('');
   const [googleSuggestedName, setGoogleSuggestedName] = useState('');
+  const [pickerNotice, setPickerNotice] = useState<string | null>(null);
+  const [isPicking, setIsPicking] = useState(false);
 
   // Live Google Transliteration / Translation suggestion
   useEffect(() => {
@@ -47,8 +56,72 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
-    onAdd(name, phone, notes);
+    onAdd(name.trim(), normalizeIndianPhone(phone), notes.trim());
     onClose();
+  };
+
+  // 1-Click pick single contact from Android Phonebook
+  const handlePickPhoneContact = async () => {
+    setIsPicking(true);
+    setPickerNotice(null);
+    const result = await pickNativePhoneContacts(false);
+    setIsPicking(false);
+
+    if (result.contacts.length > 0) {
+      const picked = result.contacts[0];
+      if (picked.name && picked.phone) {
+        // True 1-click add if both name and phone exist
+        onAdd(picked.name, picked.phone, picked.notes || '');
+        onClose();
+        return;
+      }
+      setName(picked.name || '');
+      setPhone(picked.phone || '');
+      setPickerNotice(
+        loc(
+          language,
+          'કોન્ટેક્ટ વિગતો ભરાઈ ગઈ છે — સેવ કરો પર ક્લિક કરો.',
+          'कॉन्टैक्ट विवरण भर दिया गया है — सहेजें पर क्लिक करें।',
+          'Contact filled — tap Save Party.'
+        )
+      );
+      return;
+    }
+
+    if (result.errorCode === 'UNSUPPORTED' || result.errorCode === 'IFRAME_BLOCKED') {
+      if (onOpenContactImport) {
+        onClose();
+        onOpenContactImport();
+        return;
+      }
+      setPickerNotice(
+        loc(
+          language,
+          'Android Chrome માં સીધા ફોન કોન્ટેક્ટ ખુલશે. અહીં "નામ 9876543210" પેસ્ટ કરો તો આપમેળે અલગ થઈ જશે.',
+          'Android Chrome में सीधे फ़ोन कॉन्टैक्ट खुलेंगे। यहाँ "नाम 9876543210" पेस्ट करें, नाम और नंबर अपने आप भर जाएंगे।',
+          'Direct phonebook works on Android Chrome. Tip: paste "Name 9876543210" into the Name box to auto-fill both fields!'
+        )
+      );
+    }
+  };
+
+  // Smart paste detection on Name field (e.g. "Ramesh Patel 9825012345")
+  const handleNamePaste = (e: React.ClipboardEvent<HTMLInputElement>) => {
+    const pasted = e.clipboardData.getData('text');
+    const extracted = extractNameAndPhoneFromPaste(pasted);
+    if (extracted && extracted.phone) {
+      e.preventDefault();
+      if (extracted.name) setName(extracted.name);
+      setPhone(extracted.phone);
+      setPickerNotice(
+        loc(
+          language,
+          'પેસ્ટમાંથી નામ અને નંબર આપમેળે ભરાઈ ગયા!',
+          'पेस्ट से नाम और नंबर अपने आप भर गए!',
+          'Auto-filled name and phone from clipboard!'
+        )
+      );
+    }
   };
 
   // Close on Escape key
@@ -62,99 +135,179 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
 
   return (
     <div
-      onClick={e => {
+      onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-fade-in"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
     >
-      <div className="bg-white dark:bg-[#1e1f20] rounded-3xl w-full max-w-md shadow-2xl border border-gray-200 dark:border-neutral-700 p-6">
-        
-        <div className="flex items-center justify-between pb-4 border-b border-gray-100 dark:border-neutral-800 mb-4">
+      <div className="bg-white rounded-t-lg sm:rounded-lg w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
+        {/* Khatabook Blue Header */}
+        <div className="bg-[#1155CC] text-white px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-blue-50 text-blue-600 flex items-center justify-center">
+            <div className="w-8 h-8 rounded-md bg-white/15 flex items-center justify-center">
               <UserPlus size={18} />
             </div>
-            <h3 className="font-bold text-gray-900 dark:text-gray-100 text-base">
-              {loc(language, '+ નવો ગ્રાહક ઉમેરો (Add Party)', '+ नई पार्टी जोड़ें (Add Party)', '+ Add New Party / Customer')}
+            <h3 className="font-bold text-sm sm:text-base">
+              {loc(
+                language,
+                'નવો ગ્રાહક ઉમેરો (Add Party)',
+                'नई पार्टी जोड़ें (Add Party)',
+                'Add New Party / Customer'
+              )}
             </h3>
           </div>
-          <button onClick={onClose} className="p-1.5 rounded-full hover:bg-gray-100 text-gray-400">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Close"
+            className="w-8 h-8 rounded-md hover:bg-white/15 text-white/90 flex items-center justify-center transition-colors"
+          >
             <X size={18} />
           </button>
         </div>
 
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-              {loc(language, 'ગ્રાહકનું નામ (Customer / Firm Name) *', 'पार्टी का नाम (Customer / Firm Name) *', 'Party / Customer Name *')}
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={e => setName(e.target.value)}
-              placeholder={loc(language, 'દા.ત. Prajapati / સુરેશભાઈ પટેલ', 'उदा. Prajapati / सुरेशभाई पटेल', 'e.g. Prajapati / Suresh Patel')}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            {googleSuggestedName && (
+        <div className="p-4 sm:p-5 space-y-4">
+          {/* 1-Click Phone Contact Picker Strip */}
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={handlePickPhoneContact}
+              disabled={isPicking}
+              className="flex-1 min-h-[42px] px-3 py-2 bg-blue-50 hover:bg-blue-100 text-[#1155CC] border border-blue-200 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors"
+            >
+              <Contact size={15} className="shrink-0" />
+              <span className="truncate">
+                {isPicking
+                  ? loc(language, 'ખૂલી રહ્યું છે...', 'खुल रहा है...', 'Opening...')
+                  : loc(
+                      language,
+                      'ફોન કોન્ટેક્ટ (1-Click Add)',
+                      'फ़ोन कॉन्टैक्ट (1-Click Add)',
+                      'Phone Contacts (1-Click Add)'
+                    )}
+              </span>
+            </button>
+
+            {onOpenContactImport && (
               <button
                 type="button"
-                onClick={() => setName(googleSuggestedName)}
-                className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 dark:bg-blue-950/40 text-blue-700 dark:text-blue-300 text-xs font-medium border border-blue-200 dark:border-blue-800 hover:bg-blue-100 transition-all"
+                onClick={() => {
+                  onClose();
+                  onOpenContactImport();
+                }}
+                className="min-h-[42px] px-3 py-2 bg-slate-50 hover:bg-slate-100 text-slate-700 border border-slate-200 rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 whitespace-nowrap transition-colors"
               >
-                <Sparkles size={13} className="text-blue-600 animate-pulse" />
-                <span>
-                  {loc(language, 'Google રૂપાંતર:', 'Google रूपांतरण:', 'Google transliteration:')}{' '}
-                  <strong>{googleSuggestedName}</strong>{' '}
-                  ({loc(language, 'વાપરવા ક્લિક કરો', 'लागू करने हेतु क्लिक करें', 'click to apply')})
-                </span>
+                <Upload size={14} />
+                <span>{loc(language, 'બલ્ક / .vcf', 'बल्क / .vcf', 'Bulk / .vcf')}</span>
               </button>
             )}
           </div>
 
-          <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-              {loc(language, 'મોબાઇલ / WhatsApp નંબર *', 'मोबाइल / WhatsApp नंबर *', 'Mobile / WhatsApp Number *')}
-            </label>
-            <input
-              type="tel"
-              required
-              value={phone}
-              onChange={e => setPhone(e.target.value)}
-              placeholder="+91 98765 43210"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+          {pickerNotice && (
+            <div className="px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-1.5">
+              <CheckCircle2 size={14} className="text-emerald-600 shrink-0" />
+              <span>{pickerNotice}</span>
+            </div>
+          )}
 
-          <div>
-            <label className="text-xs font-semibold text-gray-700 dark:text-gray-300 block mb-1">
-              {loc(language, 'નોંધ / સરનામું (Notes / City)', 'विवरण / शहर (Notes / City)', 'Notes / Address / City')}
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              placeholder={loc(language, 'દા.ત. સુરત ટેક્સટાઇલ માર્કેટ - દુકાન નં. 402', 'उदा. सूरत टेक्सटाइल मार्केट - दुकान नं. 402', 'e.g. Surat Textile Market - Shop #402')}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-gray-300 dark:border-neutral-700 bg-white dark:bg-neutral-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
+          <form onSubmit={handleSubmit} className="space-y-3.5">
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                {loc(
+                  language,
+                  'ગ્રાહકનું નામ (Party Name) *',
+                  'पार्टी का नाम (Party Name) *',
+                  'Party / Customer Name *'
+                )}
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                onPaste={handleNamePaste}
+                placeholder={loc(
+                  language,
+                  'દા.ત. સુરેશભાઈ પટેલ (અથવા નામ + નંબર પેસ્ટ કરો)',
+                  'उदा. सुरेशभाई पटेल (या नाम + नंबर पेस्ट करें)',
+                  'e.g. Suresh Patel (or paste Name + Phone)'
+                )}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+              {googleSuggestedName && (
+                <button
+                  type="button"
+                  onClick={() => setName(googleSuggestedName)}
+                  className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-blue-50 text-[#1155CC] text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-colors"
+                >
+                  <Sparkles size={13} className="text-[#1155CC] shrink-0" />
+                  <span>
+                    {loc(language, 'Google રૂપાંતર:', 'Google रूपांतरण:', 'Transliterate:')}{' '}
+                    <strong>{googleSuggestedName}</strong>
+                  </span>
+                </button>
+              )}
+            </div>
 
-          <div className="flex gap-2 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl border border-gray-200 dark:border-neutral-700 text-sm font-semibold text-gray-600 hover:bg-gray-50"
-            >
-              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-sm font-bold shadow-sm transition-colors"
-            >
-              {loc(language, 'ગ્રાહક સેવ કરો', 'पार्टी सहेजें', 'Save Party')}
-            </button>
-          </div>
-        </form>
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                {loc(
+                  language,
+                  'મોબાઇલ / WhatsApp નંબર *',
+                  'मोबाइल / WhatsApp नंबर *',
+                  'Mobile / WhatsApp Number *'
+                )}
+              </label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={(e) => setPhone(e.target.value)}
+                placeholder="+91 98765 43210"
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-white text-sm text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-semibold text-slate-700 block mb-1">
+                {loc(
+                  language,
+                  'નોંધ / સરનામું (Notes / City)',
+                  'विवरण / शहर (Notes / City)',
+                  'Notes / Address / City'
+                )}
+              </label>
+              <input
+                type="text"
+                value={notes}
+                onChange={(e) => setNotes(e.target.value)}
+                placeholder={loc(
+                  language,
+                  'દા.ત. સુરત ટેક્સટાઇલ માર્કેટ - દુકાન નં. 402',
+                  'उदा. सूरत टेक्सटाइल मार्केट - दुकान नं. 402',
+                  'e.g. Surat Textile Market - Shop #402'
+                )}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div className="flex gap-2 pt-2">
+              <button
+                type="button"
+                onClick={onClose}
+                className="flex-1 min-h-[44px] py-2.5 rounded-md border border-slate-200 text-sm font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
+              >
+                {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
+              </button>
+              <button
+                type="submit"
+                className="flex-1 min-h-[44px] py-2.5 rounded-md bg-[#1155CC] hover:bg-blue-700 text-white text-sm font-bold shadow-xs transition-colors"
+              >
+                {loc(language, 'ગ્રાહક સેવ કરો', 'पार्टी सहेजें', 'Save Party')}
+              </button>
+            </div>
+          </form>
+        </div>
       </div>
     </div>
   );

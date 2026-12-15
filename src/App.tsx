@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { Routes, Route, useNavigate, useLocation, Navigate, useParams } from 'react-router-dom';
 import { useAuth, AccountSwitcherModal, GoogleSignInCard } from './features/auth';
-import { useCustomers, CustomerCard, CustomerDetailModal, AddCustomerDialog } from './features/customers';
+import { useCustomers, CustomerCard, CustomerDetailModal, AddCustomerDialog, ContactImportModal } from './features/customers';
 import { useDues, DuesLedger, AddDueModal } from './features/dues';
 import { usePayments, CheckPaymentHub, PaymentVerificationModal } from './features/payments';
 import { QrScannerModal, ScanPaymentFab } from './features/qr-scanner';
@@ -20,11 +20,12 @@ import {
   MobileDock,
   CommandPalette,
   ContextualActionFab,
+  AnimatedTabs,
 } from './shared/components';
 import { CustomerEntity, DueEntity, UpiValidationResult, UserAccount } from './shared/types';
-import { UserPlus, Search, Users } from 'lucide-react';
+import { UserPlus, Search, Users, Contact } from 'lucide-react';
 import { db } from './shared/lib/db/indexedDb';
-import { formatPartyName, formatNotes } from './shared/utils/localeStrings';
+import { formatPartyName, formatNotes, loc } from './shared/utils/localeStrings';
 import {
   hasSeenLandingPage,
   markLandingPageSeen,
@@ -60,6 +61,7 @@ export function App() {
   const [selectedDueForQr, setSelectedDueForQr] = useState<DueEntity | null>(null);
   const [selectedCustomerForDetail, setSelectedCustomerForDetail] = useState<CustomerEntity | null>(null);
   const [isAddCustomerOpen, setIsAddCustomerOpen] = useState(false);
+  const [isContactImportOpen, setIsContactImportOpen] = useState(false);
   const [isAddDueOpen, setIsAddDueOpen] = useState(false);
   const [isCreateInvoiceOpen, setIsCreateInvoiceOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
@@ -79,8 +81,9 @@ export function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Customer search state for customers tab
+  // Customer search & Khatabook balance filter state for Parties tab
   const [customerSearch, setCustomerSearch] = useState('');
+  const [partyFilter, setPartyFilter] = useState<'all' | 'get' | 'give' | 'settled'>('all');
 
   // Feature hooks keyed by active user (must be unconditional to satisfy React Rules of Hooks)
   const currentUserId = auth.currentUser?.id || '';
@@ -236,24 +239,35 @@ export function App() {
     else if (tab === 'settings') navigate('/settings');
   };
 
-  // Filtered customers (supports searching in original name as well as translated Gujarati/Hindi name)
-  const filteredCustomers = customersHook.customers.filter(c => {
-    if (!c) return false;
-    const q = (customerSearch || '').toLowerCase().trim();
-    if (!q) return true;
-    const name = (c.name || '').toLowerCase();
-    const phone = c.whatsappNumber || '';
-    const notes = (c.notes || '').toLowerCase();
-    const formattedName = (formatPartyName(c.name || '', language) || '').toLowerCase();
-    const formattedNotes = (formatNotes(c.notes || '', language) || '').toLowerCase();
-    return (
-      name.includes(q) ||
-      formattedName.includes(q) ||
-      phone.includes(q) ||
-      notes.includes(q) ||
-      formattedNotes.includes(q)
-    );
-  });
+  // Filtered & Khatabook-sorted customers (supports original & translated Gujarati/Hindi names + balance filter)
+  const filteredCustomers = customersHook.customers
+    .filter(c => {
+      if (!c) return false;
+      const bal = customersHook.customerBalances.get(c.id) || 0;
+      if (partyFilter === 'get' && bal <= 0) return false;
+      if (partyFilter === 'give' && bal >= 0) return false;
+      if (partyFilter === 'settled' && bal !== 0) return false;
+
+      const q = (customerSearch || '').toLowerCase().trim();
+      if (!q) return true;
+      const name = (c.name || '').toLowerCase();
+      const phone = c.whatsappNumber || '';
+      const notes = (c.notes || '').toLowerCase();
+      const formattedName = (formatPartyName(c.name || '', language) || '').toLowerCase();
+      const formattedNotes = (formatNotes(c.notes || '', language) || '').toLowerCase();
+      return (
+        name.includes(q) ||
+        formattedName.includes(q) ||
+        phone.includes(q) ||
+        notes.includes(q) ||
+        formattedNotes.includes(q)
+      );
+    })
+    .sort((a, b) => {
+      const balA = Math.abs(customersHook.customerBalances.get(a.id) || 0);
+      const balB = Math.abs(customersHook.customerBalances.get(b.id) || 0);
+      return balB - balA;
+    });
 
   // Handle scanned payment verification confirm
   const handleConfirmSettlement = (data: {
@@ -353,12 +367,13 @@ export function App() {
             <Route
               path="/dues"
               element={
-                <div className="space-y-5">
+                <div className="space-y-4">
                   <KhatabookSummaryCards
                     youWillGet={duesHook.totals.youWillGet}
                     youWillGive={duesHook.totals.youWillGive}
                     language={language}
                     onViewDues={type => duesHook.setFilter(type)}
+                    onOpenReports={() => navigate('/billing')}
                   />
 
                   <div id="tour-dues-ledger">
@@ -367,6 +382,8 @@ export function App() {
                       customers={customersHook.customers}
                       onShowQr={due => setSelectedDueForQr(due)}
                       language={language}
+                      externalFilter={duesHook.filter}
+                      onFilterChange={nextFilter => duesHook.setFilter(nextFilter)}
                     />
                   </div>
                 </div>
@@ -385,22 +402,23 @@ export function App() {
               }
             />
 
-            {/* Tab 3: Customers (ગ્રાહકો / પાર્ટી) */}
+            {/* Tab 3: Customers (ગ્રાહકો / પાર્ટી — Khatabook Party Ledger) */}
             <Route
               path="/customers"
               element={
-                <div id="tour-customers-section" className="space-y-4">
+                <div id="tour-customers-section" className="space-y-3.5">
                   <KhatabookSummaryCards
                     youWillGet={duesHook.totals.youWillGet}
                     youWillGive={duesHook.totals.youWillGive}
                     language={language}
-                    onViewDues={() => navigate('/dues')}
+                    onViewDues={type => setPartyFilter(type === 'give' ? 'get' : 'give')}
+                    onOpenReports={() => navigate('/billing')}
                   />
 
-                  {/* Customers header & search */}
-                  <div className="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+                  {/* Khatabook Search + 1-Click Phone Contacts + Add Party Toolbar */}
+                  <div className="flex flex-col sm:flex-row gap-2.5 items-stretch sm:items-center justify-between">
                     <div className="relative flex-1">
-                      <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+                      <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
                       <input
                         type="text"
                         placeholder={
@@ -412,42 +430,111 @@ export function App() {
                         }
                         value={customerSearch}
                         onChange={e => setCustomerSearch(e.target.value)}
-                        className="w-full pl-10 pr-4 py-2.5 bg-white/90 backdrop-blur-sm border border-slate-200 rounded-2xl text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+                        className="w-full pl-9 pr-3.5 py-2.5 bg-white border border-slate-200 rounded-md text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-2xs"
                       />
                     </div>
 
-                    <button
-                      onClick={() => setIsAddCustomerOpen(true)}
-                      className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-sm font-semibold shadow-md hover:shadow-lg transition-all"
-                    >
-                      <UserPlus className="w-4 h-4" />
-                      <span>{language === 'gu' ? 'નવા ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}</span>
-                    </button>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={() => setIsContactImportOpen(true)}
+                        className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-3.5 py-2.5 bg-white hover:bg-blue-50 text-[#1155CC] border border-blue-200 hover:border-blue-300 rounded-md text-xs sm:text-sm font-bold shadow-2xs whitespace-nowrap transition-colors"
+                      >
+                        <Contact className="w-4 h-4 shrink-0" />
+                        <span>
+                          {loc(
+                            language,
+                            'કોન્ટેક્ટ્સ (1-Click)',
+                            'कॉन्टैक्ट्स (1-Click)',
+                            '1-Click Contacts'
+                          )}
+                        </span>
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() => setIsAddCustomerOpen(true)}
+                        className="flex-1 sm:flex-initial min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 py-2.5 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap transition-colors"
+                      >
+                        <UserPlus className="w-4 h-4 shrink-0" />
+                        <span>
+                          {language === 'gu'
+                            ? 'નવા ગ્રાહક'
+                            : language === 'hi'
+                            ? 'नई पार्टी'
+                            : 'Add Party'}
+                        </span>
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Customers list */}
+                  {/* Khatabook Party Filter Tabs */}
+                  <div className="w-full overflow-x-auto pb-1 scrollbar-none">
+                    <AnimatedTabs<'all' | 'get' | 'give' | 'settled'>
+                      activeTab={partyFilter}
+                      onChange={next => setPartyFilter(next)}
+                      tabs={[
+                        {
+                          id: 'all',
+                          label: loc(language, 'બધા ગ્રાહકો', 'सभी पार्टियां', 'All Parties'),
+                          badge: customersHook.customers.length,
+                        },
+                        {
+                          id: 'get',
+                          label: loc(language, 'લેવાના', 'लेना है', "You'll Get"),
+                          badge: customersHook.summary.getCustomersCount,
+                        },
+                        {
+                          id: 'give',
+                          label: loc(language, 'આપવાના', 'देना है', "You'll Give"),
+                          badge: customersHook.summary.giveCustomersCount,
+                        },
+                        {
+                          id: 'settled',
+                          label: loc(language, 'ક્લીયર', 'क्लियर', 'Settled'),
+                          badge: customersHook.summary.settledCustomersCount,
+                        },
+                      ]}
+                    />
+                  </div>
+
+                  {/* Khatabook Party Ledger List */}
                   {filteredCustomers.length === 0 ? (
-                    <div className="bg-white/85 backdrop-blur-md rounded-3xl border border-slate-200 p-12 text-center shadow-xs">
-                      <Users className="w-12 h-12 text-slate-300 mx-auto mb-2" />
+                    <div className="bg-white rounded-lg border border-slate-200 p-10 text-center shadow-2xs">
+                      <Users className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
                       <h4 className="font-bold text-slate-800 text-sm">
                         {language === 'gu' ? 'કોઈ ગ્રાહક મળ્યા નથી' : language === 'hi' ? 'कोई पार्टी नहीं मिली' : 'No parties found'}
                       </h4>
                       <p className="text-xs text-slate-500 mt-1 mb-4">
                         {language === 'gu'
-                          ? 'ખાતાવહીમાં ગ્રાહક ઉમેરવા ઉપરના બટન પર ક્લિક કરો.'
+                          ? 'ફોન કોન્ટેક્ટમાંથી 1-Click ઉમેરો અથવા નવો ગ્રાહક દાખલ કરો.'
                           : language === 'hi'
-                          ? 'बहीखाते में ग्राहक जोड़ने के लिए ऊपर दिए गए बटन पर क्लिक करें।'
-                          : 'Click the button below to add your first customer.'}
+                          ? 'फ़ोन कॉन्टैक्ट से 1-Click जोड़ें या नई पार्टी दर्ज करें।'
+                          : 'Import directly from Phone Contacts in 1 click or add a party manually.'}
                       </p>
-                      <button
-                        onClick={() => setIsAddCustomerOpen(true)}
-                        className="px-4 py-2 bg-blue-600 text-white rounded-xl text-xs font-semibold shadow-xs"
-                      >
-                        + {language === 'gu' ? 'નવો ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}
-                      </button>
+                      <div className="flex flex-wrap items-center justify-center gap-2">
+                        <button
+                          type="button"
+                          onClick={() => setIsContactImportOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-blue-50 hover:bg-blue-100 text-[#1155CC] border border-blue-200 rounded-md text-xs font-bold transition-colors"
+                        >
+                          <Contact className="w-3.5 h-3.5" />
+                          <span>
+                            {loc(language, 'ફોન કોન્ટેક્ટ (1-Click)', 'फ़ोन कॉन्टैक्ट (1-Click)', '1-Click Phone Contacts')}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => setIsAddCustomerOpen(true)}
+                          className="inline-flex items-center gap-1.5 px-4 py-2 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs font-bold shadow-2xs transition-colors"
+                        >
+                          <UserPlus className="w-3.5 h-3.5" />
+                          <span>{language === 'gu' ? 'નવો ગ્રાહક ઉમેરો' : language === 'hi' ? 'नई पार्टी जोड़ें' : 'Add Party'}</span>
+                        </button>
+                      </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
+                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
                       {filteredCustomers.map(customer => {
                         const balance = customersHook.customerBalances.get(customer.id) || 0;
                         return (
@@ -706,9 +793,22 @@ export function App() {
             setIsAddCustomerOpen(false);
             customersHook.refreshCustomers();
           }}
+          onOpenContactImport={() => setIsContactImportOpen(true)}
           onClose={() => setIsAddCustomerOpen(false)}
         />
       )}
+
+      {/* 6a. One-Click Phone Contact Import Modal */}
+      <ContactImportModal
+        isOpen={isContactImportOpen}
+        onClose={() => setIsContactImportOpen(false)}
+        existingCustomers={customersHook.customers}
+        language={language}
+        onAddCustomer={(name, phone, notes) => {
+          customersHook.addCustomer(name, phone, notes || '');
+          customersHook.refreshCustomers();
+        }}
+      />
 
       {/* 6b. Add Due / Transaction Modal (triggered from Contextual FAB) */}
       {isAddDueOpen && (
