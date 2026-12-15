@@ -5,9 +5,10 @@ export type SubscriptionTier = 'STARTER' | 'PRO';
 export interface UserAccount {
   id: string;
   email: string;
+  phoneNumber?: string;
   displayName: string;
   photoUrl: string | null;
-  authProvider: 'GOOGLE' | 'DEMO';
+  authProvider: 'GOOGLE' | 'PHONE' | 'DEMO';
   businessName: string;
   gstin?: string;
   pan?: string;

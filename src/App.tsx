@@ -353,6 +353,7 @@ export function App() {
               onLoginWithCredential={auth.loginWithGoogleCredential}
               onLoginWithOAuth={auth.signInWithGoogleOAuth}
               onLogin={(email, name) => auth.loginWithGoogle(email, name)}
+              onLoginWithPhone={(phone, name, business) => auth.loginWithPhone(phone, name, business)}
               savedAccounts={auth.accounts}
               isLoading={auth.isLoading}
               error={auth.authError}
@@ -388,6 +389,7 @@ export function App() {
               onLoginWithCredential={auth.loginWithGoogleCredential}
               onLoginWithOAuth={auth.signInWithGoogleOAuth}
               onLogin={(email, name) => auth.loginWithGoogle(email, name)}
+              onLoginWithPhone={(phone, name, business) => auth.loginWithPhone(phone, name, business)}
               savedAccounts={auth.accounts}
               isLoading={auth.isLoading}
               error={auth.authError}
@@ -575,11 +577,7 @@ export function App() {
   };
 
   const handleUpdateMerchantProfile = (updated: Partial<UserAccount>) => {
-    const newProfile: UserAccount = { ...currentUser, ...updated };
-    const allUsers = db.getUsers().map(u => (u.id === currentUser.id ? newProfile : u));
-    db.saveUsers(allUsers);
-    db.setCurrentUser(newProfile);
-    window.location.reload();
+    auth.updateCurrentUserProfile(updated);
   };
 
   return (
@@ -1147,6 +1145,13 @@ export function App() {
         onAddAccount={(email, name, business) => {
           auth.loginWithGoogle(email, name, business);
           setIsAccountSwitcherOpen(false);
+        }}
+        onAddPhoneAccount={(phone, name, business) => {
+          auth.loginWithPhone(phone, name, business);
+          setIsAccountSwitcherOpen(false);
+        }}
+        onUpdateProfile={updated => {
+          auth.updateCurrentUserProfile(updated);
         }}
         onLoginWithOAuth={auth.signInWithGoogleOAuth}
         onRemoveAccount={auth.removeAccount}

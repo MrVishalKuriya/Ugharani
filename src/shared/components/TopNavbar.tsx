@@ -91,8 +91,8 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                 </h1>
                 <ChevronDown className="w-3.5 h-3.5 text-blue-100 shrink-0" />
               </div>
-              <span className="text-[10px] text-blue-100 block leading-none truncate">
-                {currentTabInfo.title}
+              <span className="text-[10px] text-blue-100 block leading-none truncate tabular-nums">
+                {currentUser.phoneNumber || currentTabInfo.title}
               </span>
             </div>
           </button>
@@ -106,8 +106,9 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               <h2 className="text-sm font-extrabold text-white tracking-tight leading-none">
                 {currentTabInfo.title}
               </h2>
-              <span className="text-[11px] text-blue-100 font-medium block mt-0.5">
+              <span className="text-[11px] text-blue-100 font-medium block mt-0.5 tabular-nums">
                 {currentUser.businessName || loc(language, 'ડિજિટલ ખાતાવહી', 'डिजिटल बहीखाता', 'Digital Khata Ledger')}
+                {currentUser.phoneNumber ? ` · ${currentUser.phoneNumber}` : ''}
               </span>
             </div>
           </div>

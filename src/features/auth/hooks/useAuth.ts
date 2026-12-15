@@ -247,6 +247,7 @@ export function useAuth() {
     const updatedAccount: UserAccount = {
       id: deterministicId,
       email,
+      phoneNumber: existing?.phoneNumber,
       displayName,
       photoUrl,
       authProvider: 'GOOGLE',
@@ -405,6 +406,7 @@ export function useAuth() {
       const targetAccount: UserAccount = {
         id: deterministicId,
         email,
+        phoneNumber: existing?.phoneNumber,
         displayName,
         photoUrl,
         authProvider: 'GOOGLE',
@@ -519,6 +521,114 @@ export function useAuth() {
     setCurrentUser(newAccount);
     performCloudHydration(newAccount);
     return newAccount;
+  };
+
+  /**
+   * Khatabook-style Mobile Phone Number Login (+91)
+   */
+  const loginWithPhone = (
+    rawPhone: string,
+    displayName?: string,
+    businessName?: string
+  ): UserAccount => {
+    db.createLocalSnapshotBackup();
+
+    const digitsOnly = rawPhone.replace(/\D/g, '');
+    const digits10 = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly;
+    const formattedPhone = `+91 ${digits10.slice(0, 5)} ${digits10.slice(5)}`.trim();
+    const deterministicId = getDeterministicUserId(`phone:${digits10}`);
+
+    const existingUsers = db.getUsers();
+    const existing = existingUsers.find(a => {
+      const aDigits = (a.phoneNumber || '').replace(/\D/g, '').slice(-10);
+      return (digits10.length === 10 && aDigits === digits10) || a.id === deterministicId;
+    });
+
+    if (existing && existing.id !== deterministicId && existing.authProvider === 'PHONE') {
+      db.migrateUserData(existing.id, deterministicId);
+    }
+    if (currentUser && currentUser.id !== (existing?.id || deterministicId)) {
+      db.migrateUserData(currentUser.id, existing?.id || deterministicId);
+    }
+    db.migrateDemoOrGuestData(existing?.id || deterministicId);
+
+    if (existing) {
+      const refreshed: UserAccount = {
+        ...existing,
+        phoneNumber: formattedPhone,
+        displayName: displayName?.trim() ? displayName.trim() : existing.displayName,
+        businessName: businessName?.trim() ? businessName.trim() : existing.businessName,
+      };
+      const updatedList = existingUsers.map(u => (u.id === refreshed.id ? refreshed : u));
+      setAccounts(updatedList);
+      db.saveUsers(updatedList);
+      setCurrentUser(refreshed);
+      performCloudHydration(refreshed);
+      return refreshed;
+    }
+
+    const cleanName = displayName?.trim() || `Merchant ${digits10.slice(-4)}`;
+    const cleanBusiness = businessName?.trim() || `${cleanName} Khata`;
+    const newAccount: UserAccount = {
+      id: deterministicId,
+      email: `${digits10}@phone.ugharani.app`,
+      phoneNumber: formattedPhone,
+      displayName: cleanName,
+      photoUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=1155cc&color=fff`,
+      authProvider: 'PHONE',
+      businessName: cleanBusiness,
+      upiId: `${digits10}@upi`,
+      upiVpa: `${digits10}@upi`,
+      isPro: false,
+      planTier: 'STARTER',
+    };
+
+    const updated = [...existingUsers, newAccount];
+    setAccounts(updated);
+    db.saveUsers(updated);
+    setCurrentUser(newAccount);
+    performCloudHydration(newAccount);
+    return newAccount;
+  };
+
+  /**
+   * Live update for current user profile (phone number, name, business name, UPI ID) without page reload
+   */
+  const updateCurrentUserProfile = (updatedFields: Partial<UserAccount>): UserAccount | null => {
+    if (!currentUser) return null;
+
+    let normalizedPhone = updatedFields.phoneNumber;
+    if (typeof normalizedPhone === 'string') {
+      const digits = normalizedPhone.replace(/\D/g, '');
+      if (digits.length >= 10) {
+        const d10 = digits.slice(-10);
+        normalizedPhone = `+91 ${d10.slice(0, 5)} ${d10.slice(5)}`;
+      } else {
+        normalizedPhone = normalizedPhone.trim();
+      }
+    }
+
+    const updatedAccount: UserAccount = {
+      ...currentUser,
+      ...updatedFields,
+      ...(normalizedPhone !== undefined ? { phoneNumber: normalizedPhone } : {}),
+    };
+
+    const existingUsers = db.getUsers();
+    const updatedList = existingUsers.some(u => u.id === updatedAccount.id)
+      ? existingUsers.map(u => (u.id === updatedAccount.id ? updatedAccount : u))
+      : [...existingUsers, updatedAccount];
+
+    setAccounts(updatedList);
+    db.saveUsers(updatedList);
+    setCurrentUser(updatedAccount);
+    db.setCurrentUser(updatedAccount);
+
+    if (isSupabaseConfigured && (updatedAccount.isPro || syncService.isSyncEnabled())) {
+      syncService.syncProfile(updatedAccount).catch(() => {});
+    }
+
+    return updatedAccount;
   };
 
   const signOut = async () => {
@@ -709,6 +819,8 @@ export function useAuth() {
     signInWithGoogleOAuth,
     loginWithGoogleCredential,
     loginWithGoogle,
+    loginWithPhone,
+    updateCurrentUserProfile,
     signOut,
     triggerCloudSync,
     activateProPlan,

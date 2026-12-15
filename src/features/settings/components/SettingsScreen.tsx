@@ -22,7 +22,9 @@ import {
   RefreshCw,
   Cloud,
   Sparkles,
-  FileCheck
+  FileCheck,
+  Phone,
+  Pencil
 } from 'lucide-react';
 import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { SpotlightCard } from '../../../shared/components/SpotlightCard';
@@ -63,11 +65,32 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onUpdateSecurityPin,
   onLockApp,
 }) => {
+  const [displayName, setDisplayName] = useState(currentUser.displayName || '');
+  const [phoneNumber, setPhoneNumber] = useState(
+    (currentUser.phoneNumber || '').replace(/\D/g, '').slice(-10)
+  );
   const [businessName, setBusinessName] = useState(currentUser.businessName || '');
   const [vpa, setVpa] = useState(currentUser.upiVpa || currentUser.upiId || '');
+  const [phoneError, setPhoneError] = useState<string | null>(null);
+  const [isEditingPhone, setIsEditingPhone] = useState(false);
+  const [quickPhoneInput, setQuickPhoneInput] = useState(
+    (currentUser.phoneNumber || '').replace(/\D/g, '').slice(-10)
+  );
+  const [quickPhoneError, setQuickPhoneError] = useState<string | null>(null);
+  const [phoneSavedBanner, setPhoneSavedBanner] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
   const [backupMessage, setBackupMessage] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const phoneFieldRef = useRef<HTMLInputElement | null>(null);
+
+  React.useEffect(() => {
+    const cleanDigits = (currentUser.phoneNumber || '').replace(/\D/g, '').slice(-10);
+    setDisplayName(currentUser.displayName || '');
+    setPhoneNumber(cleanDigits);
+    setQuickPhoneInput(cleanDigits);
+    setBusinessName(currentUser.businessName || '');
+    setVpa(currentUser.upiVpa || currentUser.upiId || '');
+  }, [currentUser]);
 
   const handleExportBackup = () => {
     try {
@@ -123,13 +146,62 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 
   const handleSaveProfile = (e: React.FormEvent) => {
     e.preventDefault();
+    setPhoneError(null);
+    const cleanDigits = phoneNumber.replace(/\D/g, '');
+    if (cleanDigits.length > 0 && cleanDigits.length !== 10) {
+      setPhoneError(
+        loc(
+          language,
+          'કૃપા કરીને 10 અંકનો માન્ય મોબાઇલ નંબર દાખલ કરો.',
+          'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।',
+          'Please enter a valid 10-digit mobile number.'
+        )
+      );
+      return;
+    }
+
+    const formattedPhone =
+      cleanDigits.length === 10
+        ? `+91 ${cleanDigits.slice(0, 5)} ${cleanDigits.slice(5)}`
+        : '';
+
     onUpdateMerchantProfile({
-      businessName: businessName.trim(),
-      upiId: vpa.trim(),
-      upiVpa: vpa.trim(),
+      displayName: displayName.trim() || currentUser.displayName,
+      phoneNumber: formattedPhone || undefined,
+      businessName: businessName.trim() || currentUser.businessName,
+      upiId: vpa.trim() || currentUser.upiId,
+      upiVpa: vpa.trim() || currentUser.upiVpa || currentUser.upiId,
     });
+    if (formattedPhone) {
+      setPhoneSavedBanner(formattedPhone);
+      setTimeout(() => setPhoneSavedBanner(null), 4000);
+    }
     setSavedSuccess(true);
-    setTimeout(() => setSavedSuccess(false), 2000);
+    setTimeout(() => setSavedSuccess(false), 2500);
+  };
+
+  const handleSaveQuickPhone = (e: React.FormEvent) => {
+    e.preventDefault();
+    setQuickPhoneError(null);
+    const digits = quickPhoneInput.replace(/\D/g, '');
+    if (digits.length !== 10) {
+      setQuickPhoneError(
+        loc(
+          language,
+          'કૃપા કરીને 10 અંકનો માન્ય મોબાઇલ નંબર દાખલ કરો.',
+          'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें।',
+          'Please enter a valid 10-digit mobile number.'
+        )
+      );
+      return;
+    }
+
+    const formatted = `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+    onUpdateMerchantProfile({ phoneNumber: formatted });
+    setPhoneNumber(digits);
+    setIsEditingPhone(false);
+    setPhoneSavedBanner(formatted);
+    setTimeout(() => setPhoneSavedBanner(null), 4000);
   };
 
   return (
@@ -164,17 +236,159 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   {currentUser.isPro ? 'PRO ACCOUNT' : 'Google Sync'}
                 </span>
               </div>
-              <p className="text-xs text-slate-500 font-medium truncate mt-0.5">{currentUser.email}</p>
+              <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
+                {currentUser.businessName || currentUser.email}
+              </p>
+              <p className="text-[11px] text-slate-400 font-medium truncate mt-0.5">
+                {currentUser.email}
+              </p>
             </div>
           </div>
 
           <MagneticButton
             onClick={onOpenAccountSwitcher}
-            className="self-end sm:self-auto px-4 py-2 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 active:scale-95 shadow-xs"
+            className="self-end sm:self-auto px-4 py-2 rounded-md border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-bold transition-all flex items-center gap-1.5 shrink-0 active:scale-95 shadow-xs"
           >
-            <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-blue-600" />
+            <UserCheck className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#1155CC]" />
             <span>{loc(language, 'ખાતું બદલો', 'खाता बदलें', 'Switch')}</span>
           </MagneticButton>
+        </div>
+
+        {/* Dedicated Khatabook Registered Mobile Number Add / Edit Bar */}
+        <div className="mt-4 pt-4 border-t border-slate-200">
+          {phoneSavedBanner && (
+            <div className="mb-3 px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-xs font-bold text-emerald-800 flex items-center gap-2">
+              <Check className="w-4 h-4 text-emerald-600 shrink-0" />
+              <span>
+                {loc(
+                  language,
+                  `મોબાઇલ નંબર અપડેટ થયો: ${phoneSavedBanner}`,
+                  `मोबाइल नंबर अपडेट हुआ: ${phoneSavedBanner}`,
+                  `Phone number saved: ${phoneSavedBanner}`
+                )}
+              </span>
+            </div>
+          )}
+
+          {!isEditingPhone ? (
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-slate-50 border border-slate-200 rounded-md p-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-10 h-10 rounded-md bg-blue-50 border border-blue-200 text-[#1155CC] flex items-center justify-center shrink-0">
+                  <Phone className="w-5 h-5" />
+                </div>
+                <div className="min-w-0">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-slate-500 block">
+                    {loc(language, 'લૉગિન મોબાઇલ નંબર', 'लॉगिन मोबाइल नंबर', 'Login Mobile Number')}
+                  </span>
+                  {currentUser.phoneNumber ? (
+                    <div className="flex flex-wrap items-center gap-2 mt-0.5">
+                      <span className="text-base font-extrabold text-slate-900 tabular-nums">
+                        {currentUser.phoneNumber}
+                      </span>
+                      <span className="text-[11px] font-bold text-emerald-700">
+                        · {loc(language, 'સક્રિય', 'सक्रिय', 'Active')}
+                      </span>
+                    </div>
+                  ) : (
+                    <p className="text-xs font-semibold text-amber-700 mt-0.5">
+                      {loc(
+                        language,
+                        'હજુ સુધી મોબાઇલ નંબર ઉમેરેલ નથી',
+                        'अभी तक मोबाइल नंबर नहीं जोड़ा गया है',
+                        'No mobile number added yet'
+                      )}
+                    </p>
+                  )}
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setQuickPhoneInput((currentUser.phoneNumber || '').replace(/\D/g, '').slice(-10));
+                  setQuickPhoneError(null);
+                  setIsEditingPhone(true);
+                }}
+                className={`min-h-[40px] px-4 py-2 rounded-md text-xs font-extrabold inline-flex items-center justify-center gap-1.5 shrink-0 transition-colors ${
+                  currentUser.phoneNumber
+                    ? 'bg-white border border-blue-300 hover:bg-blue-50 text-[#1155CC]'
+                    : 'bg-[#1155CC] hover:bg-blue-700 text-white shadow-xs'
+                }`}
+              >
+                <Pencil className="w-3.5 h-3.5" />
+                <span>
+                  {currentUser.phoneNumber
+                    ? loc(language, 'નંબર બદલો (Edit)', 'नंबर बदलें (Edit)', 'Edit Phone Number')
+                    : loc(language, '+ મોબાઇલ નંબર ઉમેરો', '+ मोबाइल नंबर जोड़ें', '+ Add Phone Number')}
+                </span>
+              </button>
+            </div>
+          ) : (
+            <form
+              onSubmit={handleSaveQuickPhone}
+              className="bg-blue-50/60 border border-blue-200 rounded-md p-3.5 space-y-3"
+            >
+              <div className="flex items-center justify-between gap-2">
+                <label className="text-xs font-bold text-slate-800 flex items-center gap-1.5">
+                  <Phone className="w-4 h-4 text-[#1155CC]" />
+                  <span>
+                    {currentUser.phoneNumber
+                      ? loc(language, 'મોબાઇલ નંબર સુધારો', 'मोबाइल नंबर संपादित करें', 'Edit Mobile Number')
+                      : loc(language, 'નવો મોબાઇલ નંબર ઉમેરો', 'नया मोबाइल नंबर जोड़ें', 'Add Mobile Number')}
+                  </span>
+                </label>
+                <span className="text-[11px] text-slate-500 tabular-nums">
+                  {quickPhoneInput.length}/10
+                </span>
+              </div>
+
+              {quickPhoneError && (
+                <div className="p-2 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+                  {quickPhoneError}
+                </div>
+              )}
+
+              <div className="flex items-stretch">
+                <div className="px-3 bg-white border border-r-0 border-slate-300 rounded-l-md flex items-center gap-1 text-sm font-bold text-slate-700 shrink-0 tabular-nums">
+                  <span>🇮🇳</span>
+                  <span>+91</span>
+                </div>
+                <input
+                  type="tel"
+                  inputMode="numeric"
+                  autoFocus
+                  maxLength={10}
+                  value={quickPhoneInput}
+                  onChange={e => {
+                    setQuickPhoneInput(e.target.value.replace(/\D/g, '').slice(0, 10));
+                    setQuickPhoneError(null);
+                  }}
+                  placeholder="98765 43210"
+                  className="flex-1 min-w-0 px-3.5 py-2.5 bg-white border border-slate-300 rounded-r-md text-base font-extrabold tracking-wider text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsEditingPhone(false);
+                    setQuickPhoneError(null);
+                  }}
+                  className="min-h-[42px] rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold transition-colors"
+                >
+                  {loc(language, 'રદ કરો (Cancel)', 'रद्द करें (Cancel)', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[42px] rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-xs font-extrabold uppercase tracking-wide flex items-center justify-center gap-1.5 transition-colors shadow-xs"
+                >
+                  <Check className="w-4 h-4" />
+                  <span>{loc(language, 'નંબર સાચવો (Save)', 'नंबर सेव करें (Save)', 'Save Number')}</span>
+                </button>
+              </div>
+            </form>
+          )}
         </div>
       </SpotlightCard>
 
@@ -394,6 +608,50 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
 
         <form onSubmit={handleSaveProfile} className="space-y-4">
+          {phoneError && (
+            <div className="p-2.5 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
+              {phoneError}
+            </div>
+          )}
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              {loc(language, 'લૉગિન મોબાઇલ નંબર (Mobile Number)', 'लॉगिन मोबाइल नंबर (Mobile Number)', 'Login Mobile Number')}
+            </label>
+            <div className="flex items-stretch">
+              <div className="px-3 bg-slate-100 border border-r-0 border-slate-300 rounded-l-md flex items-center gap-1 text-xs font-bold text-slate-700 shrink-0 tabular-nums">
+                +91
+              </div>
+              <input
+                ref={phoneFieldRef}
+                type="tel"
+                inputMode="numeric"
+                maxLength={10}
+                value={phoneNumber}
+                onChange={e => {
+                  setPhoneNumber(e.target.value.replace(/\D/g, '').slice(0, 10));
+                  setPhoneError(null);
+                }}
+                placeholder="9876543210"
+                className="flex-1 min-w-0 px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-r-md text-slate-900 text-sm font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
+              {loc(language, 'માલિકનું નામ (Owner Name)', 'मालिक का नाम (Owner Name)', 'Owner Name')}
+            </label>
+            <input
+              type="text"
+              required
+              value={displayName}
+              onChange={e => setDisplayName(e.target.value)}
+              placeholder="e.g. Mahesh Patel"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-md text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
+            />
+          </div>
+
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
               {loc(language, 'પેઢી / દુકાનનું નામ', 'दुकान / फर्म का नाम', 'Business / Shop Name')}
@@ -404,7 +662,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               value={businessName}
               onChange={e => setBusinessName(e.target.value)}
               placeholder="e.g. Shree Ganesh Textiles"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-md text-slate-900 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
             />
           </div>
 
@@ -418,17 +676,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               value={vpa}
               onChange={e => setVpa(e.target.value)}
               placeholder="merchant@okaxis"
-              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+              className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-md text-slate-900 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
             />
           </div>
 
-          <div className="flex items-center justify-between pt-2">
+          <div className="flex items-center justify-between gap-2 pt-2">
             <span className="text-xs text-slate-400">
-              {loc(language, 'આ UPI ID ગ્રાહકોના QR કોડમાં વાપરવામાં આવશે.', 'यह UPI ID ग्राहकों के QR कोड में इस्तेमाल होगा।', 'Used to construct instant NPCI payment QR codes.')}
+              {loc(language, 'આ વિગતો બિલ, QR કોડ અને ખાતાવહીમાં દેખાશે.', 'यह विवरण बिल, QR कोड और खाताबुक में दिखेगा।', 'Used on bills, UPI QR codes & account profile.')}
             </span>
             <MagneticButton
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-bold shadow-md transition-all flex items-center gap-1.5 active:scale-95"
+              className="px-5 py-2.5 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs font-bold shadow-xs transition-all flex items-center gap-1.5 active:scale-95 shrink-0"
             >
               {savedSuccess ? <Check size={14} /> : <Save size={14} />}
               <span>{savedSuccess ? loc(language, 'સાચવ્યું!', 'सहेजा गया!', 'Saved!') : loc(language, 'પ્રોફાઇલ સાચવો', 'प्रोफाइल सहेजें', 'Save Profile')}</span>
