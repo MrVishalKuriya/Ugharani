@@ -1,7 +1,22 @@
-import React from 'react';
-import { Users, FileText, ShieldCheck, BarChart3, Settings, Receipt } from 'lucide-react';
+import React, { useState } from 'react';
+import {
+  Users,
+  FileText,
+  ShieldCheck,
+  BarChart3,
+  Settings,
+  Receipt,
+  BookOpen,
+} from 'lucide-react';
 
-export type MainTabType = 'customers' | 'dues' | 'invoices' | 'check_payment' | 'billing' | 'settings';
+export type MainTabType =
+  | 'dues'
+  | 'cashbook'
+  | 'customers'
+  | 'invoices'
+  | 'check_payment'
+  | 'billing'
+  | 'settings';
 
 interface BottomTabBarProps {
   activeTab: MainTabType;
@@ -9,11 +24,17 @@ interface BottomTabBarProps {
   language: 'gu' | 'hi' | 'en';
 }
 
+/**
+ * ReactBits-inspired sharp-edged MobileDock for Android & Tablet viewports (< 1024px)
+ * Includes Daily Cashbook (Aavak-Javak), smooth hover/active elevation, and >=46px tap targets.
+ */
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   activeTab,
   onTabChange,
   language,
 }) => {
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+
   const tabs: {
     id: MainTabType;
     icon: React.ElementType;
@@ -22,46 +43,82 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
     labelEn: string;
   }[] = [
     { id: 'dues', icon: FileText, labelGu: 'હિસાબ', labelHi: 'हिसाब', labelEn: 'Dues' },
+    { id: 'cashbook', icon: BookOpen, labelGu: 'આવક-જાવક', labelHi: 'रोकड़', labelEn: 'Cash' },
     { id: 'customers', icon: Users, labelGu: 'પાર્ટી', labelHi: 'पार्टी', labelEn: 'Parties' },
-    { id: 'invoices', icon: Receipt, labelGu: 'ઇન્વૉઇસ', labelHi: 'बिलिंग', labelEn: 'Invoices' },
-    { id: 'check_payment', icon: ShieldCheck, labelGu: 'તપાસો', labelHi: 'सत्यापन', labelEn: 'Verify' },
-    { id: 'billing', icon: BarChart3, labelGu: 'રિપોર્ટ', labelHi: 'रिपोर्ट', labelEn: 'Reports' },
-    { id: 'settings', icon: Settings, labelGu: 'સેટિંગ્સ', labelHi: 'सेटिंग्स', labelEn: 'Settings' },
+    { id: 'invoices', icon: Receipt, labelGu: 'બિલ', labelHi: 'बिल', labelEn: 'Bills' },
+    { id: 'check_payment', icon: ShieldCheck, labelGu: 'તપાસો', labelHi: 'जांच', labelEn: 'Verify' },
+    { id: 'billing', icon: BarChart3, labelGu: 'રિપોર્ટ', labelHi: 'रिपोर्ट', labelEn: 'Report' },
+    { id: 'settings', icon: Settings, labelGu: 'સેટિંગ્સ', labelHi: 'सेटिंग', labelEn: 'Setup' },
   ];
 
-  return (
-    <nav className="fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-lg border-t border-slate-200/90 shadow-lg pb-safe">
-      <div className="max-w-xl mx-auto px-1 sm:px-3 py-1 flex items-center justify-between">
-        {tabs.map(tab => {
-          const isActive = activeTab === tab.id;
-          const Icon = tab.icon;
-          const label = language === 'gu' ? tab.labelGu : language === 'hi' ? tab.labelHi : tab.labelEn;
+  const getScaleStyle = (idx: number, isActive: boolean): React.CSSProperties => {
+    if (hoveredIdx !== null) {
+      const distance = Math.abs(hoveredIdx - idx);
+      if (distance === 0) {
+        return { transform: 'translate3d(0, -4px, 0) scale(1.14)' };
+      }
+      if (distance === 1) {
+        return { transform: 'translate3d(0, -2px, 0) scale(1.05)' };
+      }
+    }
+    if (isActive) {
+      return { transform: 'translate3d(0, -1px, 0) scale(1.04)' };
+    }
+    return { transform: 'translate3d(0, 0, 0) scale(1)' };
+  };
 
-          return (
-            <button
-              key={tab.id}
-              onClick={() => onTabChange(tab.id)}
-              className="flex-1 py-1 px-0.5 sm:px-1.5 flex flex-col items-center justify-center group active:scale-95 transition-all focus:outline-none"
-            >
-              <div
-                className={`flex items-center justify-center px-2 sm:px-3 py-1 rounded-full transition-all duration-200 ${
-                  isActive
-                    ? 'bg-blue-100 text-blue-700 font-bold scale-105 shadow-xs'
-                    : 'text-slate-500 group-hover:text-slate-800'
-                }`}
+  return (
+    <nav
+      aria-label="Mobile Navigation Dock"
+      onMouseLeave={() => setHoveredIdx(null)}
+      className="lg:hidden fixed bottom-0 inset-x-0 z-30 glass-surface-strong border-t border-slate-200/90 shadow-lg shadow-blue-950/10 pb-safe"
+    >
+      <div className="max-w-xl mx-auto px-0.5 py-1">
+        <div className="grid grid-cols-7 items-center">
+          {tabs.map((tab, idx) => {
+            const isActive = activeTab === tab.id;
+            const Icon = tab.icon;
+            const label =
+              language === 'gu' ? tab.labelGu : language === 'hi' ? tab.labelHi : tab.labelEn;
+
+            return (
+              <button
+                key={tab.id}
+                type="button"
+                onClick={() => onTabChange(tab.id)}
+                onMouseEnter={() => setHoveredIdx(idx)}
+                aria-current={isActive ? 'page' : undefined}
+                className="relative min-h-[48px] py-1 px-0.5 flex flex-col items-center justify-center active:scale-95 transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/60"
               >
-                <Icon className={`w-4 h-4 sm:w-5 sm:h-5 ${isActive ? 'stroke-[2.5]' : 'stroke-[1.8]'}`} />
-              </div>
-              <span
-                className={`text-[8.5px] sm:text-[10px] mt-0.5 tracking-tight leading-none text-center truncate max-w-full transition-colors ${
-                  isActive ? 'font-bold text-blue-700' : 'text-slate-500'
-                }`}
-              >
-                {label}
-              </span>
-            </button>
-          );
-        })}
+                {isActive && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute top-0 inset-x-2 h-[2px] bg-blue-600"
+                  />
+                )}
+                <div
+                  style={getScaleStyle(idx, isActive)}
+                  className={`flex items-center justify-center w-8 h-7 transition-[transform,background-color,color] duration-200 ease-[cubic-bezier(0.16,1,0.3,1)] ${
+                    isActive
+                      ? 'bg-blue-600 text-white shadow-sm shadow-blue-600/25'
+                      : 'text-slate-500 hover:text-slate-900'
+                  }`}
+                >
+                  <Icon
+                    className={`w-[16px] h-[16px] ${isActive ? 'stroke-[2.4]' : 'stroke-[1.9]'}`}
+                  />
+                </div>
+                <span
+                  className={`text-[8.5px] sm:text-[10px] mt-1 tracking-tight leading-none text-center truncate max-w-full whitespace-nowrap transition-colors ${
+                    isActive ? 'font-bold text-blue-700' : 'font-medium text-slate-500'
+                  }`}
+                >
+                  {label}
+                </span>
+              </button>
+            );
+          })}
+        </div>
       </div>
     </nav>
   );

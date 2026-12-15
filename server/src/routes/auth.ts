@@ -6,7 +6,7 @@ dotenv.config();
 export const authRouter = Router();
 
 const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID || '373676309899-e1knk8r21tkmmc6rvmfrvnploc9k723q.apps.googleusercontent.com';
-const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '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';
+const GOOGLE_CLIENT_SECRET = process.env.GOOGLE_CLIENT_SECRET || '';
 
 /**
  * POST /api/auth/google

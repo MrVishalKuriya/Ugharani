@@ -157,3 +157,31 @@ export interface UpiValidationResult {
   parsedData: UpiPaymentData | null;
   rawQrString: string;
 }
+
+export type CashbookEntryType = 'AAVAK' | 'JAVAK';
+export type CashbookPaymentMode = 'CASH' | 'ONLINE';
+export type CashbookCategory =
+  | 'SALES'
+  | 'COLLECTION'
+  | 'PURCHASE'
+  | 'SHOP_EXPENSE'
+  | 'TRANSPORT'
+  | 'SALARY'
+  | 'RENT_BILL'
+  | 'OTHER';
+
+export interface CashbookEntry {
+  id: string;
+  userId: string;
+  type: CashbookEntryType; // AAVAK = Cash In (આવક), JAVAK = Cash Out (જાવક)
+  amount: number;
+  paymentMode: CashbookPaymentMode;
+  category: CashbookCategory;
+  partyId?: string;
+  partyName?: string;
+  description: string;
+  date: string; // YYYY-MM-DD
+  time: string; // HH:mm
+  createdAt: string;
+}
+

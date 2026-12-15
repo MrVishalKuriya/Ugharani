@@ -22,7 +22,7 @@ class CacheService {
       this.redis.connect()
         .then(() => {
           this.isConnected = true;
-          console.log('✅ [Redis] Connected successfully to Redis server:', REDIS_URL);
+          console.log('✅ [Redis] Connected successfully to Redis server');
         })
         .catch((_err) => {
           this.isConnected = false;

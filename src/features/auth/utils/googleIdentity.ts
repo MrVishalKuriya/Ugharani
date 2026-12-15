@@ -66,6 +66,19 @@ export function initGoogleIdentityServices(options: {
     }
 
     try {
+      const canUseFedCmPrompt = (() => {
+        try {
+          if (window.self !== window.top) return false;
+          const policy = (document as any).permissionsPolicy || (document as any).featurePolicy;
+          if (policy?.allowsFeature && !policy.allowsFeature('identity-credentials-get')) {
+            return false;
+          }
+          return true;
+        } catch {
+          return false;
+        }
+      })();
+
       google.accounts.id.initialize({
         client_id: GOOGLE_CLIENT_ID,
         callback: (response: any) => {
@@ -80,6 +93,8 @@ export function initGoogleIdentityServices(options: {
         },
         auto_select: false,
         cancel_on_tap_outside: true,
+        use_fedcm_for_prompt: canUseFedCmPrompt,
+        use_fedcm_for_button: false,
       });
 
       // Render official Google 1-Click button if container element provided
@@ -92,15 +107,15 @@ export function initGoogleIdentityServices(options: {
             theme: 'outline',
             size: 'large',
             text: 'continue_with',
-            shape: 'pill',
+            shape: 'rectangular',
             logo_alignment: 'left',
             width: '100%',
           });
         }
       }
 
-      // Display Google One-Tap floating prompt
-      if (options.autoPrompt !== false) {
+      // Display Google One-Tap floating prompt only when top-level & FedCM policy allows it
+      if (options.autoPrompt !== false && canUseFedCmPrompt) {
         google.accounts.id.prompt((notification: any) => {
           if (notification.isNotDisplayed()) {
             console.log('Google One-Tap is not displayed:', notification.getNotDisplayedReason());

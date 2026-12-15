@@ -89,20 +89,22 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
       onClick={e => {
         if (onClose && e.target === e.currentTarget) onClose();
       }}
-      className="min-h-screen flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className={`min-h-screen flex items-center justify-center p-4 animate-fadeIn ${
+        onClose ? 'bg-slate-900/55 backdrop-blur-sm' : 'bg-transparent'
+      }`}
     >
-      <div className="w-full max-w-md bg-white rounded-3xl p-6 sm:p-8 border border-slate-200/80 shadow-2xl text-center relative">
+      <div className="w-full max-w-md glass-surface-strong p-6 sm:p-8 border border-slate-200/90 shadow-xl text-center relative">
         {onClose && (
           <button
             onClick={onClose}
-            className="absolute top-4 right-4 p-2 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
+            className="absolute top-4 right-4 p-2 hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors"
             title="Back to Landing Page"
           >
             <X size={18} />
           </button>
         )}
         {/* Google 4-color emblem */}
-        <div className="w-16 h-16 rounded-2xl bg-white border border-slate-200 shadow-md mx-auto flex items-center justify-center p-3 mb-4">
+        <div className="w-16 h-16 bg-white border border-slate-200 shadow-sm mx-auto flex items-center justify-center p-3 mb-4">
           <svg className="w-full h-full" viewBox="0 0 24 24">
             <path
               fill="#4285F4"

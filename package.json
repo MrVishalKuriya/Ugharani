@@ -8,6 +8,7 @@
     "server": "tsx server/src/index.ts",
     "dev:all": "concurrently \"npm run dev\" \"npm run server\"",
     "build": "tsc && vite build",
+    "lint": "tsc --noEmit",
     "preview": "vite preview --port 3000"
   },
   "dependencies": {
