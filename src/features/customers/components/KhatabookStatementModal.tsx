@@ -1,14 +1,15 @@
 import React, { useState, useMemo } from 'react';
 import { CustomerEntity, DueEntity, UserAccount } from '../../../shared/types';
-import { X, Printer, Share2, Calendar, FileText, ArrowUpRight, ArrowDownLeft, QrCode } from 'lucide-react';
+import { ArrowLeft, Printer, Share2 } from 'lucide-react';
 import { buildUpiUri } from '../../../shared/utils/npciUpiValidator';
+import { formatPartyName, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface KhatabookStatementModalProps {
   isOpen: boolean;
   customer: CustomerEntity;
   dues: DueEntity[];
   merchant?: UserAccount;
-  language?: 'gu' | 'hi' | 'en';
+  language?: AppLanguage;
   onClose: () => void;
 }
 
@@ -22,10 +23,11 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
 }) => {
   const [dateFilter, setDateFilter] = useState<'ALL' | 'THIS_MONTH' | 'LAST_30'>('ALL');
 
-  // Filter dues by date
   const filteredDues = useMemo(() => {
     const now = new Date();
-    const sorted = [...dues].sort((a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime());
+    const sorted = [...dues].sort(
+      (a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
+    );
 
     if (dateFilter === 'THIS_MONTH') {
       const year = now.getFullYear();
@@ -45,7 +47,6 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
     return sorted;
   }, [dues, dateFilter]);
 
-  // Compute totals and running balances
   const { ledgerRows, totalGiven, totalReceived, closingBalance } = useMemo(() => {
     let running = 0;
     let given = 0;
@@ -55,7 +56,9 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
       const isGive = d.transactionType === 'GIVE';
       if (isGive) {
         given += d.amountInRupees;
-        running += d.amountInRupees;
+        if (d.status !== 'paid') {
+          running += d.amountInRupees;
+        }
       } else {
         received += d.amountInRupees;
         running -= d.amountInRupees;
@@ -76,6 +79,7 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
 
   if (!isOpen) return null;
 
+  const displayName = formatPartyName(customer.name, language);
   const merchantName = merchant?.businessName || merchant?.displayName || 'વેપારી ખાતાવહી';
   const merchantVpa = merchant?.upiVpa || merchant?.upiId || 'merchant@okaxis';
   const upiQrUri = buildUpiUri({
@@ -92,19 +96,23 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
   const handleShareWhatsApp = () => {
     const cleanPhone = customer.whatsappNumber.replace(/[^0-9]/g, '');
     const amountStr = `₹${Math.abs(closingBalance).toLocaleString('en-IN')}`;
-    const statusText = closingBalance > 0 ? 'બાકી લેવાના' : closingBalance < 0 ? 'આપવાના' : 'ચુકતે';
+    const statusText =
+      closingBalance > 0
+        ? loc(language, 'બાકી લેવાના', 'बाकी लेने हैं', 'You will get')
+        : closingBalance < 0
+        ? loc(language, 'આપવાના', 'देने हैं', 'You will give')
+        : loc(language, 'ચુકતે', 'चुकता', 'Settled');
 
     const text =
-      `📄 *ખાતાવહી હિસાબ સ્ટેટમેન્ટ (Ledger Statement)*\n` +
-      `🏪 *વેપારી:* ${merchantName}\n` +
-      `👤 *ગ્રાહક:* ${customer.name}\n` +
-      `📅 *તારીખ:* ${new Date().toLocaleDateString('gu-IN')}\n\n` +
-      `📊 *કુલ વ્યવહારો:*\n` +
-      `🔴 તમે આપ્યા (Debit): ₹${totalGiven.toLocaleString('en-IN')}\n` +
-      `🟢 તમે લીધા (Credit): ₹${totalReceived.toLocaleString('en-IN')}\n` +
-      `💰 *આખર બાકી શિલ્લક (Net Balance): ${amountStr} (${statusText})*\n\n` +
-      (closingBalance > 0 ? `📲 *UPI વડે સીધી ચુકવણી લિંક:*\n${upiQrUri}\n\n` : '') +
-      `વિગતવાર હિસાબ જોવા માટે આભાર.`;
+      `*ખાતાવહી હિસાબ સ્ટેટમેન્ટ (Ledger Statement)*\n` +
+      `*વેપારી:* ${merchantName}\n` +
+      `*ગ્રાહક:* ${customer.name}\n` +
+      `*તારીખ:* ${new Date().toLocaleDateString('en-IN')}\n\n` +
+      `*તમે આપ્યા (Gave):* ₹${totalGiven.toLocaleString('en-IN')}\n` +
+      `*તમે લીધા (Got):* ₹${totalReceived.toLocaleString('en-IN')}\n` +
+      `*આખર બાકી શિલ્લક (Net Balance):* ${amountStr} (${statusText})\n\n` +
+      (closingBalance > 0 ? `*UPI ચુકવણી લિંક:*\n${upiQrUri}\n\n` : '') +
+      `આભાર.`;
 
     window.open(`https://wa.me/${cleanPhone}?text=${encodeURIComponent(text)}`, '_blank');
   };
@@ -114,70 +122,71 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
-      <div className="bg-white rounded-3xl w-full max-w-2xl shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-        
-        {/* Header Bar */}
-        <div className="p-4 sm:p-5 border-b border-slate-100 flex items-center justify-between bg-slate-50/80">
-          <div className="flex items-center gap-2.5">
-            <div className="w-10 h-10 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center shrink-0">
-              <FileText size={20} />
-            </div>
-            <div>
-              <h3 className="font-bold text-slate-900 text-base leading-tight">
-                {language === 'gu' ? 'ખાતાવહી સ્ટેટમેન્ટ રિપોર્ટ' : 'Ledger Account Statement'}
+      <div className="bg-[#F3F5F9] sm:rounded-lg w-full h-full sm:h-[92vh] sm:max-w-2xl sm:shadow-2xl sm:border sm:border-slate-200 overflow-hidden flex flex-col">
+        {/* Khatabook Deep Blue Top Bar */}
+        <header className="bg-[#1155CC] text-white px-2 sm:px-3.5 h-14 flex items-center justify-between gap-2 shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Back"
+              className="w-11 h-11 rounded-md hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+            >
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h3 className="font-bold text-[15px] leading-tight truncate">
+                {loc(language, 'ખાતાવહી સ્ટેટમેન્ટ રિપોર્ટ', 'खाताबुक स्टेटमेंट रिपोर्ट', 'Party Statement Report')}
               </h3>
-              <p className="text-xs text-slate-500">
-                {customer.name} • {customer.whatsappNumber}
+              <p className="text-[11px] text-blue-100 truncate">
+                {displayName} · {customer.whatsappNumber}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             <button
+              type="button"
               onClick={handlePrint}
-              className="px-3 py-1.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 text-xs font-semibold flex items-center gap-1.5 transition-colors"
-              title="Print Statement"
+              className="min-h-[38px] px-3 rounded-md bg-white/15 hover:bg-white/25 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
-              <Printer size={14} />
-              <span className="hidden sm:inline">પ્રિન્ટ</span>
+              <Printer className="w-4 h-4" />
+              <span className="hidden sm:inline">{loc(language, 'PDF / પ્રિન્ટ', 'PDF / प्रिंट', 'Download PDF')}</span>
             </button>
             <button
+              type="button"
               onClick={handleShareWhatsApp}
-              className="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition-all"
-              title="Share on WhatsApp"
+              className="min-h-[38px] px-3 rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
             >
-              <Share2 size={14} />
-              <span className="hidden sm:inline">શેર કરો</span>
-            </button>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
-            >
-              <X size={18} />
+              <Share2 className="w-4 h-4" />
+              <span className="hidden sm:inline">{loc(language, 'શેર કરો', 'शेयर करें', 'Share')}</span>
             </button>
           </div>
-        </div>
+        </header>
 
-        {/* Date Filter Bar */}
-        <div className="px-5 py-2.5 bg-slate-50/50 border-b border-slate-100 flex items-center justify-between">
+        {/* Period Filter Strip */}
+        <div className="bg-white border-b border-slate-200 px-3.5 py-2 flex items-center justify-between gap-2 shrink-0">
           <span className="text-xs font-semibold text-slate-500">
-            {language === 'gu' ? 'સમયગાળો પસંદ કરો:' : 'Filter Period:'}
+            {loc(language, 'સમયગાળો:', 'अवधि:', 'Duration:')}
           </span>
-          <div className="flex gap-1.5">
-            {[
-              { id: 'ALL', label: language === 'gu' ? 'તમામ સમય' : 'All Time' },
-              { id: 'THIS_MONTH', label: language === 'gu' ? 'આ મહિને' : 'This Month' },
-              { id: 'LAST_30', label: language === 'gu' ? 'છેલ્લા ૩૦ દિવસ' : 'Last 30 Days' },
-            ].map(tab => (
+          <div className="flex items-center gap-1">
+            {(
+              [
+                { id: 'ALL', label: loc(language, 'તમામ સમય', 'सभी समय', 'All Time') },
+                { id: 'THIS_MONTH', label: loc(language, 'આ મહિને', 'इस महीने', 'This Month') },
+                { id: 'LAST_30', label: loc(language, 'છેલ્લા 30 દિવસ', 'पिछले 30 दिन', 'Last 30 Days') },
+              ] as const
+            ).map(tab => (
               <button
+                type="button"
                 key={tab.id}
-                onClick={() => setDateFilter(tab.id as any)}
-                className={`px-3 py-1 rounded-full text-xs font-semibold transition-colors ${
+                onClick={() => setDateFilter(tab.id)}
+                className={`px-2.5 py-1.5 rounded-md text-xs font-bold transition-colors whitespace-nowrap ${
                   dateFilter === tab.id
-                    ? 'bg-blue-600 text-white'
-                    : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-100'
+                    ? 'bg-[#1155CC] text-white'
+                    : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
                 }`}
               >
                 {tab.label}
@@ -186,100 +195,115 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
           </div>
         </div>
 
-        {/* Printable Statement Document Content */}
-        <div className="p-5 overflow-y-auto space-y-4 flex-1 font-sans">
-          {/* Statement Header Card */}
-          <div className="p-4 rounded-2xl border border-slate-200 bg-slate-50/50 flex flex-col sm:flex-row justify-between gap-3 text-xs">
+        {/* Printable Statement Body */}
+        <div className="p-3.5 sm:p-5 overflow-y-auto space-y-3.5 flex-1">
+          {/* Merchant & Party Header */}
+          <div className="p-3.5 rounded-md border border-slate-200 bg-white flex flex-col sm:flex-row justify-between gap-3 text-xs">
             <div>
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">વેપારી પેઢી (Merchant)</span>
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {loc(language, 'વેપારી પેઢી', 'व्यापारी फर्म', 'Merchant')}
+              </span>
               <h4 className="font-bold text-slate-900 text-sm mt-0.5">{merchantName}</h4>
-              <p className="text-slate-500">UPI ID: {merchantVpa}</p>
-              {merchant?.email && <p className="text-slate-400 font-mono">{merchant.email}</p>}
+              <p className="text-slate-500">UPI: {merchantVpa}</p>
             </div>
             <div className="sm:text-right">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">પાર્ટી ખાતું (Party Account)</span>
-              <h4 className="font-bold text-slate-900 text-sm mt-0.5">{customer.name}</h4>
-              <p className="text-slate-500">{customer.whatsappNumber}</p>
-              {customer.address && <p className="text-slate-400">{customer.address}</p>}
+              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
+                {loc(language, 'પાર્ટી ખાતું', 'पार्टी खाता', 'Party Account')}
+              </span>
+              <h4 className="font-bold text-slate-900 text-sm mt-0.5">{displayName}</h4>
+              <p className="text-slate-500 tabular-nums">{customer.whatsappNumber}</p>
             </div>
           </div>
 
-          {/* Balance Summary 3-Column Card */}
-          <div className="grid grid-cols-3 gap-2 text-center">
-            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200">
-              <span className="text-[10px] font-bold text-rose-600 uppercase block">કુલ આપ્યા (Total Gave)</span>
-              <span className="font-black text-rose-700 text-base">₹{totalGiven.toLocaleString('en-IN')}</span>
-            </div>
-            <div className="p-3 rounded-2xl bg-emerald-50 border border-emerald-200">
-              <span className="text-[10px] font-bold text-emerald-600 uppercase block">કુલ લીધા (Total Got)</span>
-              <span className="font-black text-emerald-700 text-base">₹{totalReceived.toLocaleString('en-IN')}</span>
-            </div>
-            <div className={`p-3 rounded-2xl border ${
-              closingBalance > 0
-                ? 'bg-rose-50/60 border-rose-300'
-                : closingBalance < 0
-                ? 'bg-emerald-50/60 border-emerald-300'
-                : 'bg-slate-50 border-slate-200'
-            }`}>
-              <span className="text-[10px] font-bold text-slate-500 uppercase block">આખર શિલ્લક (Net Balance)</span>
-              <span className={`font-black text-base ${
-                closingBalance > 0 ? 'text-rose-600' : closingBalance < 0 ? 'text-emerald-600' : 'text-slate-700'
-              }`}>
-                ₹{Math.abs(closingBalance).toLocaleString('en-IN')}
+          {/* 3-Column Summary */}
+          <div className="bg-white rounded-md border border-slate-200 grid grid-cols-3 divide-x divide-slate-200 text-center">
+            <div className="p-3">
+              <span className="text-[10px] font-bold text-slate-500 uppercase block">
+                {loc(language, 'કુલ આપ્યા', 'कुल दिए', 'Total Gave')}
               </span>
-              <span className="block text-[9px] font-bold uppercase text-slate-400">
-                {closingBalance > 0 ? 'લેવાના (Dr)' : closingBalance < 0 ? 'આપવાના (Cr)' : 'ચુકતે'}
+              <span className="font-extrabold text-rose-600 text-base tabular-nums">
+                ₹{totalGiven.toLocaleString('en-IN')}
+              </span>
+            </div>
+            <div className="p-3">
+              <span className="text-[10px] font-bold text-slate-500 uppercase block">
+                {loc(language, 'કુલ લીધા', 'कुल लिए', 'Total Got')}
+              </span>
+              <span className="font-extrabold text-emerald-600 text-base tabular-nums">
+                ₹{totalReceived.toLocaleString('en-IN')}
+              </span>
+            </div>
+            <div className="p-3">
+              <span className="text-[10px] font-bold text-slate-500 uppercase block">
+                {loc(language, 'આખર બાકી', 'नेट बैलेंस', 'Net Balance')}
+              </span>
+              <span
+                className={`font-extrabold text-base tabular-nums ${
+                  closingBalance > 0
+                    ? 'text-emerald-600'
+                    : closingBalance < 0
+                    ? 'text-rose-600'
+                    : 'text-slate-700'
+                }`}
+              >
+                ₹{Math.abs(closingBalance).toLocaleString('en-IN')}
               </span>
             </div>
           </div>
 
           {/* Itemized Ledger Table */}
-          <div className="border border-slate-200 rounded-2xl overflow-hidden shadow-xs">
+          <div className="bg-white border border-slate-200 rounded-md overflow-hidden">
             <table className="w-full text-left border-collapse text-xs">
               <thead>
-                <tr className="bg-slate-100 text-slate-700 font-bold border-b border-slate-200">
-                  <th className="py-2.5 px-3">તારીખ (Date)</th>
-                  <th className="py-2.5 px-3">વિગત (Details)</th>
-                  <th className="py-2.5 px-3 text-right text-rose-600">આપ્યા (Gave)</th>
-                  <th className="py-2.5 px-3 text-right text-emerald-600">લીધા (Got)</th>
-                  <th className="py-2.5 px-3 text-right">શિલ્લક (Balance)</th>
+                <tr className="bg-[#EEF2F6] text-slate-600 font-bold border-b border-slate-200 text-[10px] uppercase tracking-wider">
+                  <th className="py-2.5 px-3">{loc(language, 'તારીખ', 'तारीख', 'Date')}</th>
+                  <th className="py-2.5 px-3">{loc(language, 'વિગત', 'विवरण', 'Details')}</th>
+                  <th className="py-2.5 px-3 text-right text-rose-600">{loc(language, 'આપ્યા', 'दिए', 'Gave')}</th>
+                  <th className="py-2.5 px-3 text-right text-emerald-700">{loc(language, 'લીધા', 'लिए', 'Got')}</th>
+                  <th className="py-2.5 px-3 text-right">{loc(language, 'બાકી', 'बैलेंस', 'Bal.')}</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-slate-200">
                 {ledgerRows.length === 0 ? (
                   <tr>
                     <td colSpan={5} className="py-8 text-center text-slate-400">
-                      પસંદ કરેલા સમયગાળામાં કોઈ વ્યવહાર નોંધાયો નથી.
+                      {loc(language, 'આ સમયગાળામાં કોઈ એન્ટ્રી નથી.', 'इस अवधि में कोई एंट्री नहीं है।', 'No entries in this period.')}
                     </td>
                   </tr>
                 ) : (
                   ledgerRows.map(row => {
                     const isGive = row.transactionType === 'GIVE';
                     return (
-                      <tr key={row.id} className="hover:bg-slate-50/50">
-                        <td className="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap">
+                      <tr key={row.id} className="hover:bg-slate-50/60">
+                        <td className="py-2.5 px-3 font-mono text-slate-600 whitespace-nowrap tabular-nums">
                           {row.dueDate}
                         </td>
                         <td className="py-2.5 px-3">
                           <p className="font-semibold text-slate-900 leading-tight">
-                            {row.description || 'ખાતાવહી વ્યવહાર'}
+                            {row.description || loc(language, 'ખાતાવહી વ્યવહાર', 'खाताबुक एंट्री', 'Ledger Entry')}
                           </p>
                           <span className="text-[10px] text-slate-400 font-mono">
-                            Ref: {row.transactionRef}
+                            #{row.transactionRef}
+                            {row.status === 'paid' ? ' · Paid' : ''}
                           </span>
                         </td>
-                        <td className="py-2.5 px-3 text-right font-black text-rose-600 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right font-extrabold text-rose-600 whitespace-nowrap tabular-nums bg-rose-50/40">
                           {isGive ? `₹${row.amountInRupees.toLocaleString('en-IN')}` : '-'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-black text-emerald-600 whitespace-nowrap">
+                        <td className="py-2.5 px-3 text-right font-extrabold text-emerald-600 whitespace-nowrap tabular-nums">
                           {!isGive ? `₹${row.amountInRupees.toLocaleString('en-IN')}` : '-'}
                         </td>
-                        <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap">
-                          <span className={row.runningBalance > 0 ? 'text-rose-600' : row.runningBalance < 0 ? 'text-emerald-600' : 'text-slate-600'}>
+                        <td className="py-2.5 px-3 text-right font-bold whitespace-nowrap tabular-nums">
+                          <span
+                            className={
+                              row.runningBalance > 0
+                                ? 'text-emerald-600'
+                                : row.runningBalance < 0
+                                ? 'text-rose-600'
+                                : 'text-slate-600'
+                            }
+                          >
                             ₹{Math.abs(row.runningBalance).toLocaleString('en-IN')}
-                          </span>
-                          <span className="text-[9px] text-slate-400 ml-1">
-                            {row.runningBalance > 0 ? 'Dr' : row.runningBalance < 0 ? 'Cr' : ''}
                           </span>
                         </td>
                       </tr>
@@ -291,14 +315,23 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
           </div>
         </div>
 
-        {/* Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs text-slate-500">
-          <span>ઉઘરાણી (Ugharani ERP) • Khatabook Digital Statement</span>
+        {/* Flush Bottom Action Bar */}
+        <div className="p-3 bg-white border-t border-slate-200 grid grid-cols-2 gap-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
           <button
-            onClick={onClose}
-            className="px-4 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-semibold transition-colors"
+            type="button"
+            onClick={handlePrint}
+            className="min-h-[44px] rounded-md border border-[#1155CC] text-[#1155CC] hover:bg-blue-50 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
           >
-            બંધ કરો (Close)
+            <Printer className="w-4 h-4" />
+            <span>{loc(language, 'PDF ડાઉનલોડ / પ્રિન્ટ', 'PDF डाउनलोड / प्रिंट', 'Download PDF')}</span>
+          </button>
+          <button
+            type="button"
+            onClick={handleShareWhatsApp}
+            className="min-h-[44px] rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-xs font-extrabold inline-flex items-center justify-center gap-1.5 transition-colors"
+          >
+            <Share2 className="w-4 h-4" />
+            <span>{loc(language, 'WhatsApp શેર કરો', 'WhatsApp शेयर करें', 'Share on WhatsApp')}</span>
           </button>
         </div>
       </div>

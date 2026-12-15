@@ -655,85 +655,57 @@ export function App() {
                     onOpenReports={() => navigate('/billing')}
                   />
 
-                  {/* Authentic Khatabook 4-Action Quick Strip */}
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 sm:gap-2.5">
+                  {/* Authentic Khatabook Compact 4-Action Quick Strip */}
+                  <div className="bg-white border border-slate-200 rounded-lg grid grid-cols-4 divide-x divide-slate-100 shadow-2xs overflow-hidden">
                     <button
                       type="button"
                       onClick={() => setIsNotificationsOpen(true)}
-                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                      className="min-h-[60px] py-2.5 px-1.5 hover:bg-blue-50/40 active:bg-blue-50 flex flex-col items-center justify-center gap-1 transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-md bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 relative">
-                        <BellRing className="w-4 h-4" />
+                      <div className="relative">
+                        <BellRing className="w-[18px] h-[18px] text-rose-600" />
                         {(overdueDues.length + todayDues.length) > 0 && (
-                          <span className="absolute -top-1 -right-1 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
+                          <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
                             {overdueDues.length + todayDues.length}
                           </span>
                         )}
                       </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {loc(language, 'ઉઘરાણી એલર્ટ', 'रिमाइंडर अलर्ट', 'Reminders')}
-                        </div>
-                        <div className="text-[10px] text-slate-500 truncate">
-                          {overdueDues.length > 0
-                            ? loc(language, `${overdueDues.length} મુદત વીતી`, `${overdueDues.length} अतिदेय`, `${overdueDues.length} overdue`)
-                            : loc(language, 'નોટિફિકેશન જુઓ', 'नोटिफिकेशन देखें', 'All alerts')}
-                        </div>
-                      </div>
+                      <span className="text-[11px] font-bold text-slate-700 truncate max-w-full">
+                        {loc(language, 'રીમાઇન્ડર', 'रिमाइंडर', 'Reminders')}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => navigate('/cashbook')}
-                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                      className="min-h-[60px] py-2.5 px-1.5 hover:bg-blue-50/40 active:bg-blue-50 flex flex-col items-center justify-center gap-1 transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-md bg-emerald-50 text-emerald-700 flex items-center justify-center shrink-0">
-                        <BookOpen className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {loc(language, 'રોજમેળ (Cashbook)', 'कैशबुक (आवक-जावक)', 'Cashbook')}
-                        </div>
-                        <div className="text-[10px] text-slate-500 truncate">
-                          {loc(language, 'દૈનિક આવક-જાવક', 'दैनिक आवक-जावक', 'Daily In / Out')}
-                        </div>
-                      </div>
+                      <BookOpen className="w-[18px] h-[18px] text-emerald-700" />
+                      <span className="text-[11px] font-bold text-slate-700 truncate max-w-full">
+                        {loc(language, 'રોજમેળ', 'कैशबुक', 'Cashbook')}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => handleOpenPhoneContactsFlow(true)}
-                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                      className="min-h-[60px] py-2.5 px-1.5 hover:bg-blue-50/40 active:bg-blue-50 flex flex-col items-center justify-center gap-1 transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-md bg-blue-50 text-[#1155CC] flex items-center justify-center shrink-0">
-                        <Contact className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {loc(language, 'ફોન કોન્ટેક્ટ', 'फ़ोन कॉन्टैक्ट', 'Phone Contacts')}
-                        </div>
-                        <div className="text-[10px] text-slate-500 truncate">
-                          {loc(language, '1-Click પાર્ટી ઉમેરો', '1-Click पार्टी जोड़ें', '1-Tap Add Party')}
-                        </div>
-                      </div>
+                      <Contact className="w-[18px] h-[18px] text-[#1155CC]" />
+                      <span className="text-[11px] font-bold text-slate-700 truncate max-w-full">
+                        {loc(language, 'કોન્ટેક્ટ', 'कॉन्टैक्ट', 'Contacts')}
+                      </span>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => setIsCreateInvoiceOpen(true)}
-                      className="bg-white hover:bg-blue-50/50 border border-slate-200 hover:border-blue-300 rounded-lg px-3 py-2.5 flex items-center gap-2.5 text-left transition-colors shadow-2xs"
+                      className="min-h-[60px] py-2.5 px-1.5 hover:bg-blue-50/40 active:bg-blue-50 flex flex-col items-center justify-center gap-1 transition-colors"
                     >
-                      <div className="w-9 h-9 rounded-md bg-indigo-50 text-indigo-700 flex items-center justify-center shrink-0">
-                        <Receipt className="w-4 h-4" />
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-xs font-bold text-slate-900 truncate">
-                          {loc(language, 'નવું બિલ બનાવો', 'नया बिल बनाएं', 'Create Bill')}
-                        </div>
-                        <div className="text-[10px] text-slate-500 truncate">
-                          {loc(language, 'GST બિલ અને PDF', 'GST बिल और PDF', 'GST Invoice')}
-                        </div>
-                      </div>
+                      <Receipt className="w-[18px] h-[18px] text-indigo-600" />
+                      <span className="text-[11px] font-bold text-slate-700 truncate max-w-full">
+                        {loc(language, 'બિલ બનાવો', 'नया बिल', 'Bills')}
+                      </span>
                     </button>
                   </div>
 
@@ -945,20 +917,51 @@ export function App() {
                       </div>
                     </div>
                   ) : (
-                    <div className="grid grid-cols-1 lg:grid-cols-2 gap-2.5">
-                      {filteredCustomers.map(customer => {
-                        const balance = customersHook.customerBalances.get(customer.id) || 0;
-                        return (
-                          <CustomerCard
-                            key={customer.id}
-                            customer={customer}
-                            balance={balance}
-                            language={language}
-                            onClick={() => setSelectedCustomerForDetail(customer)}
-                          />
-                        );
-                      })}
-                    </div>
+                    <>
+                      {/* Mobile & Tablet: Continuous Khatabook Party Ledger List */}
+                      <div className="lg:hidden bg-white rounded-lg border border-slate-200 overflow-hidden shadow-2xs">
+                        <div className="bg-[#EEF2F6] border-b border-slate-200 px-3.5 py-2 flex items-center justify-between text-[10px] font-bold uppercase tracking-wider text-slate-500">
+                          <span>
+                            {loc(language, 'પાર્ટી / ગ્રાહક', 'पार्टी / ग्राहक', 'CUSTOMERS')} ({filteredCustomers.length})
+                          </span>
+                          <span>
+                            {loc(language, 'બાકી હિસાબ', 'बकाया बैलेंस', 'BALANCE')}
+                          </span>
+                        </div>
+                        <div className="divide-y divide-slate-100">
+                          {filteredCustomers.map(customer => {
+                            const balance = customersHook.customerBalances.get(customer.id) || 0;
+                            return (
+                              <CustomerCard
+                                key={customer.id}
+                                customer={customer}
+                                balance={balance}
+                                language={language}
+                                variant="row"
+                                onClick={() => setSelectedCustomerForDetail(customer)}
+                              />
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Desktop: Crisp 2-Column Khatabook Party Grid */}
+                      <div className="hidden lg:grid lg:grid-cols-2 gap-2.5">
+                        {filteredCustomers.map(customer => {
+                          const balance = customersHook.customerBalances.get(customer.id) || 0;
+                          return (
+                            <CustomerCard
+                              key={customer.id}
+                              customer={customer}
+                              balance={balance}
+                              language={language}
+                              variant="card"
+                              onClick={() => setSelectedCustomerForDetail(customer)}
+                            />
+                          );
+                        })}
+                      </div>
+                    </>
                   )}
                 </div>
               }

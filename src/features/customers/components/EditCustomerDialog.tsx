@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { CustomerEntity } from '../../../shared/types';
-import { X, UserCheck, AlertCircle, Sparkles } from 'lucide-react';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
 import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
@@ -28,7 +28,6 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   const [validationErr, setValidationErr] = useState<string | null>(null);
   const [googleSuggestedName, setGoogleSuggestedName] = useState('');
 
-  // Live Google Transliteration / Translation suggestion
   useEffect(() => {
     const trimmed = name.trim();
     if (!trimmed || trimmed.length < 2) {
@@ -62,7 +61,6 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     setAddress(customer.address || '');
   }, [customer]);
 
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -80,13 +78,23 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     const cleanPhone = phone.trim();
 
     if (!cleanName) {
-      const msg = loc(language, 'ગ્રાહકનું નામ દાખલ કરવું જરૂરી છે.', 'पार्टी का नाम दर्ज करना आवश्यक है।', 'Party name is required.');
+      const msg = loc(
+        language,
+        'ગ્રાહકનું નામ દાખલ કરવું જરૂરી છે.',
+        'पार्टी का नाम दर्ज करना आवश्यक है।',
+        'Party name is required.'
+      );
       setValidationErr(msg);
       toast.error(msg);
       return;
     }
     if (!cleanPhone || cleanPhone.replace(/\D/g, '').length < 10) {
-      const msg = loc(language, 'કૃપા કરીને માન્ય 10 અંકનો મોબાઈલ નંબર દાખલ કરો.', 'कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें।', 'Please enter a valid 10-digit phone number.');
+      const msg = loc(
+        language,
+        'કૃપા કરીને માન્ય 10 અંકનો મોબાઈલ નંબર દાખલ કરો.',
+        'कृपया वैध 10 अंकों का मोबाइल नंबर दर्ज करें।',
+        'Please enter a valid 10-digit phone number.'
+      );
       setValidationErr(msg);
       toast.error(msg);
       return;
@@ -102,7 +110,14 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     };
 
     onUpdate(updatedCustomer);
-    toast.success(loc(language, `ગ્રાહક "${cleanName}" ની વિગતો અપડેટ થઈ!`, `पार्टी "${cleanName}" का विवरण अपडेट किया गया!`, `Party "${cleanName}" updated successfully!`));
+    toast.success(
+      loc(
+        language,
+        `ગ્રાહક "${cleanName}" ની વિગતો અપડેટ થઈ!`,
+        `पार्टी "${cleanName}" का विवरण अपडेट किया गया!`,
+        `Party "${cleanName}" updated successfully!`
+      )
+    );
     onClose();
   };
 
@@ -111,132 +126,134 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 p-6 overflow-hidden">
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center">
-              <UserCheck size={18} />
+      <form
+        onSubmit={handleSubmit}
+        className="bg-[#F3F5F9] sm:rounded-lg w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+      >
+        <header className="bg-[#1155CC] text-white px-2 sm:px-3.5 h-14 flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Back"
+            className="w-11 h-11 rounded-md hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h3 className="font-bold text-[15px] leading-tight truncate">
+              {loc(language, 'પાર્ટી પ્રોફાઇલ સુધારો', 'पार्टी प्रोफ़ाइल संपादित करें', 'Party Profile & Settings')}
+            </h3>
+            <p className="text-[11px] text-blue-100 truncate tabular-nums">
+              {customer.whatsappNumber}
+            </p>
+          </div>
+        </header>
+
+        <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3">
+          {validationErr && (
+            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-center gap-2">
+              <AlertCircle size={16} className="text-rose-600 shrink-0" />
+              <span>{validationErr}</span>
             </div>
+          )}
+
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 space-y-3.5">
             <div>
-              <h3 className="font-bold text-slate-900 text-base">
-                {loc(language, 'પાર્ટી વિગત સુધારો (Edit Customer)', 'पार्टी विवरण संपादित करें (Edit Party)', 'Edit Customer / Party Details')}
-              </h3>
-              <p className="text-xs text-slate-400">ID: {customer.id}</p>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'ગ્રાહક / પેઢીનું નામ *', 'पार्टी / फर्म का नाम *', 'Party / Firm Name *')}
+              </label>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={e => setName(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC] font-medium"
+              />
+              {googleSuggestedName && (
+                <button
+                  type="button"
+                  onClick={() => setName(googleSuggestedName)}
+                  className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-blue-50 text-[#1155CC] text-xs font-semibold border border-blue-200 hover:bg-blue-100 transition-colors"
+                >
+                  <span>
+                    {loc(language, 'સૂચિત નામ:', 'सुझाव:', 'Apply transliteration:')}{' '}
+                    <strong>{googleSuggestedName}</strong>
+                  </span>
+                </button>
+              )}
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'મોબાઇલ / WhatsApp નંબર *', 'मोबाइल / WhatsApp नंबर *', 'Mobile / WhatsApp Number *')}
+              </label>
+              <input
+                type="tel"
+                required
+                value={phone}
+                onChange={e => setPhone(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC] font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'GSTIN નંબર (વૈકલ્પિક)', 'GSTIN नंबर (वैकल्पिक)', 'GSTIN Number (Optional)')}
+              </label>
+              <input
+                type="text"
+                value={gstin}
+                onChange={e => setGstin(e.target.value)}
+                placeholder="24AACCM4321H1Z9"
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC] uppercase font-mono"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'સરનામું / શહેર', 'पता / शहर', 'Address / City')}
+              </label>
+              <input
+                type="text"
+                value={address}
+                onChange={e => setAddress(e.target.value)}
+                placeholder={loc(language, 'સુરત, ગુજરાત', 'सूरत, गुजरात', 'Surat, Gujarat')}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+              />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'નોંધ (Notes / Terms)', 'विवरण (Notes)', 'Notes / Payment Terms')}
+              </label>
+              <input
+                type="text"
+                value={notes}
+                onChange={e => setNotes(e.target.value)}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+              />
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-          >
-            <X size={18} />
-          </button>
         </div>
 
-        {validationErr && (
-          <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
-            <AlertCircle size={16} className="text-rose-600 shrink-0" />
-            <span>{validationErr}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-3.5">
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'ગ્રાહક / પેઢીનું નામ (Party Name) *', 'पार्टी / फर्म का नाम (Party Name) *', 'Party / Firm Name *')}
-            </label>
-            <input
-              type="text"
-              required
-              value={name}
-              onChange={e => setName(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-medium"
-            />
-            {googleSuggestedName && (
-              <button
-                type="button"
-                onClick={() => setName(googleSuggestedName)}
-                className="mt-1.5 flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-blue-50 text-blue-700 text-xs font-medium border border-blue-200 hover:bg-blue-100 transition-all"
-              >
-                <Sparkles size={13} className="text-blue-600 animate-pulse" />
-                <span>
-                  {loc(language, 'Google રૂપાંતર:', 'Google रूपांतरण:', 'Google transliteration:')}{' '}
-                  <strong>{googleSuggestedName}</strong>{' '}
-                  ({loc(language, 'વાપરવા ક્લિક કરો', 'लागू करने हेतु क्लिक करें', 'click to apply')})
-                </span>
-              </button>
-            )}
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'મોબાઇલ / WhatsApp નંબર *', 'मोबाइल / WhatsApp नंबर *', 'Mobile / WhatsApp Number *')}
-            </label>
-            <input
-              type="tel"
-              required
-              value={phone}
-              onChange={e => setPhone(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'GSTIN નંબર (વૈકલ્પિક)', 'GSTIN नंबर (वैकल्पिक)', 'GSTIN Number (Optional)')}
-            </label>
-            <input
-              type="text"
-              value={gstin}
-              onChange={e => setGstin(e.target.value)}
-              placeholder="24AACCM4321H1Z9"
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500 uppercase font-mono"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'સરનામું / શહેર (Address)', 'पता / शहर (Address)', 'Address / City')}
-            </label>
-            <input
-              type="text"
-              value={address}
-              onChange={e => setAddress(e.target.value)}
-              placeholder={loc(language, 'સુરત, ગુજરાત', 'सूरत, गुजरात', 'Surat, Gujarat')}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'નોંધ (Notes / Terms)', 'विवरण (Notes / Terms)', 'Notes / Payment Terms')}
-            </label>
-            <input
-              type="text"
-              value={notes}
-              onChange={e => setNotes(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          <div className="flex gap-2.5 pt-3">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
-            >
-              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all"
-            >
-              {loc(language, 'વિગતો અપડેટ કરો', 'विवरण अपडेट करें', 'Update Details')}
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="bg-white border-t border-slate-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] grid grid-cols-2 gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] rounded-md border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
+          </button>
+          <button
+            type="submit"
+            className="min-h-[44px] rounded-md bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-extrabold uppercase tracking-wide transition-colors"
+          >
+            {loc(language, 'સેવ કરો', 'अपडेट करें', 'Save Changes')}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

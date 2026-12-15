@@ -8,6 +8,7 @@ interface CustomerCardProps {
   customer: CustomerEntity;
   balance: number;
   language?: AppLanguage;
+  variant?: 'card' | 'row';
   onClick: () => void;
 }
 
@@ -15,6 +16,7 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
   customer,
   balance,
   language = 'gu',
+  variant = 'card',
   onClick,
 }) => {
   const displayName = formatPartyName(customer.name, language);
@@ -117,7 +119,11 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
           onClick();
         }
       }}
-      className="group bg-white hover:bg-blue-50/35 border border-slate-200 hover:border-blue-300 rounded-lg px-3.5 py-3 cursor-pointer transition-colors flex items-center justify-between gap-3 shadow-2xs"
+      className={
+        variant === 'row'
+          ? 'group bg-white hover:bg-blue-50/35 active:bg-blue-50/60 px-3.5 py-3 cursor-pointer transition-colors flex items-center justify-between gap-3'
+          : 'group bg-white hover:bg-blue-50/35 border border-slate-200 hover:border-blue-300 rounded-lg px-3.5 py-3 cursor-pointer transition-colors flex items-center justify-between gap-3 shadow-2xs'
+      }
     >
       {/* Left: Crisp Avatar & Party Info */}
       <div className="flex items-center gap-3 min-w-0">

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { DueEntity } from '../types';
-import { X, Edit3, ArrowDownLeft, ArrowUpRight, AlertCircle } from 'lucide-react';
+import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
 import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
@@ -35,7 +35,6 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
     setStatus(due.status);
   }, [due]);
 
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -47,10 +46,17 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
 
   if (!isOpen) return null;
 
+  const isGive = transactionType === 'GIVE';
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (amount <= 0) {
-      const msg = loc(language, 'રકમ ₹0 કરતાં વધુ હોવી જોઈએ.', 'राशि ₹0 से अधिक होनी चाहिए।', 'Amount must be greater than ₹0.');
+      const msg = loc(
+        language,
+        'રકમ ₹0 કરતાં વધુ હોવી જોઈએ.',
+        'राशि ₹0 से अधिक होनी चाहिए।',
+        'Amount must be greater than ₹0.'
+      );
       setValidationError(msg);
       toast.error(msg);
       return;
@@ -66,7 +72,14 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
     };
 
     onUpdate(updatedDue);
-    toast.success(loc(language, `એન્ટ્રી #${due.transactionRef} સફળતાપૂર્વક અપડેટ થઈ!`, `प्रविष्टि #${due.transactionRef} सफलतापूर्वक अपडेट हुई!`, `Entry #${due.transactionRef} updated successfully!`));
+    toast.success(
+      loc(
+        language,
+        `એન્ટ્રી #${due.transactionRef} સફળતાપૂર્વક અપડેટ થઈ!`,
+        `प्रविष्टि #${due.transactionRef} सफलतापूर्वक अपडेट हुई!`,
+        `Entry #${due.transactionRef} updated!`
+      )
+    );
     onClose();
   };
 
@@ -75,156 +88,162 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 p-6 overflow-hidden">
-        {/* Header */}
-        <div className="flex items-center justify-between pb-4 border-b border-slate-100 mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-2xl bg-indigo-50 text-indigo-600 flex items-center justify-center">
-              <Edit3 size={18} />
+      <form
+        onSubmit={handleSubmit}
+        className="bg-[#F3F5F9] sm:rounded-lg w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+      >
+        <header
+          className={`px-2 sm:px-3.5 h-14 flex items-center gap-2 text-white shrink-0 transition-colors ${
+            isGive ? 'bg-[#D92D20]' : 'bg-[#15803D]'
+          }`}
+        >
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Back"
+            className="w-11 h-11 rounded-md hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
+          >
+            <ArrowLeft className="w-5 h-5" />
+          </button>
+          <div className="min-w-0">
+            <h3 className="font-bold text-[15px] leading-tight truncate">
+              {loc(language, 'એન્ટ્રી સુધારો', 'एंट्री संपादित करें', 'Edit Entry')}
+            </h3>
+            <p className="text-[11px] text-white/85 truncate">
+              {due.customerName} · #{due.transactionRef}
+            </p>
+          </div>
+        </header>
+
+        <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3">
+          {validationError && (
+            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-center gap-2">
+              <AlertCircle size={16} className="text-rose-600 shrink-0" />
+              <span>{validationError}</span>
             </div>
+          )}
+
+          {/* Khatabook Type Toggle (Crimson Red = You Gave, Emerald Green = You Got) */}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 space-y-3.5">
             <div>
-              <h3 className="font-bold text-slate-900 text-base">
-                {loc(language, 'હિસાબ સુધારો (Edit Due)', 'हिसाब संपादित करें (Edit Due)', 'Edit Due Entry')}
-              </h3>
-              <p className="text-xs text-slate-400">
-                {due.customerName} • {due.transactionRef}
-              </p>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                {loc(language, 'વ્યવહાર પ્રકાર', 'लेन-देन प्रकार', 'Entry Type')}
+              </label>
+              <div className="grid grid-cols-2 gap-1.5 p-1 bg-slate-100 rounded-md">
+                <button
+                  type="button"
+                  onClick={() => setTransactionType('GIVE')}
+                  className={`min-h-[38px] rounded-md font-bold text-xs transition-colors ${
+                    isGive ? 'bg-[#D92D20] text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {loc(language, 'તમે આપ્યા ₹', 'आपने दिए ₹', 'YOU GAVE ₹')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTransactionType('GET')}
+                  className={`min-h-[38px] rounded-md font-bold text-xs transition-colors ${
+                    !isGive ? 'bg-[#15803D] text-white' : 'text-slate-600 hover:text-slate-900'
+                  }`}
+                >
+                  {loc(language, 'તમે લીધા ₹', 'आपने लिए ₹', 'YOU GOT ₹')}
+                </button>
+              </div>
+            </div>
+
+            {/* Amount */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'રકમ (₹) *', 'राशि (₹) *', 'Amount (₹) *')}
+              </label>
+              <div className="relative">
+                <span
+                  className={`absolute left-3.5 top-1/2 -translate-y-1/2 font-extrabold text-xl ${
+                    isGive ? 'text-[#D92D20]' : 'text-[#15803D]'
+                  }`}
+                >
+                  ₹
+                </span>
+                <input
+                  type="number"
+                  required
+                  min={1}
+                  value={amount}
+                  onChange={e => setAmount(Number(e.target.value))}
+                  className={`w-full pl-9 pr-4 py-2.5 rounded-md border border-slate-300 text-xl font-extrabold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC] ${
+                    isGive ? 'text-[#D92D20]' : 'text-[#15803D]'
+                  }`}
+                />
+              </div>
+            </div>
+
+            {/* Due Date & Status */}
+            <div className="grid grid-cols-2 gap-2.5">
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  {loc(language, 'તારીખ *', 'तारीख *', 'Date *')}
+                </label>
+                <input
+                  type="date"
+                  required
+                  value={dueDate}
+                  onChange={e => setDueDate(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 text-xs font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                />
+              </div>
+              <div>
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  {loc(language, 'સ્થિતિ', 'स्थिति', 'Status')}
+                </label>
+                <select
+                  value={status}
+                  onChange={e => setStatus(e.target.value as DueEntity['status'])}
+                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-[#1155CC] bg-white"
+                >
+                  <option value="pending">{loc(language, 'બાકી (Pending)', 'बकाया (Pending)', 'Pending')}</option>
+                  <option value="paid">{loc(language, 'ચુકતે (Paid)', 'चुकता (Paid)', 'Paid')}</option>
+                  <option value="overdue">{loc(language, 'મુદત વીતી (Overdue)', 'अतिदेय (Overdue)', 'Overdue')}</option>
+                  <option value="disputed">{loc(language, 'વિવાદિત (Disputed)', 'विवादित (Disputed)', 'Disputed')}</option>
+                </select>
+              </div>
+            </div>
+
+            {/* Description */}
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(language, 'વિગત / માલસામાન', 'विवरण / सामान', 'Details / Items')}
+              </label>
+              <input
+                type="text"
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                placeholder={loc(language, 'દા.ત. 4 માવા, બિલ નં...', 'उदा. 4 मावा, बिल नं...', 'e.g. 4 mava, bill no...')}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+              />
             </div>
           </div>
-          <button
-            onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-slate-100 text-slate-400 hover:text-slate-600 transition-colors"
-          >
-            <X size={18} />
-          </button>
         </div>
 
-        {validationError && (
-          <div className="mb-4 p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800 flex items-center gap-2">
-            <AlertCircle size={16} className="text-rose-600 shrink-0" />
-            <span>{validationError}</span>
-          </div>
-        )}
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          {/* Transaction Type Toggle */}
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1.5 uppercase tracking-wider">
-              {loc(language, 'વ્યવહાર પ્રકાર', 'लेन-देन प्रकार', 'Transaction Nature')}
-            </label>
-            <div className="grid grid-cols-2 gap-2 p-1 bg-slate-100 rounded-2xl">
-              <button
-                type="button"
-                onClick={() => setTransactionType('GIVE')}
-                className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
-                  transactionType === 'GIVE'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <ArrowDownLeft size={15} />
-                <span>{loc(language, 'તમારે લેવાના (Get)', 'लेना है (Get)', 'Will Get')}</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setTransactionType('GET')}
-                className={`py-2 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 transition-all ${
-                  transactionType === 'GET'
-                    ? 'bg-rose-600 text-white shadow-xs'
-                    : 'text-slate-600 hover:text-slate-900'
-                }`}
-              >
-                <ArrowUpRight size={15} />
-                <span>{loc(language, 'તમારે આપવાના (Give)', 'देना है (Give)', 'Will Give')}</span>
-              </button>
-            </div>
-          </div>
-
-          {/* Amount */}
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'રકમ (Amount in ₹) *', 'राशि (Amount in ₹) *', 'Amount in ₹ *')}
-            </label>
-            <div className="relative">
-              <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-slate-400 text-base">
-                ₹
-              </span>
-              <input
-                type="number"
-                required
-                min={1}
-                value={amount}
-                onChange={e => setAmount(Number(e.target.value))}
-                className="w-full pl-8 pr-4 py-2.5 rounded-xl border border-slate-300 text-base font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-          </div>
-
-          {/* Due Date & Status */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
-                {loc(language, 'ચુકવણી મુદત તારીખ *', 'अंतिम तिथि *', 'Due Date *')}
-              </label>
-              <input
-                type="date"
-                required
-                value={dueDate}
-                onChange={e => setDueDate(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-semibold text-slate-700 block mb-1">
-                {loc(language, 'સ્થિતિ (Status)', 'स्थिति (Status)', 'Status')}
-              </label>
-              <select
-                value={status}
-                onChange={e => setStatus(e.target.value as DueEntity['status'])}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 bg-white"
-              >
-                <option value="pending">{loc(language, 'બાકી (Pending)', 'बकाया (Pending)', 'Pending')}</option>
-                <option value="paid">{loc(language, 'ચુકવાઈ ગયું (Paid)', 'पूर्ण (Paid)', 'Paid')}</option>
-                <option value="overdue">{loc(language, 'મુદત બહાર (Overdue)', 'अतिदेय (Overdue)', 'Overdue')}</option>
-                <option value="disputed">{loc(language, 'વિવાદિત (Disputed)', 'विवादित (Disputed)', 'Disputed')}</option>
-              </select>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="text-xs font-semibold text-slate-700 block mb-1">
-              {loc(language, 'વિગત / માલસામાન (Description)', 'विवरण / सामान (Description)', 'Description / Goods')}
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-              placeholder={loc(language, 'દા.ત. 10 સાડી લોટ અથવા બિલ નંબર', 'उदा. 10 साड़ी लॉट या बिल नंबर', 'e.g. 10 Sarees lot or Bill #')}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          {/* Buttons */}
-          <div className="flex gap-2.5 pt-2">
-            <button
-              type="button"
-              onClick={onClose}
-              className="flex-1 py-2.5 rounded-xl border border-slate-200 text-xs font-semibold text-slate-600 hover:bg-slate-50 transition-colors"
-            >
-              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              className="flex-1 py-2.5 rounded-xl bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold shadow-md hover:shadow-lg transition-all"
-            >
-              {loc(language, 'સાચવો (Update)', 'सहेजें (Update)', 'Save Changes')}
-            </button>
-          </div>
-        </form>
-      </div>
+        <div className="bg-white border-t border-slate-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] grid grid-cols-2 gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={onClose}
+            className="min-h-[44px] rounded-md border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50 transition-colors"
+          >
+            {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
+          </button>
+          <button
+            type="submit"
+            className={`min-h-[44px] rounded-md text-white text-xs font-extrabold uppercase tracking-wide transition-colors ${
+              isGive ? 'bg-[#D92D20] hover:bg-red-700' : 'bg-[#15803D] hover:bg-emerald-700'
+            }`}
+          >
+            {loc(language, 'સાચવો (SAVE)', 'सेव करें (SAVE)', 'Save Changes')}
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

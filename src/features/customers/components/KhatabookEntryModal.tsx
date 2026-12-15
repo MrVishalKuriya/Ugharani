@@ -1,14 +1,15 @@
 import React, { useState, useEffect } from 'react';
 import { CustomerEntity } from '../../../shared/types';
 import { DueFormData } from '../../dues/types';
-import { X, ArrowUpRight, ArrowDownLeft, Calendar, FileText, IndianRupee, Tag, Check } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, FileText, Receipt } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
+import { formatPartyName, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 
 interface KhatabookEntryModalProps {
   isOpen: boolean;
   customer: CustomerEntity;
   initialType?: 'GIVE' | 'GET';
-  language?: 'gu' | 'hi' | 'en';
+  language?: AppLanguage;
   onClose: () => void;
   onSubmit: (formData: DueFormData) => void;
 }
@@ -20,16 +21,15 @@ const SUGGESTIONS_GU = [
   'રોકડ જમા',
   'એડવાન્સ પેમેન્ટ',
   'બિલ પેમેન્ટ',
-  'કાપડ વેચાણ',
-  'બાકી હિસાબ'
+  'બાકી હિસાબ',
 ];
 
 const SUGGESTIONS_HI = [
   'सामान बिक्री / खरीद',
   'नकद जमा',
-  'अग्रिम भुगतान (Advance)',
+  'अग्रिम भुगतान',
   'बिल भुगतान',
-  'बकाया हिसाब'
+  'बकाया हिसाब',
 ];
 
 const SUGGESTIONS_EN = [
@@ -37,7 +37,7 @@ const SUGGESTIONS_EN = [
   'Cash Received',
   'Advance Payment',
   'Bill Payment',
-  'Balance Settlement'
+  'Balance Settlement',
 ];
 
 export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
@@ -54,7 +54,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
   const [description, setDescription] = useState<string>('');
   const [dueDate, setDueDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [billRef, setBillRef] = useState<string>('');
-  const [paymentMode, setPaymentMode] = useState<'cash' | 'upi' | 'bank' | 'credit'>('credit');
+  const [paymentMode, setPaymentMode] = useState<'credit' | 'cash' | 'upi' | 'bank'>('credit');
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,10 +63,10 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     setDescription('');
     setBillRef('');
     setDueDate(new Date().toISOString().split('T')[0]);
+    setPaymentMode(initialType === 'GIVE' ? 'credit' : 'cash');
     setError(null);
   }, [initialType, isOpen]);
 
-  // Close on Escape key
   useEffect(() => {
     if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -78,7 +78,10 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
 
   if (!isOpen) return null;
 
-  const quickSuggestions = language === 'gu' ? SUGGESTIONS_GU : language === 'hi' ? SUGGESTIONS_HI : SUGGESTIONS_EN;
+  const isGive = transactionType === 'GIVE';
+  const partyName = formatPartyName(customer.name, language);
+  const quickSuggestions =
+    language === 'gu' ? SUGGESTIONS_GU : language === 'hi' ? SUGGESTIONS_HI : SUGGESTIONS_EN;
 
   const handleAddAmount = (addVal: number) => {
     const current = parseFloat(amount) || 0;
@@ -91,13 +94,37 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
 
     const numAmount = parseFloat(amount);
     if (isNaN(numAmount) || numAmount <= 0) {
-      setError(language === 'gu' ? 'કૃપા કરીને માન્ય રકમ દાખલ કરો.' : 'Please enter a valid amount.');
-      toast.error('રકમ દાખલ કરવી જરૂરી છે');
+      const msg = loc(
+        language,
+        'કૃપા કરીને માન્ય રકમ દાખલ કરો.',
+        'कृपया वैध राशि दर्ज करें।',
+        'Please enter a valid amount.'
+      );
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
-    const noteText = description.trim() || (transactionType === 'GIVE' ? 'માલ / ઉધાર આપ્યા' : 'રકમ જમા લીધી');
-    const fullDesc = billRef.trim() ? `${noteText} (બિલ: ${billRef.trim()})` : noteText;
+    const modeSuffix =
+      paymentMode !== 'credit'
+        ? ` · ${
+            paymentMode === 'cash'
+              ? loc(language, 'રોકડ', 'नकद', 'Cash')
+              : paymentMode === 'upi'
+              ? 'UPI'
+              : loc(language, 'બેંક', 'बैंक', 'Bank')
+          }`
+        : '';
+
+    const noteText =
+      description.trim() ||
+      (isGive
+        ? loc(language, 'માલ / ઉધાર આપ્યા', 'सामान / उधार दिया', 'Credit Given')
+        : loc(language, 'રકમ જમા લીધી', 'राशि जमा ली', 'Payment Received'));
+
+    const fullDesc = billRef.trim()
+      ? `${noteText} (#${billRef.trim()})${modeSuffix}`
+      : `${noteText}${modeSuffix}`;
 
     onSubmit({
       customerId: customer.id,
@@ -110,9 +137,19 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     });
 
     toast.success(
-      transactionType === 'GIVE'
-        ? `₹${numAmount.toLocaleString('en-IN')} આપ્યા ની એન્ટ્રી ઉમેરાઈ!`
-        : `₹${numAmount.toLocaleString('en-IN')} લીધા ની એન્ટ્રી ઉમેરાઈ!`
+      isGive
+        ? loc(
+            language,
+            `₹${Math.round(numAmount).toLocaleString('en-IN')} આપ્યા ની એન્ટ્રી સેવ થઈ!`,
+            `₹${Math.round(numAmount).toLocaleString('en-IN')} दिए की एंट्री सेव हुई!`,
+            `Saved You Gave ₹${Math.round(numAmount).toLocaleString('en-IN')}`
+          )
+        : loc(
+            language,
+            `₹${Math.round(numAmount).toLocaleString('en-IN')} લીધા ની એન્ટ્રી સેવ થઈ!`,
+            `₹${Math.round(numAmount).toLocaleString('en-IN')} लिए की एंट्री सेव हुई!`,
+            `Saved You Got ₹${Math.round(numAmount).toLocaleString('en-IN')}`
+          )
     );
 
     onClose();
@@ -123,81 +160,87 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
-      <div className="bg-white rounded-3xl w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
-        {/* Header with Type Toggle Tabs (Khatabook Style) */}
-        <div className="p-4 bg-slate-50 border-b border-slate-200/80">
-          <div className="flex items-center justify-between mb-3">
-            <div>
-              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400">
-                {language === 'gu' ? 'ખાતાબુક નવી એન્ટ્રી' : 'Khatabook Entry'}
-              </span>
-              <h3 className="font-bold text-slate-900 text-base leading-tight truncate">
-                {customer.name}
-              </h3>
-            </div>
+      <form
+        onSubmit={handleSubmit}
+        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+      >
+        {/* 1. Khatabook Solid Red / Green Top Bar */}
+        <header
+          className={`px-2 sm:px-3.5 h-14 flex items-center justify-between gap-2 text-white shrink-0 transition-colors ${
+            isGive ? 'bg-[#D92D20]' : 'bg-[#15803D]'
+          }`}
+        >
+          <div className="flex items-center gap-2 min-w-0 flex-1">
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 rounded-full hover:bg-slate-200 text-slate-400 hover:text-slate-700 transition-colors"
+              aria-label="Back"
+              className="w-11 h-11 rounded-md hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
             >
-              <X size={18} />
+              <ArrowLeft className="w-5 h-5" />
             </button>
+            <div className="min-w-0">
+              <h3 className="font-bold text-[15px] leading-tight truncate">
+                {isGive
+                  ? loc(
+                      language,
+                      `${partyName} ને તમે આપ્યા`,
+                      `${partyName} को आपने दिए`,
+                      `You gave ${partyName}`
+                    )
+                  : loc(
+                      language,
+                      `${partyName} પાસેથી તમે લીધા`,
+                      `${partyName} से आपको मिले`,
+                      `You got from ${partyName}`
+                    )}
+              </h3>
+              <p className="text-[11px] text-white/85 tabular-nums truncate">
+                {customer.whatsappNumber}
+              </p>
+            </div>
           </div>
 
-          {/* Toggle Red / Green Buttons */}
-          <div className="grid grid-cols-2 gap-2 bg-slate-200/70 p-1 rounded-2xl">
-            <button
-              type="button"
-              onClick={() => setTransactionType('GIVE')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                transactionType === 'GIVE'
-                  ? 'bg-rose-600 text-white shadow-md'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ArrowUpRight size={16} />
-              <span>{language === 'gu' ? 'તમે આપ્યા (Gave ₹)' : 'You Gave (-)'}</span>
-            </button>
+          {/* Quick Flip Toggle (Give <-> Got) */}
+          <button
+            type="button"
+            onClick={() => setTransactionType(isGive ? 'GET' : 'GIVE')}
+            className="px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors"
+          >
+            {isGive
+              ? loc(language, 'લીધા બદલો', 'लिए बदलें', 'Switch to Got')
+              : loc(language, 'આપ્યા બદલો', 'दिए बदलें', 'Switch to Gave')}
+          </button>
+        </header>
 
-            <button
-              type="button"
-              onClick={() => setTransactionType('GET')}
-              className={`py-2 px-3 rounded-xl text-xs font-bold flex items-center justify-center gap-1.5 transition-all ${
-                transactionType === 'GET'
-                  ? 'bg-emerald-600 text-white shadow-md'
-                  : 'text-slate-600 hover:text-slate-900'
-              }`}
-            >
-              <ArrowDownLeft size={16} />
-              <span>{language === 'gu' ? 'તમે લીધા (Got ₹)' : 'You Got (+)'}</span>
-            </button>
-          </div>
-        </div>
-
-        {/* Scrollable Form Body */}
-        <form onSubmit={handleSubmit} className="p-5 space-y-4 overflow-y-auto flex-1">
+        {/* 2. Scrollable Entry Fields */}
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
           {error && (
-            <div className="p-3 rounded-2xl bg-rose-50 border border-rose-200 text-xs text-rose-800">
+            <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
               {error}
             </div>
           )}
 
-          {/* Big Amount Input */}
-          <div>
-            <label className="text-xs font-bold text-slate-600 block mb-1.5">
-              {transactionType === 'GIVE'
-                ? (language === 'gu' ? 'આપેલી રકમ (Amount Given) *' : 'Amount You Gave *')
-                : (language === 'gu' ? 'મળેલી રકમ (Amount Received) *' : 'Amount You Got *')}
+          {/* Giant Khatabook ₹ Amount Card */}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs">
+            <label className="text-[11px] font-bold text-slate-500 block mb-1.5">
+              {isGive
+                ? loc(language, 'આપેલી રકમ દાખલ કરો', 'दी गई राशि दर्ज करें', 'Enter amount you gave')
+                : loc(language, 'મળેલી રકમ દાખલ કરો', 'मिली राशि दर्ज करें', 'Enter amount you got')}
             </label>
-            <div className="relative">
-              <span className={`absolute left-4 top-1/2 -translate-y-1/2 font-black text-2xl ${
-                transactionType === 'GIVE' ? 'text-rose-600' : 'text-emerald-600'
-              }`}>
+            <div className="relative flex items-center">
+              <span
+                className={`text-3xl font-extrabold mr-2 shrink-0 ${
+                  isGive ? 'text-[#D92D20]' : 'text-[#15803D]'
+                }`}
+              >
                 ₹
               </span>
               <input
                 type="number"
+                inputMode="decimal"
                 step="any"
                 min="1"
                 required
@@ -205,22 +248,22 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
                 placeholder="0"
                 value={amount}
                 onChange={e => setAmount(e.target.value)}
-                className={`w-full pl-10 pr-4 py-3 rounded-2xl border text-2xl font-black focus:outline-none focus:ring-2 shadow-inner transition-colors ${
-                  transactionType === 'GIVE'
-                    ? 'border-rose-200 text-rose-700 focus:border-rose-500 focus:ring-rose-200 bg-rose-50/20'
-                    : 'border-emerald-200 text-emerald-700 focus:border-emerald-500 focus:ring-emerald-200 bg-emerald-50/20'
+                className={`w-full py-1.5 text-3xl font-extrabold tabular-nums bg-transparent focus:outline-none ${
+                  isGive
+                    ? 'text-[#D92D20] placeholder:text-rose-200'
+                    : 'text-[#15803D] placeholder:text-emerald-200'
                 }`}
               />
             </div>
 
-            {/* Quick Amount Chips */}
-            <div className="flex flex-wrap gap-1.5 mt-2">
+            {/* Quick-Add Amount Buttons */}
+            <div className="flex flex-wrap gap-1.5 pt-3 mt-2 border-t border-slate-100">
               {QUICK_AMOUNTS.map(val => (
                 <button
                   type="button"
                   key={val}
                   onClick={() => handleAddAmount(val)}
-                  className="px-2.5 py-1 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold transition-colors"
+                  className="px-2.5 py-1.5 rounded-md bg-slate-100 hover:bg-slate-200 active:scale-95 text-slate-700 text-xs font-bold tabular-nums transition-all"
                 >
                   +₹{val.toLocaleString('en-IN')}
                 </button>
@@ -228,26 +271,39 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
             </div>
           </div>
 
-          {/* Description & Suggestions */}
-          <div>
-            <label className="text-xs font-bold text-slate-600 block mb-1">
-              {language === 'gu' ? 'વિગત / નોંધ (Description / Items)' : 'Description / Items'}
+          {/* Item / Details Input Card */}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs space-y-2.5">
+            <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <FileText className="w-3.5 h-3.5 text-slate-400" />
+              <span>
+                {loc(
+                  language,
+                  'વિગત લખો (માલ, બિલ નં., જથ્થો)',
+                  'विवरण लिखें (सामान, बिल नं., मात्रा)',
+                  'Enter details (Items, bill no., quantity)'
+                )}
+              </span>
             </label>
             <input
               type="text"
-              placeholder={language === 'gu' ? 'દા.ત. કોટન કુર્તી 10 નંગ, એડવાન્સ...' : 'e.g. Cotton sarees, advance payment...'}
+              placeholder={loc(
+                language,
+                'દા.ત. 4 માવા, 1 સોડા, રોકડ જમા...',
+                'उदा. 4 मावा, 1 सोडा, नकद जमा...',
+                'e.g. 4 mava, 1 soda, cash payment...'
+              )}
               value={description}
               onChange={e => setDescription(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
             />
-            {/* Suggestion Chips */}
-            <div className="flex flex-wrap gap-1 mt-1.5">
-              {quickSuggestions.slice(0, 4).map(s => (
+
+            <div className="flex flex-wrap gap-1.5">
+              {quickSuggestions.map(s => (
                 <button
                   type="button"
                   key={s}
                   onClick={() => setDescription(s)}
-                  className="px-2 py-0.5 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-blue-600 text-slate-500 text-[10px] transition-colors"
+                  className="px-2.5 py-1 rounded-md bg-slate-100 hover:bg-blue-50 hover:text-[#1155CC] text-slate-600 text-[11px] font-medium transition-colors"
                 >
                   {s}
                 </button>
@@ -255,56 +311,58 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
             </div>
           </div>
 
-          {/* Date and Bill Number Grid */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">
-                {language === 'gu' ? 'તારીખ (Date)' : 'Date'}
+          {/* Date & Bill Number Row */}
+          <div className="grid grid-cols-2 gap-2.5">
+            <div className="bg-white rounded-md border border-slate-200 p-3 shadow-2xs">
+              <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1 mb-1.5">
+                <Calendar className="w-3.5 h-3.5 text-[#1155CC]" />
+                <span>{loc(language, 'તારીખ', 'तारीख', 'Date')}</span>
               </label>
-              <div className="relative">
-                <input
-                  type="date"
-                  value={dueDate}
-                  onChange={e => setDueDate(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono"
-                />
-              </div>
+              <input
+                type="date"
+                value={dueDate}
+                onChange={e => setDueDate(e.target.value)}
+                className="w-full px-2.5 py-2 rounded-md border border-slate-300 text-xs font-semibold text-slate-900 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+              />
             </div>
 
-            <div>
-              <label className="text-xs font-bold text-slate-600 block mb-1">
-                {language === 'gu' ? 'બિલ નં. (વૈકલ્પિક)' : 'Bill / Ref No.'}
+            <div className="bg-white rounded-md border border-slate-200 p-3 shadow-2xs">
+              <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1 mb-1.5">
+                <Receipt className="w-3.5 h-3.5 text-[#1155CC]" />
+                <span>{loc(language, 'બિલ નં. (વૈકલ્પિક)', 'बिल नं. (वैकल्पिक)', 'Bill No. (Optional)')}</span>
               </label>
               <input
                 type="text"
-                placeholder="#1042"
+                placeholder="INV-104"
                 value={billRef}
                 onChange={e => setBillRef(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 font-mono uppercase"
+                className="w-full px-2.5 py-2 rounded-md border border-slate-300 text-xs font-mono uppercase text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
               />
             </div>
           </div>
 
           {/* Payment Mode Selector */}
-          <div>
-            <label className="text-xs font-bold text-slate-600 block mb-1.5">
-              {language === 'gu' ? 'ચુકવણી માધ્યમ (Payment Mode)' : 'Payment Mode'}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs">
+            <label className="text-[11px] font-bold text-slate-600 block mb-2">
+              {loc(language, 'ચુકવણી માધ્યમ', 'भुगतान माध्यम', 'Payment Mode')}
             </label>
             <div className="grid grid-cols-4 gap-1.5">
-              {[
-                { id: 'credit', label: language === 'gu' ? 'ઉધાર' : 'Credit' },
-                { id: 'cash', label: language === 'gu' ? 'રોકડ' : 'Cash' },
-                { id: 'upi', label: 'UPI' },
-                { id: 'bank', label: language === 'gu' ? 'બેંક' : 'Bank' },
-              ].map(mode => (
+              {(
+                [
+                  { id: 'credit', label: loc(language, 'ઉધાર', 'उधार', 'Credit') },
+                  { id: 'cash', label: loc(language, 'રોકડ', 'नकद', 'Cash') },
+                  { id: 'upi', label: 'UPI' },
+                  { id: 'bank', label: loc(language, 'બેંક', 'बैंक', 'Bank') },
+                ] as const
+              ).map(mode => (
                 <button
                   type="button"
                   key={mode.id}
-                  onClick={() => setPaymentMode(mode.id as any)}
-                  className={`py-1.5 px-2 rounded-xl text-xs font-bold border transition-all ${
+                  onClick={() => setPaymentMode(mode.id)}
+                  className={`min-h-[38px] px-2 rounded-md text-xs font-bold border transition-colors ${
                     paymentMode === mode.id
-                      ? 'border-blue-600 bg-blue-50 text-blue-700'
-                      : 'border-slate-200 text-slate-600 hover:border-slate-300'
+                      ? 'border-[#1155CC] bg-blue-50 text-[#1155CC]'
+                      : 'border-slate-200 text-slate-600 hover:bg-slate-50'
                   }`}
                 >
                   {mode.label}
@@ -312,27 +370,28 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
               ))}
             </div>
           </div>
+        </div>
 
-          {/* Submit Button */}
-          <div className="pt-2">
-            <button
-              type="submit"
-              className={`w-full py-3.5 rounded-2xl text-white text-sm font-bold shadow-lg transition-all flex items-center justify-center gap-2 ${
-                transactionType === 'GIVE'
-                  ? 'bg-rose-600 hover:bg-rose-700 shadow-rose-600/25'
-                  : 'bg-emerald-600 hover:bg-emerald-700 shadow-emerald-600/25'
-              }`}
-            >
-              <Check size={18} />
-              <span>
-                {transactionType === 'GIVE'
-                  ? (language === 'gu' ? 'તમે આપ્યા સેવ કરો (Save You Gave)' : 'Save You Gave')
-                  : (language === 'gu' ? 'તમે લીધા સેવ કરો (Save You Got)' : 'Save You Got')}
-              </span>
-            </button>
-          </div>
-        </form>
-      </div>
+        {/* 3. Flush Bottom Khatabook SAVE Bar */}
+        <div className="bg-white border-t border-slate-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
+          <button
+            type="submit"
+            className={`w-full min-h-[48px] rounded-md text-white text-sm font-extrabold uppercase tracking-wide flex items-center justify-center gap-2 shadow-xs active:scale-[0.98] transition-all ${
+              isGive
+                ? 'bg-[#D92D20] hover:bg-red-700'
+                : 'bg-[#15803D] hover:bg-emerald-700'
+            }`}
+          >
+            <Check className="w-4 h-4" />
+            <span>
+              {loc(language, 'સેવ કરો (SAVE)', 'सेव करें (SAVE)', 'SAVE')}
+              {amount && parseFloat(amount) > 0
+                ? ` · ₹${Math.round(parseFloat(amount)).toLocaleString('en-IN')}`
+                : ''}
+            </span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 };
