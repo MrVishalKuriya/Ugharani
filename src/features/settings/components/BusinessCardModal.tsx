@@ -13,6 +13,8 @@ import {
   MessageCircle,
   Printer,
   ShieldCheck,
+  RotateCw,
+  Pencil,
 } from 'lucide-react';
 
 interface BusinessCardModalProps {
@@ -28,8 +30,12 @@ export const BusinessCardModal: React.FC<BusinessCardModalProps> = ({
   language,
   onClose,
 }) => {
-  const [theme, setTheme] = useState<'blue' | 'navy'>('blue');
+  const [theme, setTheme] = useState<'blue' | 'navy'>('navy');
   const [copied, setCopied] = useState(false);
+  const [isFlipped, setIsFlipped] = useState(false);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editShopName, setEditShopName] = useState(merchant.businessName || merchant.displayName || '');
+  const [editUpi, setEditUpi] = useState(merchant.upiVpa || merchant.upiId || '');
 
   useEffect(() => {
     if (!isOpen) return;
@@ -109,6 +115,22 @@ export const BusinessCardModal: React.FC<BusinessCardModalProps> = ({
           <div className="flex items-center gap-1 shrink-0">
             <button
               type="button"
+              onClick={() => setIsEditing(prev => !prev)}
+              className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-white/15 text-white hover:bg-white/25 inline-flex items-center gap-1 transition-colors"
+            >
+              <Pencil className="w-3 h-3" />
+              <span>{isEditing ? 'Done' : 'Edit'}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setIsFlipped(prev => !prev)}
+              className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-emerald-500 text-slate-950 hover:bg-emerald-400 inline-flex items-center gap-1 transition-colors"
+            >
+              <RotateCw className={`w-3 h-3 transition-transform duration-300 ${isFlipped ? 'rotate-180' : ''}`} />
+              <span>Flip</span>
+            </button>
+            <button
+              type="button"
               onClick={() => setTheme('blue')}
               className={`px-2 py-1 rounded-md text-[11px] font-bold transition-colors ${
                 theme === 'blue' ? 'bg-white text-[#1155CC]' : 'bg-white/15 text-white'
@@ -130,11 +152,37 @@ export const BusinessCardModal: React.FC<BusinessCardModalProps> = ({
 
         {/* Visiting Card Preview Canvas */}
         <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
+          {isEditing && (
+            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-xs">
+              <div className="flex items-center justify-between">
+                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
+                  {loc(language, 'કાર્ડ એડિટ કરો', 'कार्ड एडिट करें', 'Customize Card')}
+                </span>
+                <span className="text-[11px] font-bold text-emerald-600">● Live Preview</span>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <input
+                  type="text"
+                  value={editShopName}
+                  onChange={e => setEditShopName(e.target.value)}
+                  placeholder={loc(language, 'દુકાનનું નામ', 'दुकान का नाम', 'Business Name')}
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+                <input
+                  type="text"
+                  value={editUpi}
+                  onChange={e => setEditUpi(e.target.value)}
+                  placeholder="UPI ID (e.g. name@okaxis)"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                />
+              </div>
+            </div>
+          )}
           <div
-            className={`rounded-lg border overflow-hidden shadow-lg transition-colors ${
+            className={`rounded-xl border overflow-hidden transition-all duration-200 ${
               theme === 'blue'
-                ? 'bg-[#1155CC] text-white border-blue-800'
-                : 'bg-slate-900 text-white border-slate-700'
+                ? 'bg-[#1155CC] text-white border-blue-800 shadow-lg'
+                : 'bg-[#121212] text-white border-emerald-500/40 shadow-[0_12px_36px_-8px_rgba(16,185,129,0.28)]'
             }`}
           >
             {/* Card Header Band */}
