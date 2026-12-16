@@ -627,7 +627,7 @@ export function App() {
       />
 
       {/* 3. Main Viewport Area — Full-Page Khatabook Crisp Ledger Shell */}
-      <div className={`relative z-10 flex-1 flex flex-col min-w-0 min-h-screen bg-[#F3F5F9]/85 transition-all duration-200 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
+      <div className={`relative flex-1 flex flex-col min-w-0 min-h-screen bg-[#F3F5F9]/85 transition-all duration-200 ${isSidebarCollapsed ? 'lg:pl-20' : 'lg:pl-64'}`}>
         {/* Authentic Khatabook Deep Blue Top Business Bar */}
         <TopNavbar
           currentUser={currentUser}

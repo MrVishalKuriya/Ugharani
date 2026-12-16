@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { InvoiceEntity, UserAccount } from '../../../shared/types';
 import { X, Printer, MessageCircle, CheckCircle2, ShieldCheck, Building2, QrCode } from 'lucide-react';
 import { formatPartyName, formatDescription, AppLanguage } from '../../../shared/utils/localeStrings';
@@ -61,14 +62,14 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
     setUtr('');
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[96vh] sm:max-h-[92vh]">
+      <div className="bg-white rounded-t-3xl sm:rounded-3xl shadow-2xl border border-slate-200 w-full max-w-3xl overflow-hidden flex flex-col max-h-[96dvh] sm:max-h-[92dvh]">
         {/* Top Action Toolbar */}
         <div className="px-4 sm:px-6 py-3 sm:py-3.5 border-b border-slate-100 flex flex-wrap items-center justify-between gap-2.5 bg-slate-50/80 shrink-0">
           <div className="flex items-center gap-2">
@@ -313,4 +314,6 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

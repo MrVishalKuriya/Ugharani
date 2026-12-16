@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { createPortal } from 'react-dom';
 import { CustomerEntity, InvoiceEntity, UserAccount } from '../../../shared/types';
 import { useInvoices } from '../hooks/useInvoices';
 import { CreateInvoiceModal } from './CreateInvoiceModal';
@@ -448,14 +449,14 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
       )}
 
       {/* Settle Invoice Quick Dialog */}
-      {settlingInvoice && (
+      {settlingInvoice && (typeof document !== 'undefined' ? createPortal(
         <div
           onClick={e => {
             if (e.target === e.currentTarget) setSettlingInvoice(null);
           }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-[2px] animate-fadeIn"
+          className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-[2px] animate-fadeIn"
         >
-          <div className="bg-white rounded-t-lg sm:rounded-lg p-5 w-full max-w-md shadow-2xl border border-slate-200">
+          <div className="bg-white rounded-t-lg sm:rounded-lg p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] w-full max-w-md shadow-2xl border border-slate-200">
             <h3 className="font-extrabold text-slate-900 text-base mb-1">
               {loc(language, 'ચુકવણી જમા કરો', 'भुगतान दर्ज करें', 'Record Payment')}
             </h3>
@@ -512,8 +513,9 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
               </div>
             </form>
           </div>
-        </div>
-      )}
+        </div>,
+        document.body
+      ) : null)}
     </div>
   );
 };

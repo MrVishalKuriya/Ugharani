@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { DueEntity } from '../types';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
@@ -83,7 +84,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
@@ -92,7 +93,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="bg-[#F3F5F9] sm:rounded-lg w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+        className="bg-[#F3F5F9] sm:rounded-lg w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
       >
         <header
           className={`px-2 sm:px-3.5 h-14 flex items-center gap-2 text-white shrink-0 transition-colors ${
@@ -117,7 +118,7 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
           </div>
         </header>
 
-        <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3">
+        <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 min-h-0 space-y-3">
           {validationError && (
             <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-800 flex items-center gap-2">
               <AlertCircle size={16} className="text-rose-600 shrink-0" />
@@ -246,4 +247,6 @@ export const EditDueModal: React.FC<EditDueModalProps> = ({
       </form>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

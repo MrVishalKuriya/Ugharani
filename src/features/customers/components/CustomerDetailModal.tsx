@@ -1,4 +1,5 @@
 import React, { useState, useMemo, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CustomerEntity, DueEntity, UserAccount } from '../../../shared/types';
 import { DueFormData } from '../../dues/types';
 import { buildUpiUri } from '../../../shared/utils/npciUpiValidator';
@@ -261,14 +262,14 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
 
   const previewMessage = constructWhatsAppMessage(effectiveBalance > 0 ? effectiveBalance : 0);
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#F3F5F9] sm:bg-slate-900/55 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/55 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
-      <div className="w-full h-full sm:h-[92vh] sm:max-w-2xl sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden">
+      <div className="w-full h-[100dvh] sm:h-[92dvh] sm:max-w-2xl sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden">
         {/* 1. Authentic Khatabook Deep Blue Party Top Bar */}
         <header className="bg-[#1155CC] text-white px-2 sm:px-3.5 h-14 flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-1.5 sm:gap-2.5 min-w-0 flex-1">
@@ -673,7 +674,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
         </div>
 
         {/* 6. KHATABOOK 3-COLUMN PASSBOOK ENTRIES TABLE */}
-        <div className="flex-1 overflow-y-auto bg-[#F3F5F9]">
+        <div className="flex-1 min-h-0 overflow-y-auto bg-[#F3F5F9]">
           {filteredDues.length === 0 ? (
             <div className="text-center py-14 px-6">
               <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
@@ -947,4 +948,6 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
       )}
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { CustomerEntity } from '../../../shared/types';
 import { DueFormData } from '../../dues/types';
 import { ArrowLeft, Calendar, Check, FileText, Receipt, Calculator } from 'lucide-react';
@@ -179,7 +180,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
@@ -188,7 +189,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+        className="w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
       >
         {/* 1. Khatabook Solid Red / Green Top Bar */}
         <header
@@ -240,7 +241,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
         </header>
 
         {/* 2. Scrollable Entry Fields */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
           {error && (
             <div className="p-3 rounded-md bg-rose-50 border border-rose-200 text-xs font-semibold text-rose-700">
               {error}
@@ -469,4 +470,6 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
       </form>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

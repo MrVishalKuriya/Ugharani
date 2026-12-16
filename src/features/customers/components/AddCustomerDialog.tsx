@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { X, UserPlus, Sparkles, Contact, Upload, CheckCircle2 } from 'lucide-react';
 import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import {
@@ -142,14 +143,14 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose]);
 
-  return (
+  const modalContent = (
     <div
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
     >
-      <div className="bg-white rounded-t-lg sm:rounded-lg w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-white rounded-t-lg sm:rounded-lg w-full max-w-md max-h-[92dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
         {/* Khatabook Blue Header */}
         <div className="bg-[#1155CC] text-white px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">
@@ -175,7 +176,7 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
           </button>
         </div>
 
-        <div className="p-4 sm:p-5 space-y-4">
+        <div className="p-4 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] space-y-4 overflow-y-auto flex-1 min-h-0">
           {/* 1-Click Phone Contact Picker Strip */}
           <div className="flex items-center gap-2">
             <button
@@ -346,4 +347,6 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

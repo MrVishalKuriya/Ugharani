@@ -47,7 +47,7 @@ export const ToastProvider: React.FC<{ children: ReactNode }> = ({ children }) =
     <ToastContext.Provider value={{ showToast, success, error, warning, info }}>
       {children}
       {/* Toast Notification Container */}
-      <div className="fixed top-[60px] sm:top-[72px] left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-[70] flex flex-col gap-2 pointer-events-none">
+      <div className="fixed top-[60px] sm:top-[72px] left-3 right-3 sm:left-auto sm:right-4 sm:w-96 z-[80] flex flex-col gap-2 pointer-events-none">
         {toasts.map(toast => {
           const isSuccess = toast.type === 'success';
           const isError = toast.type === 'error';

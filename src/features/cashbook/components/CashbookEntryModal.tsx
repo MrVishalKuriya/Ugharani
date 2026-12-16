@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import {
   CashbookCategory,
   CashbookEntry,
@@ -186,7 +187,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
@@ -195,7 +196,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
     >
       <form
         onSubmit={handleSubmit}
-        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+        className="w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
       >
         {/* Solid Khatabook Cash In / Cash Out Header */}
         <header
@@ -246,7 +247,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
         </header>
 
         {/* Scrollable Body */}
-        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
+        <div className="flex-1 min-h-0 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
           {error && (
             <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-2">
               {error}
@@ -443,7 +444,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-3">
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {loc(language, 'તારીખ', 'तारीख', 'Date')}
                 </label>
@@ -451,10 +452,10 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
                   type="date"
                   value={date}
                   onChange={e => setDate(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                  className="w-full min-w-0 px-2.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
                 />
               </div>
-              <div>
+              <div className="min-w-0">
                 <label className="block text-xs font-bold text-slate-700 mb-1">
                   {loc(language, 'સમય', 'समय', 'Time')}
                 </label>
@@ -462,7 +463,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
                   type="time"
                   value={time}
                   onChange={e => setTime(e.target.value)}
-                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                  className="w-full min-w-0 px-2.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
                 />
               </div>
             </div>
@@ -493,4 +494,6 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
       </form>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

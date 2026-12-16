@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import { CustomerEntity, DueFormData } from '../types';
 import { ArrowLeft, Check } from 'lucide-react';
 import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
@@ -108,16 +109,16 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
     onClose();
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#F3F5F9] sm:bg-slate-900/55 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/55 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
       <form
         onSubmit={handleSubmit}
-        className="bg-[#F3F5F9] sm:rounded-lg sm:shadow-2xl sm:border sm:border-slate-200 w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-lg overflow-hidden flex flex-col"
+        className="bg-[#F3F5F9] sm:rounded-lg sm:shadow-2xl sm:border sm:border-slate-200 w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-lg overflow-hidden flex flex-col"
       >
         {/* Solid Red / Green Khatabook Top Header */}
         <header
@@ -148,7 +149,7 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
         </header>
 
         {/* Form Body */}
-        <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 space-y-3">
+        <div className="p-3.5 sm:p-4 overflow-y-auto flex-1 min-h-0 space-y-3">
           {/* Khatabook Type Toggle */}
           <div className="bg-white rounded-md border border-slate-200 p-1 grid grid-cols-2 gap-1.5">
             <button
@@ -333,4 +334,6 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
       </form>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
