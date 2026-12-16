@@ -131,6 +131,13 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
       return;
     }
     if (onLoginWithPhone) {
+      if (email.trim()) {
+        try {
+          localStorage.setItem('ugharani_pending_link_email', email.trim());
+        } catch {
+          // Ignore
+        }
+      }
       onLoginWithPhone(phoneDigits, ownerName.trim(), shopName.trim());
     } else {
       onLogin(`${phoneDigits}@phone.ugharani.app`, ownerName.trim() || `Merchant ${phoneDigits.slice(-4)}`);
