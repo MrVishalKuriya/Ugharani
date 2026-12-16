@@ -67,10 +67,10 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
     <div
       className={`bg-white rounded-lg border transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between ${
         isPaid
-          ? 'border-slate-200 bg-slate-50/70 hover:border-slate-400 hover:bg-slate-100/70 hover:shadow-[0_6px_20px_-4px_rgba(15,23,42,0.12)]'
-          : isGive
-          ? 'border-slate-200 shadow-2xs hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-[0_6px_20px_-4px_rgba(21,128,61,0.16)]'
-          : 'border-rose-200 shadow-2xs hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-[0_6px_20px_-4px_rgba(217,45,32,0.16)]'
+          ? 'border-slate-200 bg-slate-50/70 hover:border-slate-500 hover:bg-slate-100/80 hover:shadow-[0_6px_20px_-4px_rgba(15,23,42,0.14)]'
+          : isOverdue
+          ? 'border-rose-200 shadow-2xs hover:border-rose-400 hover:bg-rose-50/50 hover:shadow-[0_6px_20px_-4px_rgba(217,45,32,0.18)]'
+          : 'border-slate-200 shadow-2xs hover:border-emerald-400 hover:bg-emerald-50/50 hover:shadow-[0_6px_20px_-4px_rgba(21,128,61,0.18)]'
       }`}
     >
       <div>
