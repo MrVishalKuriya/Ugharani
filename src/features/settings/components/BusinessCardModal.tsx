@@ -150,34 +150,70 @@ export const BusinessCardModal: React.FC<BusinessCardModalProps> = ({
           </div>
         </header>
 
-        {/* Visiting Card Preview Canvas */}
-        <div className="flex-1 overflow-y-auto p-4 sm:p-5 space-y-4">
-          {isEditing && (
-            <div className="bg-white rounded-xl border border-slate-200 p-4 space-y-3 shadow-xs">
-              <div className="flex items-center justify-between">
-                <span className="text-xs font-extrabold text-slate-900 uppercase tracking-wider">
-                  {loc(language, 'કાર્ડ એડિટ કરો', 'कार्ड एडिट करें', 'Customize Card')}
-                </span>
-                <span className="text-[11px] font-bold text-emerald-600">● Live Preview</span>
-              </div>
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <input
-                  type="text"
-                  value={editShopName}
-                  onChange={e => setEditShopName(e.target.value)}
-                  placeholder={loc(language, 'દુકાનનું નામ', 'दुकान का नाम', 'Business Name')}
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-                <input
-                  type="text"
-                  value={editUpi}
-                  onChange={e => setEditUpi(e.target.value)}
-                  placeholder="UPI ID (e.g. name@okaxis)"
-                  className="w-full px-3 py-2 rounded-lg border border-slate-300 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                />
-              </div>
+        {/* Visiting Card Preview Canvas — Supabase Studio Dark */}
+        <div className="flex-1 overflow-y-auto bg-[#0d0e10] text-white p-4 sm:p-6">
+          <div className="max-w-4xl mx-auto grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+            {/* Left Step Rail */}
+            <div className="md:col-span-4 space-y-2 border-b md:border-b-0 md:border-r border-white/10 pb-4 md:pb-0 md:pr-5">
+              <p className="text-[11px] font-bold uppercase tracking-widest text-emerald-400 mb-3">Card Studio</p>
+              <button
+                type="button"
+                onClick={() => setIsEditing(false)}
+                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
+                  !isEditing ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>01 · Review &amp; Share</span>
+                <span className="text-[10px] text-emerald-400">●</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className={`w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between transition-colors ${
+                  isEditing ? 'bg-white/10 text-white' : 'text-slate-400 hover:text-white'
+                }`}
+              >
+                <span>02 · Edit Details</span>
+                <Pencil className="w-3 h-3" />
+              </button>
+              <button
+                type="button"
+                onClick={() => setIsFlipped(prev => !prev)}
+                className="w-full text-left px-3 py-2 rounded-lg text-xs font-semibold flex items-center justify-between text-slate-400 hover:text-white transition-colors"
+              >
+                <span>03 · Flip Card (QR)</span>
+                <RotateCw className="w-3 h-3" />
+              </button>
             </div>
-          )}
+
+            {/* Right: Live Card & Controls */}
+            <div className="md:col-span-8 space-y-4">
+              {isEditing && (
+                <div className="bg-white/5 rounded-xl border border-white/10 p-4 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-extrabold text-white uppercase tracking-wider">
+                      {loc(language, 'કાર્ડ એડિટ કરો', 'कार्ड एडिट करें', 'Customize Card')}
+                    </span>
+                    <span className="text-[11px] font-bold text-emerald-400">● Live Preview</span>
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <input
+                      type="text"
+                      value={editShopName}
+                      onChange={e => setEditShopName(e.target.value)}
+                      placeholder={loc(language, 'દુકાનનું નામ', 'दुकान का नाम', 'Business Name')}
+                      className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/20 text-white text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                    <input
+                      type="text"
+                      value={editUpi}
+                      onChange={e => setEditUpi(e.target.value)}
+                      placeholder="UPI ID (e.g. name@okaxis)"
+                      className="w-full px-3 py-2 rounded-lg bg-slate-900 border border-white/20 text-white text-xs font-mono focus:outline-none focus:ring-2 focus:ring-emerald-500"
+                    />
+                  </div>
+                </div>
+              )}
           <div
             className={`rounded-xl border overflow-hidden transition-all duration-200 ${
               theme === 'blue'
@@ -289,6 +325,8 @@ export const BusinessCardModal: React.FC<BusinessCardModalProps> = ({
                 <span>{loc(language, 'પ્રિન્ટ / PDF', 'प्रिंट / PDF', 'Print / PDF')}</span>
               </button>
             </div>
+          </div>
+          </div>
           </div>
         </div>
       </div>
