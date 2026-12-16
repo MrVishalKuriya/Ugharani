@@ -65,12 +65,12 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
 
   return (
     <div
-      className={`bg-white rounded-lg border transition-colors p-3.5 sm:p-4 flex flex-col justify-between ${
+      className={`bg-white rounded-lg border transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between ${
         isPaid
-          ? 'border-emerald-200/80 bg-slate-50/70'
-          : isOverdue
-          ? 'border-rose-300 shadow-2xs'
-          : 'border-slate-200 hover:border-blue-300 shadow-2xs'
+          ? 'border-slate-200 bg-slate-50/70 hover:border-slate-400 hover:bg-slate-100/70 hover:shadow-[0_6px_20px_-4px_rgba(15,23,42,0.12)]'
+          : isGive
+          ? 'border-slate-200 shadow-2xs hover:border-emerald-300 hover:bg-emerald-50/40 hover:shadow-[0_6px_20px_-4px_rgba(21,128,61,0.16)]'
+          : 'border-rose-200 shadow-2xs hover:border-rose-300 hover:bg-rose-50/40 hover:shadow-[0_6px_20px_-4px_rgba(217,45,32,0.16)]'
       }`}
     >
       <div>
@@ -172,25 +172,17 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
               className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 transition-colors"
               title="Send WhatsApp Reminder"
             >
-              <MessageCircle className="w-3.5 h-3.5" />
-              <span>
-                {language === 'gu'
-                  ? 'વોટ્સએપ'
-                  : language === 'hi'
-                  ? 'व्हाट्सएप'
-                  : 'Remind'}
-              </span>
+              <MessageCircle className="w-4 h-4" />
             </button>
           )}
 
           <button
             type="button"
             onClick={() => onShowQr(due)}
-            className="min-h-[34px] inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-xs font-semibold bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
+            className="min-h-[34px] w-9 inline-flex items-center justify-center rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 transition-colors"
             title="Generate UPI QR"
           >
-            <QrCode className="w-3.5 h-3.5 text-[#1155CC]" />
-            <span>{language === 'gu' ? 'QR' : language === 'hi' ? 'QR' : 'QR'}</span>
+            <QrCode className="w-4 h-4 text-[#1155CC]" />
           </button>
         </div>
 
