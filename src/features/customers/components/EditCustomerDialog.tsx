@@ -126,15 +126,10 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   };
 
   const modalContent = (
-    <div
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
-    >
+    <div className="fixed inset-0 z-[60] bg-[#F3F5F9] flex flex-col">
       <form
         onSubmit={handleSubmit}
-        className="bg-[#F3F5F9] sm:rounded-lg w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+        className="bg-[#F3F5F9] w-full h-[100dvh] flex flex-col overflow-hidden"
       >
         <header className="bg-[#1155CC] text-white px-2 sm:px-3.5 h-14 flex items-center gap-2 shrink-0">
           <button

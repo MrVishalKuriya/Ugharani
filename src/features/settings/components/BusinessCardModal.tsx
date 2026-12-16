@@ -82,9 +82,9 @@ export const BusinessCardModal: React.FC<BusinessCardModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] flex flex-col"
     >
-      <div className="w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden">
+      <div className="w-full h-[100dvh] bg-[#F3F5F9] flex flex-col overflow-hidden">
         {/* Top Khatabook Header */}
         <header className="bg-[#1155CC] text-white px-2 sm:px-3.5 h-14 flex items-center justify-between gap-2 shrink-0 print:hidden">
           <div className="flex items-center gap-2 min-w-0">

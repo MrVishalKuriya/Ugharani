@@ -110,15 +110,10 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
   };
 
   const modalContent = (
-    <div
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/55 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
-    >
+    <div className="fixed inset-0 z-[60] bg-[#F3F5F9] flex flex-col">
       <form
         onSubmit={handleSubmit}
-        className="bg-[#F3F5F9] sm:rounded-lg sm:shadow-2xl sm:border sm:border-slate-200 w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-lg overflow-hidden flex flex-col"
+        className="bg-[#F3F5F9] w-full h-[100dvh] overflow-hidden flex flex-col"
       >
         {/* Solid Red / Green Khatabook Top Header */}
         <header

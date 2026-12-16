@@ -157,9 +157,9 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-950/80 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-50 bg-slate-900 flex flex-col"
     >
-      <div className="bg-slate-900 rounded-3xl border border-slate-700 shadow-2xl w-full max-w-md overflow-hidden flex flex-col relative text-white">
+      <div className="bg-slate-900 w-full h-[100dvh] overflow-hidden flex flex-col relative text-white">
         {/* Top Header */}
         <div className="px-5 py-4 flex items-center justify-between border-b border-slate-800 bg-slate-900/90 z-20">
           <div className="flex items-center gap-2">

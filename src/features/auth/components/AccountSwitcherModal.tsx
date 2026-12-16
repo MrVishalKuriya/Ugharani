@@ -196,9 +196,9 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-slate-900/60 backdrop-blur-[2px]"
+      className="fixed inset-0 z-50 bg-[#F3F5F9] flex flex-col"
     >
-      <div className="bg-white rounded-lg w-full max-w-md shadow-2xl border border-slate-200 overflow-hidden flex flex-col max-h-[92vh]">
+      <div className="bg-white w-full h-[100dvh] overflow-hidden flex flex-col">
         {/* Khatabook Deep Blue Header */}
         <div className="flex items-center justify-between px-4 py-3.5 bg-[#1155CC] text-white shrink-0">
           <div className="min-w-0">

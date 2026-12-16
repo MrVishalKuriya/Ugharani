@@ -144,13 +144,8 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   }, [onClose]);
 
   const modalContent = (
-    <div
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-[60] flex items-end sm:items-center justify-center sm:p-4 bg-slate-900/60 backdrop-blur-xs animate-fadeIn"
-    >
-      <div className="bg-white rounded-t-lg sm:rounded-lg w-full max-w-md max-h-[92dvh] shadow-2xl border border-slate-200 overflow-hidden flex flex-col">
+    <div className="fixed inset-0 z-[60] bg-[#F3F5F9] flex flex-col">
+      <div className="bg-white w-full h-[100dvh] overflow-hidden flex flex-col">
         {/* Khatabook Blue Header */}
         <div className="bg-[#1155CC] text-white px-4 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-2.5">

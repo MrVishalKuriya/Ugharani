@@ -90,9 +90,9 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-end sm:p-4 bg-slate-900/55 backdrop-blur-xs animate-fadeIn"
+      className="fixed inset-0 z-50 bg-[#F3F5F9] flex flex-col"
     >
-      <div className="bg-white w-full h-[92vh] sm:h-[86vh] sm:max-w-md flex flex-col rounded-t-lg sm:rounded-lg shadow-2xl border border-slate-200 overflow-hidden">
+      <div className="bg-white w-full h-[100dvh] flex flex-col overflow-hidden">
         {/* Khatabook Blue Header */}
         <div className="bg-[#1155CC] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">

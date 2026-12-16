@@ -263,10 +263,10 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-start justify-center pt-16 sm:pt-24 px-4 bg-slate-900/50 backdrop-blur-md animate-fadeIn"
+      className="fixed inset-0 z-50 bg-white flex flex-col"
     >
       <div
-        className="w-full max-w-xl bg-white/95 backdrop-blur-2xl rounded-3xl border border-slate-200 shadow-2xl overflow-hidden flex flex-col max-h-[75vh]"
+        className="w-full h-[100dvh] bg-white overflow-hidden flex flex-col"
         onKeyDown={handleKeyDown}
       >
         {/* Search Input Bar */}

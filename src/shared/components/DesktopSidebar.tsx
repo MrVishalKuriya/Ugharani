@@ -241,8 +241,8 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
       <div className="p-2.5 border-t border-slate-100">
         <div
           onClick={isCollapsed && isPro && onTriggerSync ? onTriggerSync : undefined}
-          className={`rounded-md border transition-colors ${
-            isCollapsed ? 'p-2 flex items-center justify-center cursor-pointer' : 'p-2.5'
+          className={`border transition-colors ${
+            isCollapsed ? 'w-9 h-9 mx-auto rounded-xl flex items-center justify-center cursor-pointer' : 'p-2.5 rounded-xl'
           } ${
             !isCloudSyncEnabled
               ? 'bg-slate-50 border-slate-200'
@@ -310,10 +310,10 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             <img
               src={currentUser.photoUrl}
               alt={currentUser.displayName}
-              className="w-8 h-8 rounded-md border border-slate-200 object-cover shrink-0"
+              className="w-8 h-8 rounded-full border border-slate-200 object-cover object-center shrink-0"
             />
           ) : (
-            <div className="w-8 h-8 rounded-md bg-blue-50 text-[#1155CC] font-bold flex items-center justify-center text-xs shrink-0">
+            <div className="w-8 h-8 rounded-full bg-blue-50 text-[#1155CC] font-bold flex items-center justify-center text-xs shrink-0">
               {(currentUser.displayName || 'U').charAt(0)}
             </div>
           )}

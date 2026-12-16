@@ -20,7 +20,6 @@ import {
   DesktopSidebar,
   MobileDock,
   CommandPalette,
-  ContextualActionFab,
   AnimatedTabs,
   NotificationCenterModal,
   NotificationToast,
@@ -1138,42 +1137,145 @@ export function App() {
               }
             />
 
+            {/* Full-Page Routes (No Popups) */}
+            <Route
+              path="/customers/new"
+              element={
+                <AddCustomerDialog
+                  language={language}
+                  onAdd={(name, phone, notes) => {
+                    customersHook.addCustomer(name, phone, notes);
+                    customersHook.refreshCustomers();
+                    navigate('/customers');
+                  }}
+                  onClose={() => navigate('/customers')}
+                />
+              }
+            />
+            <Route
+              path="/dues/new"
+              element={
+                <AddDueModal
+                  isOpen={true}
+                  onClose={() => navigate('/dues')}
+                  customers={customersHook.customers}
+                  language={language}
+                  onSubmit={formData => {
+                    duesHook.addDue(formData);
+                    duesHook.refreshDues();
+                    customersHook.refreshCustomers();
+                    navigate('/dues');
+                  }}
+                />
+              }
+            />
+            <Route
+              path="/invoices/new"
+              element={
+                <CreateInvoiceModal
+                  isOpen={true}
+                  onClose={() => navigate('/invoices')}
+                  parties={customersHook.customers}
+                  userId={currentUser.id}
+                  language={language}
+                  onSubmit={invData => {
+                    const today = new Date().toISOString().split('T')[0];
+                    db.saveInvoice({
+                      ...invData,
+                      id: `inv_${Date.now()}`,
+                      createdAt: today,
+                    });
+                    duesHook.refreshDues();
+                    customersHook.refreshCustomers();
+                    navigate('/invoices');
+                  }}
+                />
+              }
+            />
+            <Route
+              path="/scan"
+              element={
+                <QrScannerModal
+                  isOpen={true}
+                  onClose={() => navigate(-1)}
+                  onScanSuccess={result => {
+                    setScannedValidationResult(result);
+                    navigate('/check-payment');
+                  }}
+                  language={language}
+                />
+              }
+            />
+            <Route
+              path="/accounts"
+              element={
+                <AccountSwitcherModal
+                  isOpen={true}
+                  currentUser={currentUser}
+                  accounts={auth.accounts}
+                  language={language}
+                  onSwitch={acc => {
+                    auth.switchAccount(acc);
+                    duesHook.refreshDues();
+                    customersHook.refreshCustomers();
+                    navigate('/dues');
+                  }}
+                  onAddAccount={(email, name, business) => {
+                    auth.loginWithGoogle(email, name, business);
+                    navigate('/dues');
+                  }}
+                  onLoginWithOAuth={auth.signInWithGoogleOAuth}
+                  onRemoveAccount={auth.removeAccount}
+                  onSignOut={() => {
+                    auth.signOut();
+                    navigate('/');
+                  }}
+                  onClose={() => navigate(-1)}
+                />
+              }
+            />
+            <Route
+              path="/pro"
+              element={
+                <ProPlanModal
+                  isOpen={true}
+                  onClose={() => navigate(-1)}
+                  currentUser={currentUser}
+                  language={language}
+                  isSyncing={auth.isSyncing}
+                  syncState={auth.syncState}
+                  isCloudSyncEnabled={auth.isCloudSyncEnabled}
+                  onToggleCloudSync={auth.toggleCloudSync}
+                  onActivatePro={async code => {
+                    const res = await auth.activateProPlan(code);
+                    if (res.success) {
+                      duesHook.refreshDues();
+                      customersHook.refreshCustomers();
+                      paymentsHook.refreshPayments();
+                    }
+                    return res;
+                  }}
+                  onTogglePro={async () => {
+                    await auth.toggleProPlan();
+                    duesHook.refreshDues();
+                    customersHook.refreshCustomers();
+                    paymentsHook.refreshPayments();
+                  }}
+                  onTriggerSync={async () => {
+                    await auth.triggerCloudSync();
+                    duesHook.refreshDues();
+                    customersHook.refreshCustomers();
+                    paymentsHook.refreshPayments();
+                  }}
+                />
+              }
+            />
+
             {/* Fallback unknown route */}
             <Route path="*" element={<Navigate to="/dues" replace />} />
           </Routes>
         </main>
       </div>
-
-      {/* Floating Contextual Add Action Button on Mobile/Android screens (above the thumb dock) */}
-      {!isExplicitLandingRoute && (
-        <div className="lg:hidden">
-          <ContextualActionFab
-            activeTab={activeTab}
-            language={language}
-            hidden={Boolean(
-              selectedCustomerForDetail ||
-                isAddCustomerOpen ||
-                isContactImportOpen ||
-                isAddDueOpen ||
-                isCreateInvoiceOpen ||
-                isQrScannerOpen ||
-                scannedValidationResult ||
-                selectedDueForQr ||
-                isAccountSwitcherOpen ||
-                isProModalOpen ||
-                isTourOpen ||
-                isCommandPaletteOpen ||
-                isNotificationsOpen ||
-                isBusinessCardOpen ||
-                (auth.isAppLocked && auth.securityPin)
-            )}
-            onAddCustomer={() => handleOpenPhoneContactsFlow(false)}
-            onAddDue={() => setIsAddDueOpen(true)}
-            onAddInvoice={() => setIsCreateInvoiceOpen(true)}
-            onVerifyPayment={() => setIsQrScannerOpen(true)}
-          />
-        </div>
-      )}
 
       {/* Authentic Khatabook Android 5-Slot Bottom Footer (< 1024px) */}
       <MobileDock

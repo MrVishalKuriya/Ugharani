@@ -181,15 +181,10 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
   };
 
   const modalContent = (
-    <div
-      onClick={e => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
-    >
+    <div className="fixed inset-0 z-[60] bg-[#F3F5F9] flex flex-col">
       <form
         onSubmit={handleSubmit}
-        className="w-full h-[100dvh] sm:h-auto sm:max-h-[92dvh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+        className="w-full h-[100dvh] bg-[#F3F5F9] flex flex-col overflow-hidden"
       >
         {/* 1. Khatabook Solid Red / Green Top Bar */}
         <header
