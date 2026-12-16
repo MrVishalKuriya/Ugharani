@@ -37,6 +37,7 @@ export interface CustomerEntity {
   address?: string;
   creditLimit?: number;
   paymentTermsDays?: number;
+  nextReminderDate?: string;
   notes: string;
   createdAt: string;
 }
