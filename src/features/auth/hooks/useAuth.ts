@@ -58,12 +58,17 @@ export function useAuth() {
       // 1. Ensure any offline guest/demo records are claimed by this user
       db.migrateDemoOrGuestData(user.id);
 
-      // 2. Sync / fetch profile first - auto-detects Pro status and enables cloud sync on new devices
+      // 2. Sync / fetch profile first (persists phoneNumber, businessName, upiId, Pro status)
       const cloudProfile = await syncService.syncProfile(user);
       let effectiveUser = user;
       if (cloudProfile) {
         effectiveUser = {
           ...user,
+          phoneNumber: user.phoneNumber || cloudProfile.phoneNumber,
+          displayName: user.displayName || cloudProfile.displayName || user.displayName,
+          businessName: user.businessName || cloudProfile.businessName || user.businessName,
+          upiId: user.upiId || cloudProfile.upiId || user.upiId,
+          upiVpa: user.upiVpa || cloudProfile.upiVpa || user.upiVpa,
           isPro: cloudProfile.isPro ?? user.isPro,
           planTier: (cloudProfile.planTier as any) ?? user.planTier ?? 'STARTER',
           proCode: cloudProfile.proCode ?? user.proCode,
@@ -75,33 +80,108 @@ export function useAuth() {
         setAccounts(allUsers);
       }
 
-      // 3. If user is Pro or Cloud Sync is active, pull all records from cloud and merge locally
-      if (effectiveUser.isPro || syncService.isSyncEnabled()) {
-        const cloudData = await syncService.pullAllData(effectiveUser.id);
-        let hasNewData = false;
+      // 3. Flush any pending offline outbox mutations BEFORE pulling cloud state
+      await syncService.flushOutbox(effectiveUser.id);
 
-        if (cloudData) {
-          if (cloudData.customers) {
-            db.setCustomers(effectiveUser.id, cloudData.customers);
-            hasNewData = true;
-          }
-          if (cloudData.invoices) {
-            db.setInvoices(effectiveUser.id, cloudData.invoices);
-            hasNewData = true;
-          }
-          if (cloudData.dues) {
-            db.setDues(effectiveUser.id, cloudData.dues);
-            hasNewData = true;
-          }
-          if (cloudData.payments) {
-            db.setPayments(effectiveUser.id, cloudData.payments);
-            hasNewData = true;
-          }
+      // 4. Pull cloud records and merge safely with any unsynced local-only records
+      const cloudData = await syncService.pullAllData(effectiveUser.id);
+
+      if (cloudData) {
+        if (cloudData.profile?.phone_number && !effectiveUser.phoneNumber) {
+          const withCloudPhone: UserAccount = {
+            ...effectiveUser,
+            phoneNumber: cloudData.profile.phone_number,
+          };
+          effectiveUser = withCloudPhone;
+          setCurrentUser(withCloudPhone);
+          const allUsers = db.getUsers().map(u => (u.id === withCloudPhone.id ? withCloudPhone : u));
+          db.saveUsers(allUsers);
+          setAccounts(allUsers);
         }
 
-        if (hasNewData) {
-          setSyncTick(t => t + 1);
+        const mergeCollection = <T extends { id: string }>(
+          localItems: T[],
+          cloudItems: T[],
+          table: 'customers' | 'invoices' | 'dues' | 'payments' | 'cashbook'
+        ): { merged: T[]; localOnly: T[] } => {
+          const pendingDeletes = syncService.getPendingDeleteIds(effectiveUser.id, table);
+          const pendingUpserts = syncService.getPendingUpserts<T>(effectiveUser.id, table);
+          const pendingUpsertMap = new Map(pendingUpserts.map(item => [item.id, item]));
+          const cloudMap = new Map(
+            cloudItems.filter(item => !pendingDeletes.has(item.id)).map(item => [item.id, item])
+          );
+
+          const mergedMap = new Map<string, T>();
+          cloudMap.forEach((val, id) => mergedMap.set(id, val));
+
+          const localOnly: T[] = [];
+          localItems.forEach(item => {
+            if (pendingDeletes.has(item.id)) return;
+            if (!cloudMap.has(item.id)) {
+              localOnly.push(item);
+              mergedMap.set(item.id, item);
+            } else if (pendingUpsertMap.has(item.id)) {
+              // Keep newer local edit waiting in outbox
+              mergedMap.set(item.id, item);
+            }
+          });
+
+          return { merged: Array.from(mergedMap.values()), localOnly };
+        };
+
+        const mergedCust = mergeCollection(
+          db.getCustomers(effectiveUser.id),
+          cloudData.customers || [],
+          'customers'
+        );
+        const mergedInv = mergeCollection(
+          db.getInvoices(effectiveUser.id),
+          cloudData.invoices || [],
+          'invoices'
+        );
+        const mergedDues = mergeCollection(
+          db.getDues(effectiveUser.id),
+          cloudData.dues || [],
+          'dues'
+        );
+        const mergedPay = mergeCollection(
+          db.getPayments(effectiveUser.id),
+          cloudData.payments || [],
+          'payments'
+        );
+        const mergedCashbook = mergeCollection(
+          db.getCashbookEntries(effectiveUser.id),
+          cloudData.cashbook || [],
+          'cashbook'
+        );
+
+        db.setCustomers(effectiveUser.id, mergedCust.merged);
+        db.setInvoices(effectiveUser.id, mergedInv.merged);
+        db.setDues(effectiveUser.id, mergedDues.merged);
+        db.setPayments(effectiveUser.id, mergedPay.merged);
+        db.setCashbookEntries(effectiveUser.id, mergedCashbook.merged);
+
+        // Push any unsynced local-only records up to Supabase
+        if (
+          mergedCust.localOnly.length > 0 ||
+          mergedInv.localOnly.length > 0 ||
+          mergedDues.localOnly.length > 0 ||
+          mergedPay.localOnly.length > 0 ||
+          mergedCashbook.localOnly.length > 0
+        ) {
+          syncService
+            .pushAllLocalData(
+              effectiveUser.id,
+              mergedCust.localOnly,
+              mergedInv.localOnly,
+              mergedDues.localOnly,
+              mergedPay.localOnly,
+              mergedCashbook.localOnly
+            )
+            .catch(() => {});
         }
+
+        setSyncTick(t => t + 1);
       }
     } catch (e) {
       console.warn('Hydration exception:', e);
@@ -186,6 +266,12 @@ export function useAuth() {
               db.deletePayment(data.id, true);
             } else {
               db.savePayment(data, true);
+            }
+          } else if (table === 'cashbook') {
+            if (eventType === 'DELETE') {
+              db.deleteCashbookEntry(data.id, true);
+            } else {
+              db.saveCashbookEntry(data, true);
             }
           }
           setLastRemoteMutation(mutation);
@@ -624,7 +710,7 @@ export function useAuth() {
     setCurrentUser(updatedAccount);
     db.setCurrentUser(updatedAccount);
 
-    if (isSupabaseConfigured && (updatedAccount.isPro || syncService.isSyncEnabled())) {
+    if (isSupabaseConfigured) {
       syncService.syncProfile(updatedAccount).catch(() => {});
     }
 

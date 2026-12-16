@@ -8,6 +8,7 @@ import { QrScannerModal } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
 import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
+import { BusinessCardModal } from './features/settings/components/BusinessCardModal';
 import { CashbookScreen } from './features/cashbook';
 import {
   TopNavbar,
@@ -95,6 +96,7 @@ export function App() {
   const [isProModalOpen, setIsProModalOpen] = useState(false);
   const [isTourOpen, setIsTourOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
+  const [isBusinessCardOpen, setIsBusinessCardOpen] = useState(false);
 
   // Global Ctrl+K / Cmd+K listener
   useEffect(() => {
@@ -108,8 +110,9 @@ export function App() {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, []);
 
-  // Customer search & Khatabook balance filter state for Parties tab
+  // Customer search, Customers/Suppliers dual-book switcher & balance filter state
   const [customerSearch, setCustomerSearch] = useState('');
+  const [partyBookType, setPartyBookType] = useState<'ALL' | 'CUSTOMER' | 'SUPPLIER'>('ALL');
   const [partyFilter, setPartyFilter] = useState<'all' | 'get' | 'give' | 'settled'>('all');
 
   // Feature hooks keyed by active user (must be unconditional to satisfy React Rules of Hooks)
@@ -253,6 +256,8 @@ export function App() {
         ? loc(language, 'ગ્રાહક / પાર્ટી', 'पार्टी', 'Party')
         : mutation.table === 'payments'
         ? loc(language, 'ચુકવણી', 'भुगतान', 'Payment')
+        : mutation.table === 'cashbook'
+        ? loc(language, 'રોજમેળ એન્ટ્રી', 'कैशबुक एंट्री', 'Cashbook Entry')
         : loc(language, 'બિલ', 'बिल', 'Invoice');
 
     const title = loc(
@@ -445,10 +450,20 @@ export function App() {
     else if (tab === 'settings') navigate('/settings');
   };
 
-  // Filtered & Khatabook-sorted customers (supports original & translated Gujarati/Hindi names + balance filter)
+  const customerBookCounts = {
+    all: customersHook.customers.length,
+    customers: customersHook.customers.filter(c => (c.partyType || 'CUSTOMER') !== 'SUPPLIER').length,
+    suppliers: customersHook.customers.filter(c => c.partyType === 'SUPPLIER').length,
+  };
+
+  // Filtered & Khatabook-sorted customers (supports Customers/Suppliers book + translated Gujarati/Hindi names + balance filter)
   const filteredCustomers = customersHook.customers
     .filter(c => {
       if (!c) return false;
+      const effectiveType = c.partyType || 'CUSTOMER';
+      if (partyBookType === 'CUSTOMER' && effectiveType === 'SUPPLIER') return false;
+      if (partyBookType === 'SUPPLIER' && effectiveType !== 'SUPPLIER') return false;
+
       const bal = customersHook.customerBalances.get(c.id) || 0;
       if (partyFilter === 'get' && bal <= 0) return false;
       if (partyFilter === 'give' && bal >= 0) return false;
@@ -635,7 +650,7 @@ export function App() {
         />
 
         {/* Content Area connected to Real Routes */}
-        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 pb-24 lg:pb-8">
+        <main className="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-3 sm:py-5 pb-32 lg:pb-8">
           <Routes>
             {/* Default Route redirects directly to Dues once authenticated */}
             <Route path="/" element={<Navigate to="/dues" replace />} />
@@ -646,8 +661,8 @@ export function App() {
               element={
                 <div className="space-y-4">
                   <KhatabookSummaryCards
-                    youWillGet={duesHook.totals.youWillGet}
-                    youWillGive={duesHook.totals.youWillGive}
+                    youWillGet={customersHook.summary.totalYouWillGet}
+                    youWillGive={customersHook.summary.totalYouWillGive}
                     language={language}
                     onViewDues={type => duesHook.setFilter(type)}
                     onOpenReports={() => navigate('/billing')}
@@ -711,6 +726,7 @@ export function App() {
                     <DuesLedger
                       userId={currentUser.id}
                       customers={customersHook.customers}
+                      isPro={Boolean(currentUser.isPro)}
                       onShowQr={due => setSelectedDueForQr(due)}
                       language={language}
                       externalFilter={duesHook.filter}
@@ -763,6 +779,7 @@ export function App() {
                   userId={currentUser.id}
                   customers={customersHook.customers}
                   language={language}
+                  isPro={currentUser.isPro}
                 />
               }
             />
@@ -773,12 +790,55 @@ export function App() {
               element={
                 <div id="tour-customers-section" className="space-y-3.5">
                   <KhatabookSummaryCards
-                    youWillGet={duesHook.totals.youWillGet}
-                    youWillGive={duesHook.totals.youWillGive}
+                    youWillGet={customersHook.summary.totalYouWillGet}
+                    youWillGive={customersHook.summary.totalYouWillGive}
                     language={language}
                     onViewDues={type => setPartyFilter(type === 'give' ? 'get' : 'give')}
                     onOpenReports={() => navigate('/billing')}
                   />
+
+                  {/* Authentic Khatabook Customers / Suppliers Dual-Book Switcher */}
+                  <div className="bg-white rounded-lg border border-slate-200 p-1 grid grid-cols-3 gap-1 shadow-2xs">
+                    {(
+                      [
+                        {
+                          id: 'ALL',
+                          label: loc(language, 'બધી પાર્ટી', 'सभी पार्टी', 'All Parties'),
+                          count: customerBookCounts.all,
+                        },
+                        {
+                          id: 'CUSTOMER',
+                          label: loc(language, 'ગ્રાહકો', 'ग्राहक', 'Customers'),
+                          count: customerBookCounts.customers,
+                        },
+                        {
+                          id: 'SUPPLIER',
+                          label: loc(language, 'વેપારીઓ', 'सप्लायर', 'Suppliers'),
+                          count: customerBookCounts.suppliers,
+                        },
+                      ] as const
+                    ).map(tab => (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setPartyBookType(tab.id)}
+                        className={`min-h-[38px] px-2 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
+                          partyBookType === tab.id
+                            ? 'bg-[#1155CC] text-white shadow-2xs'
+                            : 'text-slate-600 hover:bg-slate-50'
+                        }`}
+                      >
+                        <span className="truncate">{tab.label}</span>
+                        <span
+                          className={`text-[10px] font-extrabold tabular-nums ${
+                            partyBookType === tab.id ? 'text-blue-100' : 'text-slate-400'
+                          }`}
+                        >
+                          ({tab.count})
+                        </span>
+                      </button>
+                    ))}
+                  </div>
 
                   {/* Khatabook Search + Default Phone Contacts + Manual Add Toolbar */}
                   {contactToast && (
@@ -1013,6 +1073,7 @@ export function App() {
                   language={language}
                   onLanguageChange={handleLanguageChange}
                   onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
+                  onOpenBusinessCard={() => setIsBusinessCardOpen(true)}
                   onOpenProModal={() => setIsProModalOpen(true)}
                   onTriggerSync={auth.triggerCloudSync}
                   isSyncing={auth.isSyncing}
@@ -1079,6 +1140,23 @@ export function App() {
           <ContextualActionFab
             activeTab={activeTab}
             language={language}
+            hidden={Boolean(
+              selectedCustomerForDetail ||
+                isAddCustomerOpen ||
+                isContactImportOpen ||
+                isAddDueOpen ||
+                isCreateInvoiceOpen ||
+                isQrScannerOpen ||
+                scannedValidationResult ||
+                selectedDueForQr ||
+                isAccountSwitcherOpen ||
+                isProModalOpen ||
+                isTourOpen ||
+                isCommandPaletteOpen ||
+                isNotificationsOpen ||
+                isBusinessCardOpen ||
+                (auth.isAppLocked && auth.securityPin)
+            )}
             onAddCustomer={() => handleOpenPhoneContactsFlow(false)}
             onAddDue={() => setIsAddDueOpen(true)}
             onAddInvoice={() => setIsCreateInvoiceOpen(true)}
@@ -1095,6 +1173,7 @@ export function App() {
         onOpenQrScanner={() => setIsQrScannerOpen(true)}
         unreadNotificationCount={unreadNotificationCount}
         onOpenNotifications={() => setIsNotificationsOpen(true)}
+        onOpenBusinessCard={() => setIsBusinessCardOpen(true)}
       />
 
       {/* --- Modals & Overlays --- */}
@@ -1197,8 +1276,6 @@ export function App() {
           onMarkPaid={dueId => {
             const target = duesHook.allDues.find(d => d.id === dueId);
             duesHook.markDueAsPaid(dueId);
-            duesHook.refreshDues();
-            customersHook.refreshCustomers();
             if (target) {
               const amt = `₹${target.amountInRupees.toLocaleString('en-IN')}`;
               pushKhataNotification({
@@ -1211,21 +1288,36 @@ export function App() {
               });
             }
           }}
+          onSettleBalance={(party, amount) => {
+            const settled = duesHook.settleCustomerBalance(
+              party.id,
+              party.name,
+              party.whatsappNumber,
+              amount
+            );
+            if (settled > 0) {
+              const amt = `₹${settled.toLocaleString('en-IN')}`;
+              pushKhataNotification({
+                type: 'payment_received',
+                title: loc(language, `સંપૂર્ણ હિસાબ ચુકતે: ${amt}`, `पूरा हिसाब चुकता: ${amt}`, `Full Balance Settled: ${amt}`),
+                message: `${formatPartyName(party.name, language)} · ${amt}`,
+                amount: settled,
+                customerName: party.name,
+                customerPhone: party.whatsappNumber,
+              });
+            }
+          }}
           onOpenQr={due => setSelectedDueForQr(due)}
           onUpdateCustomer={updated => {
             customersHook.updateCustomer(updated);
             setSelectedCustomerForDetail(updated);
-            duesHook.refreshDues();
           }}
           onDeleteCustomer={id => {
             customersHook.deleteCustomer(id);
             setSelectedCustomerForDetail(null);
-            duesHook.refreshDues();
           }}
           onDeleteDue={dueId => {
             duesHook.deleteDue(dueId);
-            duesHook.refreshDues();
-            customersHook.refreshCustomers();
           }}
         />
       )}
@@ -1236,15 +1328,23 @@ export function App() {
           language={language}
           initialName={manualAddPrefill.name}
           initialPhone={manualAddPrefill.phone}
-          onAdd={(name, phone, notes) => {
-            const created = customersHook.addCustomer(name, phone, notes);
+          initialPartyType={partyBookType === 'SUPPLIER' ? 'SUPPLIER' : 'CUSTOMER'}
+          onAdd={(name, phone, notes, partyType) => {
+            const created = customersHook.addCustomer(
+              name,
+              phone,
+              notes,
+              partyType || (partyBookType === 'SUPPLIER' ? 'SUPPLIER' : 'CUSTOMER')
+            );
             setIsAddCustomerOpen(false);
             setManualAddPrefill({});
-            customersHook.refreshCustomers();
             setSelectedCustomerForDetail(created);
             pushKhataNotification({
               type: 'party_added',
-              title: loc(language, 'નવા ગ્રાહક ઉમેરાયા', 'नई पार्टी जोड़ी गई', 'New Party Added'),
+              title:
+                created.partyType === 'SUPPLIER'
+                  ? loc(language, 'નવા વેપારી ઉમેરાયા', 'नए सप्लायर जोड़े गए', 'New Supplier Added')
+                  : loc(language, 'નવા ગ્રાહક ઉમેરાયા', 'नई पार्टी जोड़ी गई', 'New Party Added'),
               message: `${created.name} (${created.whatsappNumber})`,
               customerName: created.name,
               customerPhone: created.whatsappNumber,
@@ -1296,11 +1396,13 @@ export function App() {
           customers={customersHook.customers}
           language={language}
           onSubmit={formData => {
-            duesHook.addDue(formData);
+            const createdDue = duesHook.addDue(formData);
             setIsAddDueOpen(false);
             duesHook.refreshDues();
             customersHook.refreshCustomers();
             const party = customersHook.customers.find(c => c.id === formData.customerId);
+            const resolvedName = party?.name || formData.customerName || createdDue.customerName || 'Party';
+            const resolvedPhone = party?.whatsappNumber || formData.customerPhone;
             const amt = `₹${formData.amountInRupees.toLocaleString('en-IN')}`;
             pushKhataNotification({
               type: 'entry_added',
@@ -1308,10 +1410,10 @@ export function App() {
                 formData.transactionType === 'GIVE'
                   ? `${loc(language, 'આપ્યા (લેવાના)', 'दिए (लेना है)', 'You Gave')}: ${amt}`
                   : `${loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got')}: ${amt}`,
-              message: `${party?.name || 'Party'} · ${amt}`,
+              message: `${resolvedName} · ${amt}`,
               amount: formData.amountInRupees,
-              customerName: party?.name,
-              customerPhone: party?.whatsappNumber,
+              customerName: resolvedName,
+              customerPhone: resolvedPhone,
             });
           }}
         />
@@ -1521,6 +1623,14 @@ export function App() {
         toast={activeNotifToast}
         onDismiss={() => setActiveNotifToast(null)}
         onClick={() => setIsNotificationsOpen(true)}
+      />
+
+      {/* 13. Khatabook Digital Business Visiting Card Modal */}
+      <BusinessCardModal
+        isOpen={isBusinessCardOpen}
+        merchant={currentUser}
+        language={language}
+        onClose={() => setIsBusinessCardOpen(false)}
       />
     </div>
   );

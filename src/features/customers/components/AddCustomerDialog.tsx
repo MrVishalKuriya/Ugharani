@@ -7,12 +7,15 @@ import {
   pickNativePhoneContacts,
 } from '../../../shared/utils/contactImporter';
 
+import { PartyType } from '../../../shared/types';
+
 interface AddCustomerDialogProps {
-  onAdd: (name: string, phone: string, notes: string) => void;
+  onAdd: (name: string, phone: string, notes: string, partyType?: PartyType) => void;
   onClose: () => void;
   onOpenContactImport?: () => void;
   initialName?: string;
   initialPhone?: string;
+  initialPartyType?: PartyType;
   language?: AppLanguage;
 }
 
@@ -22,11 +25,13 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   onOpenContactImport,
   initialName = '',
   initialPhone = '',
+  initialPartyType = 'CUSTOMER',
   language = 'gu',
 }) => {
   const [name, setName] = useState(initialName);
   const [phone, setPhone] = useState(initialPhone);
   const [notes, setNotes] = useState('');
+  const [partyType, setPartyType] = useState<PartyType>(initialPartyType);
   const [googleSuggestedName, setGoogleSuggestedName] = useState('');
   const [pickerNotice, setPickerNotice] = useState<string | null>(null);
   const [isPicking, setIsPicking] = useState(false);
@@ -60,7 +65,7 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!name.trim() || !phone.trim()) return;
-    onAdd(name.trim(), normalizeIndianPhone(phone), notes.trim());
+    onAdd(name.trim(), normalizeIndianPhone(phone), notes.trim(), partyType);
     onClose();
   };
 
@@ -75,7 +80,7 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
       const picked = result.contacts[0];
       if (picked.name && picked.phone) {
         // True 1-click add if both name and phone exist
-        onAdd(picked.name, picked.phone, picked.notes || '');
+        onAdd(picked.name, picked.phone, picked.notes || '', partyType);
         onClose();
         return;
       }
@@ -215,6 +220,32 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
           )}
 
           <form onSubmit={handleSubmit} className="space-y-3.5">
+            {/* Khatabook Party Type Switcher: Customer vs Supplier */}
+            <div className="grid grid-cols-2 p-1 rounded-md bg-slate-100 border border-slate-200 gap-1">
+              <button
+                type="button"
+                onClick={() => setPartyType('CUSTOMER')}
+                className={`min-h-[38px] rounded-md text-xs font-bold transition-colors ${
+                  partyType !== 'SUPPLIER'
+                    ? 'bg-[#1155CC] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-white'
+                }`}
+              >
+                {loc(language, 'ગ્રાહક (Customer)', 'ग्राहक (Customer)', 'Customer')}
+              </button>
+              <button
+                type="button"
+                onClick={() => setPartyType('SUPPLIER')}
+                className={`min-h-[38px] rounded-md text-xs font-bold transition-colors ${
+                  partyType === 'SUPPLIER'
+                    ? 'bg-[#1155CC] text-white shadow-2xs'
+                    : 'text-slate-600 hover:bg-white'
+                }`}
+              >
+                {loc(language, 'વેપારી (Supplier)', 'सप्लायर (Supplier)', 'Supplier')}
+              </button>
+            </div>
+
             <div>
               <label className="text-xs font-semibold text-slate-700 block mb-1">
                 {loc(

@@ -1,9 +1,10 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import { CustomerEntity } from '../../../shared/types';
 import { DueFormData } from '../../dues/types';
-import { ArrowLeft, Calendar, Check, FileText, Receipt } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, FileText, Receipt, Calculator } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
 import { formatPartyName, loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import { evaluateAmountExpression } from '../../../shared/utils/safeMath';
 
 interface KhatabookEntryModalProps {
   isOpen: boolean;
@@ -15,6 +16,7 @@ interface KhatabookEntryModalProps {
 }
 
 const QUICK_AMOUNTS = [100, 500, 1000, 2000, 5000];
+const CALC_OPERATORS = ['+', '-', '×', '÷'] as const;
 
 const SUGGESTIONS_GU = [
   'માલ સામાન ખરીદી',
@@ -76,6 +78,9 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
+  const evalResult = useMemo(() => evaluateAmountExpression(amount), [amount]);
+  const computedAmount = evalResult.value !== null && evalResult.value > 0 ? Math.round(evalResult.value) : 0;
+
   if (!isOpen) return null;
 
   const isGive = transactionType === 'GIVE';
@@ -84,16 +89,35 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     language === 'gu' ? SUGGESTIONS_GU : language === 'hi' ? SUGGESTIONS_HI : SUGGESTIONS_EN;
 
   const handleAddAmount = (addVal: number) => {
-    const current = parseFloat(amount) || 0;
-    setAmount((current + addVal).toString());
+    const current = evalResult.value ?? 0;
+    setAmount(String(Math.round(current + addVal)));
+    setError(null);
+  };
+
+  const handleAppendOperator = (op: string) => {
+    const trimmed = amount.trim();
+    if (!trimmed) return;
+    const last = trimmed[trimmed.length - 1];
+    if (['+', '-', '*', '/', '×', '÷'].includes(last)) {
+      setAmount(trimmed.slice(0, -1) + op);
+    } else {
+      setAmount(trimmed + op);
+    }
+    setError(null);
+  };
+
+  const handleApplyEquals = () => {
+    if (evalResult.value !== null && evalResult.value > 0) {
+      setAmount(String(Math.round(evalResult.value * 100) / 100));
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
 
-    const numAmount = parseFloat(amount);
-    if (isNaN(numAmount) || numAmount <= 0) {
+    const numAmount = evalResult.value;
+    if (numAmount === null || isNaN(numAmount) || numAmount <= 0) {
       const msg = loc(
         language,
         'કૃપા કરીને માન્ય રકમ દાખલ કરો.',
@@ -223,41 +247,94 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
             </div>
           )}
 
-          {/* Giant Khatabook ₹ Amount Card */}
+          {/* Giant Khatabook ₹ Amount Card + Built-in Live Calculator */}
           <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs">
-            <label className="text-[11px] font-bold text-slate-500 block mb-1.5">
-              {isGive
-                ? loc(language, 'આપેલી રકમ દાખલ કરો', 'दी गई राशि दर्ज करें', 'Enter amount you gave')
-                : loc(language, 'મળેલી રકમ દાખલ કરો', 'मिली राशि दर्ज करें', 'Enter amount you got')}
-            </label>
-            <div className="relative flex items-center">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-[11px] font-bold text-slate-500">
+                {isGive
+                  ? loc(language, 'આપેલી રકમ દાખલ કરો', 'दी गई राशि दर्ज करें', 'Enter amount you gave')
+                  : loc(language, 'મળેલી રકમ દાખલ કરો', 'मिली राशि दर्ज करें', 'Enter amount you got')}
+              </label>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                <Calculator className="w-3 h-3" />
+                <span>120+45 · 15×4</span>
+              </span>
+            </div>
+
+            <div className="relative flex items-center gap-2">
               <span
-                className={`text-3xl font-extrabold mr-2 shrink-0 ${
+                className={`text-3xl font-extrabold shrink-0 ${
                   isGive ? 'text-[#D92D20]' : 'text-[#15803D]'
                 }`}
               >
                 ₹
               </span>
               <input
-                type="number"
+                type="text"
                 inputMode="decimal"
-                step="any"
-                min="1"
                 required
                 autoFocus
                 placeholder="0"
                 value={amount}
-                onChange={e => setAmount(e.target.value)}
-                className={`w-full py-1.5 text-3xl font-extrabold tabular-nums bg-transparent focus:outline-none ${
+                onChange={e => {
+                  const filtered = e.target.value.replace(/[^0-9.+\-*/×÷]/g, '');
+                  setAmount(filtered);
+                  setError(null);
+                }}
+                className={`w-full min-w-0 py-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums bg-transparent focus:outline-none ${
                   isGive
                     ? 'text-[#D92D20] placeholder:text-rose-200'
                     : 'text-[#15803D] placeholder:text-emerald-200'
                 }`}
               />
+              {evalResult.isExpression && computedAmount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleApplyEquals}
+                  className={`px-2.5 py-1 rounded-md text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 border ${
+                    isGive
+                      ? 'bg-rose-50 text-[#D92D20] border-rose-200'
+                      : 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                  }`}
+                >
+                  = ₹{computedAmount.toLocaleString('en-IN')}
+                </button>
+              )}
+            </div>
+
+            {/* Khatabook Inline Calculator Operators Strip */}
+            <div className="flex items-center gap-1.5 pt-2.5 mt-2 border-t border-slate-100">
+              {CALC_OPERATORS.map(op => (
+                <button
+                  key={op}
+                  type="button"
+                  onClick={() => handleAppendOperator(op)}
+                  className="flex-1 min-h-[34px] rounded-md bg-blue-50/70 hover:bg-blue-100 text-[#1155CC] border border-blue-200/80 text-sm font-extrabold transition-colors"
+                >
+                  {op}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleApplyEquals}
+                disabled={!evalResult.isExpression || computedAmount <= 0}
+                className="flex-1 min-h-[34px] rounded-md bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400 text-white text-sm font-extrabold transition-colors"
+              >
+                =
+              </button>
+              {amount && (
+                <button
+                  type="button"
+                  onClick={() => setAmount('')}
+                  className="px-2.5 min-h-[34px] rounded-md bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-bold transition-colors"
+                >
+                  C
+                </button>
+              )}
             </div>
 
             {/* Quick-Add Amount Buttons */}
-            <div className="flex flex-wrap gap-1.5 pt-3 mt-2 border-t border-slate-100">
+            <div className="flex flex-wrap gap-1.5 pt-2.5 mt-2 border-t border-slate-100">
               {QUICK_AMOUNTS.map(val => (
                 <button
                   type="button"
@@ -385,9 +462,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
             <Check className="w-4 h-4" />
             <span>
               {loc(language, 'સેવ કરો (SAVE)', 'सेव करें (SAVE)', 'SAVE')}
-              {amount && parseFloat(amount) > 0
-                ? ` · ₹${Math.round(parseFloat(amount)).toLocaleString('en-IN')}`
-                : ''}
+              {computedAmount > 0 ? ` · ₹${computedAmount.toLocaleString('en-IN')}` : ''}
             </span>
           </button>
         </div>

@@ -3,6 +3,7 @@ import { CustomerEntity, DueEntity, UserAccount } from '../../../shared/types';
 import { ArrowLeft, Printer, Share2 } from 'lucide-react';
 import { buildUpiUri } from '../../../shared/utils/npciUpiValidator';
 import { formatPartyName, loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import { computePartyLedger, sortDuesChronologically } from '../../../shared/utils/ledgerCalculations';
 
 interface KhatabookStatementModalProps {
   isOpen: boolean;
@@ -25,9 +26,7 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
 
   const filteredDues = useMemo(() => {
     const now = new Date();
-    const sorted = [...dues].sort(
-      (a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
-    );
+    const sorted = sortDuesChronologically(dues);
 
     if (dateFilter === 'THIS_MONTH') {
       const year = now.getFullYear();
@@ -48,32 +47,12 @@ export const KhatabookStatementModal: React.FC<KhatabookStatementModalProps> = (
   }, [dues, dateFilter]);
 
   const { ledgerRows, totalGiven, totalReceived, closingBalance } = useMemo(() => {
-    let running = 0;
-    let given = 0;
-    let received = 0;
-
-    const rows = filteredDues.map(d => {
-      const isGive = d.transactionType === 'GIVE';
-      if (isGive) {
-        given += d.amountInRupees;
-        if (d.status !== 'paid') {
-          running += d.amountInRupees;
-        }
-      } else {
-        received += d.amountInRupees;
-        running -= d.amountInRupees;
-      }
-      return {
-        ...d,
-        runningBalance: running,
-      };
-    });
-
+    const ledger = computePartyLedger(filteredDues);
     return {
-      ledgerRows: rows,
-      totalGiven: given,
-      totalReceived: received,
-      closingBalance: running,
+      ledgerRows: ledger.rowsWithRunningBalance,
+      totalGiven: ledger.totalGave,
+      totalReceived: ledger.totalGot,
+      closingBalance: ledger.netBalance,
     };
   }, [filteredDues]);
 

@@ -25,6 +25,7 @@ import { KhatabookEntryModal } from './KhatabookEntryModal';
 import { KhatabookStatementModal } from './KhatabookStatementModal';
 import { EditDueModal } from '../../dues/components/EditDueModal';
 import { formatPartyName, formatNotes, loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import { computePartyLedger } from '../../../shared/utils/ledgerCalculations';
 
 interface CustomerDetailModalProps {
   customer: CustomerEntity;
@@ -37,6 +38,7 @@ interface CustomerDetailModalProps {
   onUpdateDue?: (updated: DueEntity) => void;
   onDeleteDue?: (dueId: string) => void;
   onMarkPaid?: (dueId: string) => void;
+  onSettleBalance?: (customer: CustomerEntity, amount: number) => void;
   onOpenQr: (due: DueEntity) => void;
   onUpdateCustomer?: (updated: CustomerEntity) => void;
   onDeleteCustomer?: (id: string) => void;
@@ -65,6 +67,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   onUpdateDue,
   onDeleteDue,
   onMarkPaid,
+  onSettleBalance,
   onOpenQr,
   onUpdateCustomer,
   onDeleteCustomer,
@@ -77,6 +80,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [copied, setCopied] = useState(false);
   const [isDatePickerOpen, setIsDatePickerOpen] = useState(false);
+  const [isConfirmSettleOpen, setIsConfirmSettleOpen] = useState(false);
 
   // Sub-modal states
   const [isEditCustomerOpen, setIsEditCustomerOpen] = useState(false);
@@ -92,16 +96,11 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   const merchantName = merchant?.businessName || merchant?.displayName || 'વેપારી ખાતાવહી';
   const merchantVpa = merchant?.upiVpa || merchant?.upiId || 'merchant@okaxis';
 
-  // Compute total gave & total got across all entries
-  const { totalGave, totalGot } = useMemo(() => {
-    let gave = 0;
-    let got = 0;
-    dues.forEach(d => {
-      if (d.transactionType === 'GIVE') gave += d.amountInRupees;
-      else got += d.amountInRupees;
-    });
-    return { totalGave: gave, totalGot: got };
-  }, [dues]);
+  // Unified double-entry ledger math (guarantees totalGave - totalGot === netBalance === runningBalance)
+  const partyLedger = useMemo(() => computePartyLedger(dues), [dues]);
+  const effectiveBalance = dues.length > 0 ? partyLedger.netBalance : balance;
+  const totalGave = partyLedger.totalGave;
+  const totalGot = partyLedger.totalGot;
 
   // Latest unpaid GIVE entry (used for collection due date & UPI QR)
   const latestUnpaidGiveDue = useMemo(() => {
@@ -111,27 +110,10 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     return unpaid[0] || null;
   }, [dues]);
 
-  // Compute chronological running balance aligned with useCustomers.ts balance semantics
+  // Display newest entries at top while keeping chronological running balance
   const duesWithRunningBalance = useMemo(() => {
-    const sorted = [...dues].sort(
-      (a, b) => new Date(a.dueDate).getTime() - new Date(b.dueDate).getTime()
-    );
-    let currentBalance = 0;
-    const withBal = sorted.map(d => {
-      if (d.transactionType === 'GIVE') {
-        if (d.status !== 'paid') {
-          currentBalance += d.amountInRupees;
-        }
-      } else {
-        currentBalance -= d.amountInRupees;
-      }
-      return {
-        ...d,
-        runningBalance: currentBalance,
-      };
-    });
-    return withBal.reverse();
-  }, [dues]);
+    return [...partyLedger.rowsWithRunningBalance].reverse();
+  }, [partyLedger]);
 
   const filteredDues = useMemo(() => {
     return duesWithRunningBalance.filter(d => {
@@ -214,7 +196,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   };
 
   const handleSendSmsReminder = () => {
-    const body = constructSmsBody(balance > 0 ? balance : 0);
+    const body = constructSmsBody(effectiveBalance > 0 ? effectiveBalance : 0);
     window.location.href = `sms:${customer.whatsappNumber}?body=${encodeURIComponent(body)}`;
   };
 
@@ -223,7 +205,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
       onOpenQr(latestUnpaidGiveDue);
       return;
     }
-    const fallbackAmount = balance > 0 ? balance : 0;
+    const fallbackAmount = effectiveBalance > 0 ? effectiveBalance : 0;
     const syntheticDue: DueEntity = {
       id: `bal_${customer.id}`,
       userId: customer.userId,
@@ -277,7 +259,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [onClose, isMoreMenuOpen, isEntryModalOpen, isStatementOpen, isEditCustomerOpen, editingDue]);
 
-  const previewMessage = constructWhatsAppMessage(balance > 0 ? balance : 0);
+  const previewMessage = constructWhatsAppMessage(effectiveBalance > 0 ? effectiveBalance : 0);
 
   return (
     <div
@@ -353,10 +335,10 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             {isMoreMenuOpen && (
               <>
                 <div
-                  className="fixed inset-0 z-20"
+                  className="fixed inset-0 z-40"
                   onClick={() => setIsMoreMenuOpen(false)}
                 />
-                <div className="absolute right-1 top-12 z-30 w-52 bg-white text-slate-800 rounded-md shadow-xl border border-slate-200 py-1 text-xs font-semibold">
+                <div className="absolute right-1 top-12 z-50 w-52 bg-white text-slate-800 rounded-md shadow-xl border border-slate-200 py-1 text-xs font-semibold">
                   {onUpdateCustomer && (
                     <button
                       type="button"
@@ -416,12 +398,12 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
         <div className="bg-[#1155CC] px-3 pb-3 pt-0.5 shrink-0">
           <div className="bg-white rounded-md border border-blue-950/10 overflow-hidden shadow-xs">
             {/* Balance Summary Row */}
-            <div className="px-3.5 py-3 flex items-center justify-between gap-3">
-              <div className="min-w-0">
+            <div className="px-3.5 py-3 flex flex-wrap items-center justify-between gap-2.5">
+              <div className="min-w-0 flex-1">
                 <div className="text-xs font-bold text-slate-700">
-                  {balance > 0
+                  {effectiveBalance > 0
                     ? loc(language, 'તમારે લેવાના', 'आपको लेने हैं', 'You will get')
-                    : balance < 0
+                    : effectiveBalance < 0
                     ? loc(language, 'તમારે આપવાના', 'आपको देने हैं', 'You will give')
                     : loc(language, 'હિસાબ ચુકતે', 'हिसाब चुकता', 'Settled up')}
                 </div>
@@ -433,21 +415,67 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                 </div>
               </div>
 
-              <div
-                className={`text-xl sm:text-2xl font-extrabold tabular-nums shrink-0 ${
-                  balance > 0
-                    ? 'text-emerald-600'
-                    : balance < 0
-                    ? 'text-rose-600'
-                    : 'text-slate-600'
-                }`}
-              >
-                ₹{Math.abs(balance).toLocaleString('en-IN')}
+              <div className="flex items-center gap-2 shrink-0 ml-auto">
+                <div
+                  className={`text-xl sm:text-2xl font-extrabold tabular-nums shrink-0 ${
+                    effectiveBalance > 0
+                      ? 'text-emerald-600'
+                      : effectiveBalance < 0
+                      ? 'text-rose-600'
+                      : 'text-slate-600'
+                  }`}
+                >
+                  ₹{Math.abs(effectiveBalance).toLocaleString('en-IN')}
+                </div>
+
+                {effectiveBalance !== 0 && onSettleBalance && !isConfirmSettleOpen && (
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmSettleOpen(true)}
+                    className="px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 text-[11px] font-extrabold whitespace-nowrap transition-colors"
+                  >
+                    {loc(language, 'ચુકતે કરો', 'चुकता करें', 'Settle')}
+                  </button>
+                )}
               </div>
             </div>
 
+            {/* 1-Tap Full Balance Settlement Confirmation Bar */}
+            {effectiveBalance !== 0 && onSettleBalance && isConfirmSettleOpen && (
+              <div className="px-3.5 py-2.5 border-t border-emerald-200 bg-emerald-50 flex flex-wrap items-center justify-between gap-2">
+                <span className="text-xs font-bold text-emerald-900">
+                  {loc(
+                    language,
+                    `સંપૂર્ણ ₹${Math.abs(effectiveBalance).toLocaleString('en-IN')} બાકી હિસાબ ચુકતે (Paid) કરવો છે?`,
+                    `क्या पूरा ₹${Math.abs(effectiveBalance).toLocaleString('en-IN')} बकाया हिसाब चुकता करना है?`,
+                    `Mark full ₹${Math.abs(effectiveBalance).toLocaleString('en-IN')} balance as settled?`
+                  )}
+                </span>
+                <div className="flex items-center gap-1.5 shrink-0">
+                  <button
+                    type="button"
+                    onClick={() => setIsConfirmSettleOpen(false)}
+                    className="px-2.5 py-1.5 rounded-md bg-white border border-slate-300 text-slate-700 text-[11px] font-bold hover:bg-slate-50"
+                  >
+                    {loc(language, 'ના', 'नहीं', 'Cancel')}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      onSettleBalance(customer, effectiveBalance);
+                      setIsConfirmSettleOpen(false);
+                    }}
+                    className="px-3 py-1.5 rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-[11px] font-extrabold inline-flex items-center gap-1"
+                  >
+                    <CheckCircle2 className="w-3.5 h-3.5" />
+                    <span>{loc(language, 'હા, ચુકતે કરો', 'हाँ, चुकता करें', 'Confirm Settle')}</span>
+                  </button>
+                </div>
+              </div>
+            )}
+
             {/* Khatabook Collection Reminder / Due Date Strip */}
-            {balance > 0 && latestUnpaidGiveDue && onUpdateDue && (
+            {effectiveBalance > 0 && latestUnpaidGiveDue && onUpdateDue && (
               <div className="px-3.5 py-2 border-t border-slate-100 bg-slate-50/70 flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0 text-xs text-slate-600">
                   <Calendar className="w-3.5 h-3.5 text-[#1155CC] shrink-0" />
@@ -504,7 +532,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
 
           <button
             type="button"
-            onClick={() => handleSendWhatsAppReminder(balance > 0 ? balance : 0)}
+            onClick={() => handleSendWhatsAppReminder(effectiveBalance > 0 ? effectiveBalance : 0)}
             className="min-h-[56px] py-2 px-1 flex flex-col items-center justify-center gap-1 hover:bg-emerald-50/50 active:bg-emerald-50 transition-colors"
           >
             <MessageCircle className="w-[18px] h-[18px] text-emerald-600" />
@@ -546,7 +574,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
               <div className="flex items-center gap-1.5">
                 <button
                   type="button"
-                  onClick={() => handleCopyMessage(balance > 0 ? balance : 0)}
+                  onClick={() => handleCopyMessage(effectiveBalance > 0 ? effectiveBalance : 0)}
                   className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-white border border-emerald-300 text-[11px] font-semibold text-emerald-700 hover:bg-emerald-50"
                 >
                   {copied ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}

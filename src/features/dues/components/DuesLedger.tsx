@@ -7,10 +7,12 @@ import { EditDueModal } from './EditDueModal';
 import { Search, Plus, AlertCircle } from 'lucide-react';
 import { t, AppLanguage } from '../../../shared/utils/localeStrings';
 import { AnimatedTabs, TabItem } from '../../../shared/components/AnimatedTabs';
+import { GoogleAdBanner } from '../../../shared/components/GoogleAdBanner';
 
 interface DuesLedgerProps {
   userId: string;
   customers: CustomerEntity[];
+  isPro?: boolean;
   onShowQr: (due: DueEntity) => void;
   language: AppLanguage;
   externalFilter?: DueFilter;
@@ -26,6 +28,7 @@ interface DuesLedgerProps {
 export const DuesLedger: React.FC<DuesLedgerProps> = ({
   userId,
   customers,
+  isPro = false,
   onShowQr,
   language,
   externalFilter,
@@ -103,6 +106,9 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
         />
       </div>
 
+      {/* Google AdSense / Sponsored Banner */}
+      <GoogleAdBanner language={language} isPro={isPro} adSlot="ugharani_dues_feed" />
+
       {/* Dues Entries Grid */}
       {dues.length === 0 ? (
         <div className="bg-white rounded-lg border border-slate-200 p-10 text-center shadow-2xs">
@@ -158,11 +164,11 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
         isOpen={isAddModalOpen}
         onClose={() => setIsAddModalOpen(false)}
         onSubmit={(formData) => {
-          addDue(formData);
+          const createdDue = addDue(formData);
           const party = customers.find((c) => c.id === formData.customerId);
           onDueEvent?.({
             kind: 'entry_added',
-            customerName: party?.name || 'Party',
+            customerName: party?.name || formData.customerName || createdDue.customerName || 'Party',
             amount: formData.amountInRupees,
             transactionType: formData.transactionType,
           });

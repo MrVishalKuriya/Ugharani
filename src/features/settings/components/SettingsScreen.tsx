@@ -24,7 +24,8 @@ import {
   Sparkles,
   FileCheck,
   Phone,
-  Pencil
+  Pencil,
+  CreditCard
 } from 'lucide-react';
 import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { SpotlightCard } from '../../../shared/components/SpotlightCard';
@@ -35,6 +36,7 @@ interface SettingsScreenProps {
   language: AppLanguage;
   onLanguageChange: (lang: AppLanguage) => void;
   onOpenAccountSwitcher: () => void;
+  onOpenBusinessCard?: () => void;
   onOpenProModal?: () => void;
   onTriggerSync?: () => void;
   isSyncing?: boolean;
@@ -53,6 +55,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   language,
   onLanguageChange,
   onOpenAccountSwitcher,
+  onOpenBusinessCard,
   onOpenProModal,
   onTriggerSync,
   isSyncing = false,
@@ -63,7 +66,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onSignOut,
   securityPin,
   onUpdateSecurityPin,
-  onLockApp,
 }) => {
   const [displayName, setDisplayName] = useState(currentUser.displayName || '');
   const [phoneNumber, setPhoneNumber] = useState(
@@ -79,7 +81,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [quickPhoneError, setQuickPhoneError] = useState<string | null>(null);
   const [phoneSavedBanner, setPhoneSavedBanner] = useState<string | null>(null);
   const [savedSuccess, setSavedSuccess] = useState(false);
-  const [backupMessage, setBackupMessage] = useState<string | null>(null);
+  const [backupMessage, setBackupMessage] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
+  const [isPinFormOpen, setIsPinFormOpen] = useState(false);
+  const [pinInput, setPinInput] = useState('');
+  const [pinNotice, setPinNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const phoneFieldRef = useRef<HTMLInputElement | null>(null);
 
@@ -91,6 +96,36 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setBusinessName(currentUser.businessName || '');
     setVpa(currentUser.upiVpa || currentUser.upiId || '');
   }, [currentUser]);
+
+  const handleSavePin = (e: React.FormEvent) => {
+    e.preventDefault();
+    const digits = pinInput.replace(/\D/g, '');
+    if (digits.length !== 4) {
+      setPinNotice({
+        tone: 'error',
+        text: loc(
+          language,
+          'કૃપા કરીને બરાબર ૪ અંકનો PIN દાખલ કરો.',
+          'कृपया ठीक ४ अंकों का PIN दर्ज करें।',
+          'Please enter exactly 4 digits.'
+        ),
+      });
+      return;
+    }
+    onUpdateSecurityPin?.(digits);
+    setPinInput('');
+    setIsPinFormOpen(false);
+    setPinNotice({
+      tone: 'success',
+      text: loc(
+        language,
+        '૪-અંકનો સિક્યોરિટી PIN સફળતાપૂર્વક સેટ થયો!',
+        '४-अंकीय सुरक्षा PIN सफलतापूर्वक सेट हुआ!',
+        '4-digit security PIN saved successfully!'
+      ),
+    });
+    setTimeout(() => setPinNotice(null), 3500);
+  };
 
   const handleExportBackup = () => {
     try {
@@ -105,17 +140,21 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       link.click();
       document.body.removeChild(link);
       URL.revokeObjectURL(url);
-      setBackupMessage(
-        loc(
+      setBackupMessage({
+        tone: 'success',
+        text: loc(
           language,
           'બેકઅપ ફાઈલ સફળતાપૂર્વક ડાઉનલોડ થઈ ગઈ!',
           'बैकअप फाइल सफलतापूर्वक डाउनलोड हो गई!',
           'Backup JSON downloaded successfully!'
-        )
-      );
+        ),
+      });
       setTimeout(() => setBackupMessage(null), 4000);
     } catch (err: any) {
-      alert('Export error: ' + err.message);
+      setBackupMessage({
+        tone: 'error',
+        text: `Export error: ${err?.message || 'Unable to export backup'}`,
+      });
     }
   };
 
@@ -129,14 +168,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       if (content) {
         const res = db.importFullDatabaseJson(content);
         if (res.success) {
-          setBackupMessage(res.message);
+          setBackupMessage({ tone: 'success', text: res.message });
           if (onTriggerSync) onTriggerSync();
-          setTimeout(() => {
-            setBackupMessage(null);
-            window.location.reload();
-          }, 1500);
+          setTimeout(() => setBackupMessage(null), 4000);
         } else {
-          alert(res.message);
+          setBackupMessage({ tone: 'error', text: res.message });
         }
       }
     };
@@ -392,6 +428,33 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </SpotlightCard>
 
+      {/* Khatabook Digital Business Card Launcher */}
+      {onOpenBusinessCard && (
+        <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-md bg-blue-50 border border-blue-200 text-[#1155CC] flex items-center justify-center shrink-0">
+              <CreditCard className="w-5 h-5" />
+            </div>
+            <div className="min-w-0">
+              <h4 className="font-bold text-slate-900 text-sm">
+                {loc(language, 'ડિજિટલ બિઝનેસ / વિઝિટિંગ કાર્ડ', 'डिजिटल बिज़नेस / विज़िटिंग कार्ड', 'Digital Business Visiting Card')}
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5 truncate">
+                {loc(language, 'તમારી દુકાનનું નામ, ફોન અને UPI ID WhatsApp પર શેર કરો', 'अपनी दुकान का नाम, फोन और UPI ID WhatsApp पर शेयर करें', 'Preview & share your shop card with Phone & UPI ID')}
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={onOpenBusinessCard}
+            className="min-h-[40px] px-4 rounded-md bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-extrabold whitespace-nowrap transition-colors shrink-0"
+          >
+            {loc(language, 'કાર્ડ જુઓ / શેર કરો', 'कार्ड देखें / शेयर करें', 'Open Card')}
+          </button>
+        </div>
+      )}
+
       {/* Dedicated Cloud Auto-Sync Master Switch */}
       <SpotlightCard
         variant={isCloudSyncEnabled ? 'emerald' : 'default'}
@@ -564,6 +627,48 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </SpotlightCard>
 
+      {/* Google AdSense / Google Ads Publisher ID Settings Card */}
+      <SpotlightCard variant="default" className="p-5 shadow-xs border-slate-200">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0">
+              <Sparkles className="w-6 h-6" />
+            </div>
+            <div>
+              <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                {loc(language, 'ગૂગલ એડ્સ પબ્લિશર સેટિંગ્સ (Google Ads)', 'गूगल विज्ञापन प्रकाशक सेटिंग्स', 'Google Ads AdSense Setup')}
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {loc(
+                  language,
+                  'તમારો AdSense Publisher ID (ca-pub-...) દાખલ કરો અથવા પ્રો પ્લાન સાથે જાહેરાત મુક્ત રહો.',
+                  'अपना AdSense Publisher ID (ca-pub-...) दर्ज करें।',
+                  'Configure your Google AdSense Publisher ID (ca-pub-...) for live monetization.'
+                )}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-auto">
+            <input
+              type="text"
+              defaultValue={
+                (typeof window !== 'undefined' && localStorage.getItem('ugharani_adsense_pub_id')) ||
+                'ca-pub-3940256099942544'
+              }
+              onChange={e => {
+                const val = e.target.value.trim();
+                if (typeof window !== 'undefined') {
+                  localStorage.setItem('ugharani_adsense_pub_id', val || 'ca-pub-3940256099942544');
+                }
+              }}
+              placeholder="ca-pub-XXXXXXXXXXXXXXXX"
+              className="px-3 py-2 text-xs font-mono border border-slate-300 rounded-md bg-white text-slate-900 w-44 sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+            />
+          </div>
+        </div>
+      </SpotlightCard>
+
       {/* Language Preferences Card */}
       <SpotlightCard variant="default" className="p-6 shadow-xs">
         <div className="flex items-center gap-2 mb-3">
@@ -711,12 +816,68 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         </div>
 
-        {/* PIN Configuration Form */}
-        <div className="pt-1">
-          {securityPin ? (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-emerald-50/60 border border-emerald-200/80">
+        {/* PIN Configuration Form (Inline — zero browser prompts) */}
+        <div className="pt-1 space-y-2.5">
+          {pinNotice && (
+            <div
+              className={`p-3 rounded-md text-xs font-bold border ${
+                pinNotice.tone === 'success'
+                  ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                  : 'bg-rose-50 text-rose-700 border-rose-200'
+              }`}
+            >
+              {pinNotice.text}
+            </div>
+          )}
+
+          {isPinFormOpen ? (
+            <form
+              onSubmit={handleSavePin}
+              className="p-3.5 rounded-md bg-blue-50/70 border border-blue-200 space-y-3"
+            >
+              <div className="flex items-center justify-between">
+                <label className="text-xs font-bold text-slate-800">
+                  {securityPin
+                    ? loc(language, 'નવો ૪-અંકનો PIN દાખલ કરો', 'नया ४-अंकीय PIN दर्ज करें', 'Enter New 4-Digit PIN')
+                    : loc(language, '૪-અંકનો સુરક્ષા PIN સેટ કરો', '४-अंकीय सुरक्षा PIN सेट करें', 'Set 4-Digit Security PIN')}
+                </label>
+                <span className="text-[11px] font-bold text-slate-500 tabular-nums">
+                  {pinInput.length}/4
+                </span>
+              </div>
+              <input
+                type="password"
+                inputMode="numeric"
+                maxLength={4}
+                autoFocus
+                value={pinInput}
+                onChange={e => setPinInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                placeholder="••••"
+                className="w-full px-3.5 py-2.5 rounded-md border border-slate-300 bg-white text-center text-xl font-extrabold tracking-[0.6em] tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+              />
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsPinFormOpen(false);
+                    setPinInput('');
+                  }}
+                  className="min-h-[40px] rounded-md border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 text-xs font-bold"
+                >
+                  {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
+                </button>
+                <button
+                  type="submit"
+                  className="min-h-[40px] rounded-md bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-extrabold"
+                >
+                  {loc(language, 'PIN સાચવો', 'PIN सहेजें', 'Save PIN')}
+                </button>
+              </div>
+            </form>
+          ) : securityPin ? (
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-md bg-emerald-50/70 border border-emerald-200">
               <div className="flex items-center gap-2">
-                <ShieldCheck size={18} className="text-emerald-600" />
+                <ShieldCheck size={18} className="text-[#15803D] shrink-0" />
                 <span className="text-xs font-bold text-emerald-900">
                   {loc(language, 'સિક્યોરિટી પિન સુરક્ષા ચાલુ છે', 'सुरक्षा पिन सुरक्षा चालू है', 'App PIN Protection Enabled')}
                 </span>
@@ -725,15 +886,11 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    const newPin = window.prompt(loc(language, 'નવો ૪-અંકનો સુરક્ષા PIN દાખલ કરો:', 'नया ४-अंकीय सुरक्षा PIN दर्ज करें:', 'Enter new 4-digit PIN:'));
-                    if (newPin && newPin.trim().length === 4) {
-                      onUpdateSecurityPin?.(newPin.trim());
-                      alert(loc(language, 'PIN સફળતાપૂર્વક બદલાઈ ગયો!', 'PIN सफलतापूर्वक अपडेट किया गया!', 'PIN updated successfully!'));
-                    } else if (newPin !== null) {
-                      alert(loc(language, 'PIN ૪ અંકનો હોવો જરૂરી છે.', 'PIN ४ अंकों का होना चाहिए।', 'PIN must be 4 digits.'));
-                    }
+                    setPinInput('');
+                    setPinNotice(null);
+                    setIsPinFormOpen(true);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-semibold active:scale-95 transition-all"
+                  className="min-h-[38px] px-3 rounded-md border border-emerald-300 bg-white hover:bg-emerald-50 text-emerald-800 text-xs font-bold transition-colors"
                 >
                   {loc(language, 'PIN બદલો', 'PIN बदलें', 'Change PIN')}
                 </button>
@@ -741,15 +898,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   type="button"
                   onClick={() => {
                     onUpdateSecurityPin?.(null);
+                    setPinNotice({
+                      tone: 'success',
+                      text: loc(language, 'PIN લૉક બંધ કરવામાં આવ્યો.', 'PIN लॉक बंद किया गया।', 'PIN lock disabled.'),
+                    });
+                    setTimeout(() => setPinNotice(null), 3000);
                   }}
-                  className="px-3 py-1.5 rounded-xl border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 text-xs font-semibold active:scale-95 transition-all"
+                  className="min-h-[38px] px-3 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-[#D92D20] text-xs font-bold transition-colors"
                 >
                   {loc(language, 'PIN બંધ કરો', 'PIN हटाएं', 'Disable PIN')}
                 </button>
               </div>
             </div>
           ) : (
-            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200">
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 p-3.5 rounded-md bg-slate-50 border border-slate-200">
               <span className="text-xs text-slate-600 font-medium">
                 {loc(
                   language,
@@ -758,21 +920,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   'Protect your ledger from unauthorized access with a 4-digit PIN.'
                 )}
               </span>
-              <MagneticButton
+              <button
                 type="button"
                 onClick={() => {
-                  const pin = window.prompt(loc(language, '૪-અંકનો સિક્યોરિટી પિન લખો (દા.ત. 1234):', '४-अंकीय सुरक्षा पिन दर्ज करें (उदा. 1234):', 'Enter a 4-digit PIN (e.g. 1234):'));
-                  if (pin && pin.trim().length === 4) {
-                    onUpdateSecurityPin?.(pin.trim());
-                    alert(loc(language, 'સિક્યોરિટી પિન સફળતાપૂર્વક સેટ થયો!', 'सुरक्षा पिन सफलतापूर्वक सेट हुआ!', 'PIN successfully set!'));
-                  } else if (pin !== null) {
-                    alert(loc(language, 'કૃપા કરીને બરાબર ૪ અંક દાખલ કરો.', 'कृपया ठीक ४ अंक दर्ज करें।', 'Please enter exactly 4 digits.'));
-                  }
+                  setPinInput('');
+                  setPinNotice(null);
+                  setIsPinFormOpen(true);
                 }}
-                className="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs shadow-md transition-all shrink-0 active:scale-95"
+                className="min-h-[40px] px-4 rounded-md bg-[#1155CC] hover:bg-blue-700 text-white font-bold text-xs shadow-xs transition-colors shrink-0 whitespace-nowrap"
               >
                 + {loc(language, 'નવો PIN સેટ કરો', 'नया PIN सेट करें', 'Set 4-digit PIN')}
-              </MagneticButton>
+              </button>
             </div>
           )}
         </div>
@@ -811,8 +969,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
 
         {backupMessage && (
-          <div className="p-3 rounded-xl bg-emerald-50 text-emerald-800 text-xs font-semibold border border-emerald-200">
-            {backupMessage}
+          <div
+            className={`p-3 rounded-md text-xs font-bold border ${
+              backupMessage.tone === 'success'
+                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                : 'bg-rose-50 text-rose-700 border-rose-200'
+            }`}
+          >
+            {backupMessage.text}
           </div>
         )}
 

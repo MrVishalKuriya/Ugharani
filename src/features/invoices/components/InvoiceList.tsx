@@ -9,22 +9,15 @@ import {
   FileText,
   Plus,
   Search,
-  Filter,
   CheckCircle2,
   Clock,
   AlertTriangle,
   Eye,
   Trash2,
-  DollarSign,
-  TrendingUp,
-  TrendingDown,
-  Building2,
   Share2,
   Pencil,
 } from 'lucide-react';
-import { SpotlightCard } from '../../../shared/components/SpotlightCard';
 import { CountUp } from '../../../shared/components/CountUp';
-import { MagneticButton } from '../../../shared/components/MagneticButton';
 import { AnimatedTabs, TabItem } from '../../../shared/components/AnimatedTabs';
 import { triggerConfetti } from '../../../shared/utils/confetti';
 
@@ -102,7 +95,7 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
   const shareViaWhatsApp = (inv: InvoiceEntity) => {
     const displayName = formatPartyName(inv.partyName, language);
     const text =
-      `*🧾 શ્રી ${merchant.businessName}*\n` +
+      `*🧾 ${merchant.businessName}*\n` +
       `*ઇન્વૉઇસ:* #${inv.invoiceNumber}\n` +
       `*તારીખ:* ${inv.invoiceDate}\n` +
       `*ગ્રાહક:* ${displayName}\n` +
@@ -114,34 +107,34 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
     window.open(url, '_blank');
   };
 
-  const getStatusBadge = (status: InvoiceEntity['status']) => {
+  const getStatusText = (status: InvoiceEntity['status']) => {
     switch (status) {
       case 'PAID':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
             <CheckCircle2 size={12} />
-            <span>{loc(language, 'ચુકવાઈ ગયું (Paid)', 'पूर्ण (Paid)', 'Paid')}</span>
+            <span>{loc(language, 'ચુકતે', 'पूर्ण', 'Paid')}</span>
           </span>
         );
       case 'PARTIAL':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-amber-50 text-amber-700 border border-amber-200">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-amber-700">
             <Clock size={12} />
-            <span>{loc(language, 'અંશતઃ (Partial)', 'आंशिक (Partial)', 'Partial')}</span>
+            <span>{loc(language, 'અંશતઃ', 'आंशिक', 'Partial')}</span>
           </span>
         );
       case 'OVERDUE':
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 animate-pulse">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#D92D20]">
             <AlertTriangle size={12} />
-            <span>{loc(language, 'મુદત વીતી ગઈ (Overdue)', 'अतिदेय (Overdue)', 'Overdue')}</span>
+            <span>{loc(language, 'મુદત વીતી', 'अतिदेय', 'Overdue')}</span>
           </span>
         );
       default:
         return (
-          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-50 text-blue-700 border border-blue-200">
+          <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#1155CC]">
             <Clock size={12} />
-            <span>{loc(language, 'બાકી (Unpaid)', 'बकाया (Unpaid)', 'Unpaid')}</span>
+            <span>{loc(language, 'બાકી', 'बकाया', 'Unpaid')}</span>
           </span>
         );
     }
@@ -157,111 +150,92 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
   ];
 
   return (
-    <div className="space-y-5 animate-fadeIn">
-      {/* Top ERP Financial Metric Cards with Spotlight & CountUp */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
-        <SpotlightCard variant="emerald" className="p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {loc(language, 'કુલ વેચાણ (Sales)', 'कुल बिक्री (Sales)', 'Total Sales')}
-            </p>
-            <div className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-              <CountUp value={metrics.totalSales} prefix="₹" />
-            </div>
-            <p className="text-[11px] text-emerald-600 font-semibold mt-0.5 flex items-center gap-0.5">
-              <TrendingUp size={12} />
-              <span>{loc(language, 'વેચાણ બિલ', 'बिक्री राजस्व', 'Sales Revenue')}</span>
-            </p>
+    <div className="space-y-3.5 animate-fadeIn">
+      {/* Top 4 Financial Metric Cards */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5 shadow-2xs">
+          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
+            {loc(language, 'કુલ વેચાણ', 'कुल बिक्री', 'Total Sales')}
+          </p>
+          <div className="text-lg sm:text-2xl font-extrabold text-slate-900 mt-1 tabular-nums">
+            <CountUp value={metrics.totalSales} prefix="₹" />
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-emerald-50 text-emerald-600 flex items-center justify-center font-bold">
-            <TrendingUp size={22} />
-          </div>
-        </SpotlightCard>
+          <p className="text-[11px] text-[#15803D] font-semibold mt-0.5 truncate">
+            {loc(language, 'વેચાણ બિલ', 'बिक्री राजस्व', 'Sales Billing')}
+          </p>
+        </div>
 
-        <SpotlightCard variant="blue" className="p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {loc(language, 'લેવાની બાકી રકમ', 'कुल लेना है (Receivables)', 'Receivables')}
-            </p>
-            <div className="text-xl sm:text-2xl font-black text-emerald-600 mt-1">
-              <CountUp value={metrics.totalReceivables} prefix="₹" />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              {metrics.pendingInvoicesCount} {loc(language, 'બાકી બિલો', 'लंबित बिल', 'Pending')}
-            </p>
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5 shadow-2xs">
+          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
+            {loc(language, 'લેવાના બાકી', 'कुल लेना है', 'Receivables')}
+          </p>
+          <div className="text-lg sm:text-2xl font-extrabold text-[#1155CC] mt-1 tabular-nums">
+            <CountUp value={metrics.totalReceivables} prefix="₹" />
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-blue-50 text-blue-600 flex items-center justify-center font-bold">
-            <DollarSign size={22} />
-          </div>
-        </SpotlightCard>
+          <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums">
+            {metrics.pendingInvoicesCount} {loc(language, 'બાકી બિલ', 'लंबित बिल', 'pending')}
+          </p>
+        </div>
 
-        <SpotlightCard variant="rose" className="p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {loc(language, 'મુદત વીતેલી રકમ', 'अतिदेय राशि', 'Overdue Amount')}
-            </p>
-            <div className="text-xl sm:text-2xl font-black text-rose-600 mt-1">
-              <CountUp value={metrics.overdueReceivables} prefix="₹" />
-            </div>
-            <p className="text-[11px] text-rose-500 font-semibold mt-0.5 flex items-center gap-0.5">
-              <AlertTriangle size={12} />
-              <span>{metrics.overdueInvoicesCount} {loc(language, 'બિલ મુદત બહાર', 'बिल अतिदेय', 'Overdue bills')}</span>
-            </p>
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5 shadow-2xs">
+          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
+            {loc(language, 'મુદત વીતેલ', 'अतिदेय राशि', 'Overdue')}
+          </p>
+          <div className="text-lg sm:text-2xl font-extrabold text-[#D92D20] mt-1 tabular-nums">
+            <CountUp value={metrics.overdueReceivables} prefix="₹" />
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-rose-50 text-rose-600 flex items-center justify-center font-bold">
-            <Clock size={22} />
-          </div>
-        </SpotlightCard>
+          <p className="text-[11px] text-[#D92D20] font-semibold mt-0.5 tabular-nums">
+            {metrics.overdueInvoicesCount} {loc(language, 'મુદત બહાર', 'अतिदेय बिल', 'overdue bills')}
+          </p>
+        </div>
 
-        <SpotlightCard variant="default" className="p-4 flex items-center justify-between shadow-xs">
-          <div>
-            <p className="text-xs font-bold text-slate-500 uppercase tracking-wider">
-              {loc(language, 'કુલ ખરીદી (Purchases)', 'कुल खरीद (Purchases)', 'Total Purchases')}
-            </p>
-            <div className="text-xl sm:text-2xl font-black text-slate-800 mt-1">
-              <CountUp value={metrics.totalPurchases} prefix="₹" />
-            </div>
-            <p className="text-[11px] text-slate-400 mt-0.5">
-              {loc(language, 'ચૂકવવાની રકમ:', 'देय राशि:', 'Payables:')} ₹{metrics.totalPayables.toLocaleString('en-IN')}
-            </p>
+        <div className="bg-white rounded-lg border border-slate-200 p-3.5 shadow-2xs">
+          <p className="text-[11px] font-bold text-slate-500 uppercase tracking-wider truncate">
+            {loc(language, 'કુલ ખરીદી', 'कुल खरीद', 'Purchases')}
+          </p>
+          <div className="text-lg sm:text-2xl font-extrabold text-slate-800 mt-1 tabular-nums">
+            <CountUp value={metrics.totalPurchases} prefix="₹" />
           </div>
-          <div className="w-11 h-11 rounded-2xl bg-indigo-50 text-indigo-700 flex items-center justify-center font-bold">
-            <TrendingDown size={22} />
-          </div>
-        </SpotlightCard>
+          <p className="text-[11px] text-slate-500 mt-0.5 tabular-nums truncate">
+            {loc(language, 'બાકી:', 'देय:', 'Payables:')} ₹{metrics.totalPayables.toLocaleString('en-IN')}
+          </p>
+        </div>
       </div>
 
       {/* Action Header & Filters */}
-      <SpotlightCard variant="default" className="p-4 sm:p-5 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-          <div>
-            <h2 className="text-lg font-extrabold text-slate-900 flex items-center gap-2">
-              <FileText className="w-5 h-5 text-blue-600" />
-              <span>{loc(language, 'ઇન્વૉઇસ અને જીએસટી બિલિંગ રજિસ્ટર', 'इनवॉइस एवं जीएसटी बिलिंग रजिस्टर', 'Invoices & GST Billing Ledger')}</span>
+      <div className="bg-white rounded-lg border border-slate-200 p-3.5 sm:p-4 shadow-2xs space-y-3">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div className="min-w-0">
+            <h2 className="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+              <FileText className="w-4 h-4 text-[#1155CC] shrink-0" />
+              <span className="truncate">
+                {loc(language, 'ઇન્વૉઇસ અને જીએસટી બિલિંગ', 'इनवॉइस एवं जीएसटी बिलिंग', 'Invoices & GST Billing')}
+              </span>
             </h2>
             <p className="text-xs text-slate-500 mt-0.5">
               {loc(
                 language,
-                'વેચાણ, ખરીદી, GST ટેક્સ અને લાઇન-આઇટમ હિસાબનું સંપૂર્ણ ERP મેનેજમેન્ટ',
-                'बिक्री, खरीद, GST टैक्स एवं लाइन-आइटम हिसाब का संपूर्ण ERP प्रबंधन',
-                'Enterprise structured billing with GST line items & auto-sync to Khata'
+                'વેચાણ, ખરીદી અને GST બિલ ઓટોમેટિક ખાતાવહી સાથે જોડાયેલ',
+                'बिक्री, खरीद और GST बिल सीधे खाताबुक से जुड़े',
+                'GST billing & receipts synced directly with your Khata ledger'
               )}
             </p>
           </div>
 
-          <MagneticButton
+          <button
+            type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-2xl text-xs sm:text-sm font-bold shadow-md hover:shadow-lg transition-all"
+            className="min-h-[42px] inline-flex items-center justify-center gap-1.5 px-4 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs sm:text-sm font-bold shadow-xs whitespace-nowrap transition-colors shrink-0"
           >
-            <Plus size={17} />
+            <Plus size={16} />
             <span>{loc(language, 'નવું ઇન્વૉઇસ બનાવો', 'नया इनवॉइस बनाएं', 'New Invoice')}</span>
-          </MagneticButton>
+          </button>
         </div>
 
-        {/* Filter Chips & Search Bar */}
-        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 pt-2 border-t border-slate-100">
+        {/* Search & Filter Tabs */}
+        <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-2.5 pt-2.5 border-t border-slate-100">
           <div className="relative flex-1 max-w-md">
-            <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <Search size={15} className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
             <input
               type="text"
               value={searchQuery}
@@ -272,147 +246,149 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                 'इनवॉइस #, पार्टी का नाम या फोन खोजें...',
                 'Search by Invoice #, Party Name or Phone...'
               )}
-              className="w-full pl-9 pr-4 py-2 bg-slate-50 rounded-xl border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+              className="w-full pl-9 pr-3.5 py-2 bg-slate-50 rounded-md border border-slate-200 text-xs focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
             />
           </div>
 
-          <AnimatedTabs
-            tabs={filterTabs}
-            activeTab={filter}
-            onChange={newTab => setFilter(newTab as any)}
-          />
+          <div className="overflow-x-auto scrollbar-none">
+            <AnimatedTabs
+              tabs={filterTabs}
+              activeTab={filter}
+              onChange={newTab => setFilter(newTab as any)}
+            />
+          </div>
         </div>
-      </SpotlightCard>
+      </div>
 
-      {/* Invoice Data Table / Card Grid */}
+      {/* Invoice Ledger List */}
       {invoices.length === 0 ? (
-        <div className="bg-white/85 backdrop-blur-md rounded-3xl p-12 text-center border border-slate-200 shadow-xs">
-          <FileText className="w-12 h-12 text-slate-300 mx-auto mb-3" />
-          <h3 className="text-base font-bold text-slate-700">
+        <div className="bg-white rounded-lg p-10 text-center border border-slate-200 shadow-2xs">
+          <FileText className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
+          <h3 className="text-sm font-bold text-slate-800">
             {loc(language, 'કોઈ ઇન્વૉઇસ મળ્યું નથી', 'कोई इनवॉइस नहीं मिला', 'No Invoices Found')}
           </h3>
-          <p className="text-xs text-slate-400 mt-1 max-w-sm mx-auto">
+          <p className="text-xs text-slate-500 mt-1 max-w-sm mx-auto">
             {loc(
               language,
-              'નવું GST ઇન્વૉઇસ અથવા બિલ બનાવવા માટે ઉપર આપેલ "નવું ઇન્વૉઇસ બનાવો" બટન દબાવો.',
-              'नया GST इनवॉइस या बिल बनाने के लिए ऊपर दिए गए "नया इनवॉइस बनाएं" बटन पर क्लिक करें।',
-              'Create your first invoice with GST calculations and auto-sync with customer Khata.'
+              'નવું GST ઇન્વૉઇસ અથવા બિલ બનાવવા માટે "નવું ઇન્વૉઇસ બનાવો" બટન દબાવો.',
+              'नया GST इनवॉइस या बिल बनाने के लिए "नया इनवॉइस बनाएं" बटन पर क्लिक करें।',
+              'Create your first GST invoice and automatically sync it with your party Khata.'
             )}
           </p>
           <button
+            type="button"
             onClick={() => setIsCreateOpen(true)}
-            className="mt-4 px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white text-xs font-bold rounded-xl shadow-md transition-all active:scale-95"
+            className="mt-4 min-h-[42px] px-4 bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-bold rounded-md shadow-xs transition-colors"
           >
             + {loc(language, 'પ્રથમ ઇન્વૉઇસ બનાવો', 'पहला इनवॉइस बनाएं', 'Create First Invoice')}
           </button>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="bg-white rounded-lg border border-slate-200 divide-y divide-slate-100 overflow-hidden shadow-2xs">
           {invoices.map(inv => {
             const isSale = inv.type === 'SALE';
             const partyDisplayName = formatPartyName(inv.partyName, language);
             return (
-              <SpotlightCard
+              <div
                 key={inv.id}
-                variant={inv.status === 'PAID' ? 'emerald' : inv.status === 'OVERDUE' ? 'rose' : 'blue'}
-                className="p-4 transition-all flex flex-col md:flex-row md:items-center justify-between gap-4"
+                className="p-3.5 sm:p-4 hover:bg-slate-50/70 transition-colors flex flex-col md:flex-row md:items-center justify-between gap-3"
               >
-                {/* Left: Invoice info & Party */}
-                <div className="flex items-start gap-3.5">
+                {/* Left: Invoice Info */}
+                <div className="flex items-start gap-3 min-w-0 flex-1">
                   <div
-                    className={`w-11 h-11 rounded-2xl flex items-center justify-center font-bold shrink-0 ${
-                      isSale ? 'bg-emerald-50 text-emerald-700' : 'bg-indigo-50 text-indigo-700'
+                    className={`w-10 h-10 rounded-md flex items-center justify-center font-bold shrink-0 border ${
+                      isSale
+                        ? 'bg-emerald-50 border-emerald-200 text-[#15803D]'
+                        : 'bg-blue-50 border-blue-200 text-[#1155CC]'
                     }`}
                   >
-                    <FileText size={20} />
+                    <FileText size={18} />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-mono font-bold text-sm text-slate-900">
+                      <span className="font-mono font-bold text-xs text-slate-900">
                         #{inv.invoiceNumber}
                       </span>
-                      <span
-                        className={`text-[10px] font-bold px-2 py-0.5 rounded-md ${
-                          isSale ? 'bg-emerald-100 text-emerald-800' : 'bg-indigo-100 text-indigo-800'
-                        }`}
-                      >
-                        {isSale ? loc(language, 'વેચાણ', 'बिक्री', 'SALE') : loc(language, 'ખરીદી', 'खरीद', 'PURCHASE')}
+                      <span className="text-[11px] font-bold text-slate-500">
+                        · {isSale ? loc(language, 'વેચાણ', 'बिक्री', 'SALE') : loc(language, 'ખરીદી', 'खरीद', 'PURCHASE')}
                       </span>
-                      {getStatusBadge(inv.status)}
+                      <span aria-hidden="true" className="text-slate-300">·</span>
+                      {getStatusText(inv.status)}
                     </div>
 
-                    <h4 className="font-bold text-slate-900 text-sm mt-1">{partyDisplayName}</h4>
-                    <p className="text-xs text-slate-500 flex items-center gap-2 mt-0.5">
-                      <span>{loc(language, 'તારીખ:', 'तारीख:', 'Date:')} {inv.invoiceDate}</span>
-                      <span>•</span>
+                    <h4 className="font-bold text-slate-900 text-sm mt-0.5 truncate">{partyDisplayName}</h4>
+                    <p className="text-[11px] text-slate-500 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5 tabular-nums">
+                      <span>{inv.invoiceDate}</span>
+                      <span aria-hidden="true">·</span>
                       <span>{loc(language, 'મુદત:', 'अंतिम तिथि:', 'Due:')} {inv.dueDate}</span>
-                      <span>•</span>
+                      <span aria-hidden="true">·</span>
                       <span>{inv.lineItems.length} {loc(language, 'આઇટમ્સ', 'आइटम', 'items')}</span>
                     </p>
                   </div>
                 </div>
 
                 {/* Right: Amounts & Actions */}
-                <div className="flex items-center justify-between md:justify-end gap-4 border-t md:border-t-0 pt-3 md:pt-0">
-                  <div className="text-left md:text-right">
-                    <p className="text-xs text-slate-400 font-medium">{loc(language, 'કુલ રકમ', 'कुल राशि', 'Total')}</p>
-                    <div className="text-base font-black text-slate-900">
+                <div className="flex flex-wrap items-center justify-between md:justify-end gap-2.5 sm:gap-3 border-t border-slate-100 md:border-t-0 pt-2.5 md:pt-0">
+                  <div className="text-left md:text-right shrink-0">
+                    <div className="text-base font-extrabold text-slate-900 tabular-nums">
                       <CountUp value={inv.totalAmount} prefix="₹" />
                     </div>
-                    <div className="text-[11px] font-semibold text-rose-600">
-                      {loc(language, 'બાકી:', 'बकाया:', 'Due:')} <CountUp value={inv.balanceDue} prefix="₹" />
-                    </div>
+                    {inv.balanceDue > 0 && (
+                      <div className="text-[11px] font-bold text-[#D92D20] tabular-nums">
+                        {loc(language, 'બાકી:', 'बकाया:', 'Due:')} ₹{inv.balanceDue.toLocaleString('en-IN')}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="flex items-center gap-1.5">
-                    {/* View Button */}
+                  <div className="flex flex-wrap items-center gap-1 shrink-0 ml-auto md:ml-0">
                     <button
+                      type="button"
                       onClick={() => setSelectedInvoiceForView(inv)}
                       title={loc(language, 'બિલ જુઓ', 'बिल देखें', 'View / Print')}
-                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
                     >
-                      <Eye size={16} />
+                      <Eye size={15} />
                     </button>
 
-                    {/* Edit Button */}
                     <button
+                      type="button"
                       onClick={() => setEditingInvoice(inv)}
                       title={loc(language, 'ઇન્વૉઇસ સુધારો', 'इनवॉइस संपादित करें', 'Edit Invoice')}
-                      className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md bg-slate-100 hover:bg-slate-200 text-slate-700 flex items-center justify-center transition-colors"
                     >
-                      <Pencil size={15} />
+                      <Pencil size={14} />
                     </button>
 
-                    {/* WhatsApp Button */}
                     <button
+                      type="button"
                       onClick={() => shareViaWhatsApp(inv)}
                       title={loc(language, 'WhatsApp પર શેર કરો', 'WhatsApp पर साझा करें', 'Share via WhatsApp')}
-                      className="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-700 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md bg-emerald-50 hover:bg-emerald-100 text-[#15803D] flex items-center justify-center transition-colors"
                     >
-                      <Share2 size={16} />
+                      <Share2 size={15} />
                     </button>
 
-                    {/* Settle / Pay Button */}
                     {inv.balanceDue > 0 && (
                       <button
+                        type="button"
                         onClick={() => handleOpenSettle(inv)}
-                        className="px-3 py-1.5 rounded-xl bg-blue-50 hover:bg-blue-100 text-blue-700 text-xs font-bold active:scale-95 transition-all"
+                        className="min-h-[36px] px-2.5 rounded-md bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1155CC] text-xs font-bold whitespace-nowrap transition-colors"
                       >
-                        {loc(language, 'ચુકવણી જમા', 'भुगतान जमा', 'Record Payment')}
+                        {loc(language, 'જમા', 'जमा', 'Pay')}
                       </button>
                     )}
 
-                    {/* Delete Button */}
                     <button
+                      type="button"
                       onClick={() => handleDelete(inv.id, inv.invoiceNumber)}
                       title={loc(language, 'ડિલીટ', 'हटाएं', 'Delete')}
-                      className="p-2 rounded-xl hover:bg-rose-50 text-slate-400 hover:text-rose-600 active:scale-95 transition-all"
+                      className="w-9 h-9 rounded-md hover:bg-rose-50 text-slate-400 hover:text-[#D92D20] flex items-center justify-center transition-colors"
                     >
                       <Trash2 size={15} />
                     </button>
                   </div>
                 </div>
-              </SpotlightCard>
+              </div>
             );
           })}
         </div>
@@ -477,20 +453,20 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
           onClick={e => {
             if (e.target === e.currentTarget) setSettlingInvoice(null);
           }}
-          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+          className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-slate-900/60 backdrop-blur-[2px] animate-fadeIn"
         >
-          <div className="bg-white rounded-t-3xl sm:rounded-3xl p-5 sm:p-6 w-full max-w-md shadow-2xl border border-slate-200">
-            <h3 className="font-bold text-slate-900 text-base mb-1">
-              {loc(language, 'ચુકવણી જમા કરો (Record Payment)', 'भुगतान दर्ज करें (Record Payment)', 'Record Payment')}
+          <div className="bg-white rounded-t-lg sm:rounded-lg p-5 w-full max-w-md shadow-2xl border border-slate-200">
+            <h3 className="font-extrabold text-slate-900 text-base mb-1">
+              {loc(language, 'ચુકવણી જમા કરો', 'भुगतान दर्ज करें', 'Record Payment')}
             </h3>
             <p className="text-xs text-slate-500 mb-4">
-              {loc(language, 'ઇન્વૉઇસ', 'इनवॉइस', 'Invoice')} #{settlingInvoice.invoiceNumber} • {formatPartyName(settlingInvoice.partyName, language)}
+              {loc(language, 'ઇન્વૉઇસ', 'इनवॉइस', 'Invoice')} #{settlingInvoice.invoiceNumber} · {formatPartyName(settlingInvoice.partyName, language)}
             </p>
 
             <form onSubmit={handleConfirmSettle} className="space-y-3">
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">
-                  {loc(language, 'જમા કરવાની રકમ (Amount in ₹) *', 'जमा राशि (Amount in ₹) *', 'Amount to Settle (₹) *')}
+                <label className="text-xs font-bold text-slate-700 block mb-1">
+                  {loc(language, 'જમા કરવાની રકમ (₹) *', 'जमा राशि (₹) *', 'Amount to Settle (₹) *')}
                 </label>
                 <input
                   type="number"
@@ -499,15 +475,15 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                   max={settlingInvoice.balanceDue}
                   value={settleAmount}
                   onChange={e => setSettleAmount(Number(e.target.value))}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-bold text-emerald-700"
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm font-extrabold tabular-nums text-[#15803D] focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
                 />
-                <span className="text-[11px] text-slate-400">
+                <span className="text-[11px] text-slate-500 tabular-nums mt-1 block">
                   {loc(language, 'કુલ બાકી:', 'कुल बकाया:', 'Total Balance Due:')} ₹{settlingInvoice.balanceDue.toLocaleString('en-IN')}
                 </span>
               </div>
 
               <div>
-                <label className="text-xs font-semibold text-slate-600 block mb-1">
+                <label className="text-xs font-bold text-slate-700 block mb-1">
                   UPI / Bank Reference UTR *
                 </label>
                 <input
@@ -515,21 +491,21 @@ export const InvoiceList: React.FC<InvoiceListProps> = ({
                   required
                   value={settleUtr}
                   onChange={e => setSettleUtr(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm font-mono"
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm font-mono focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
                 />
               </div>
 
-              <div className="flex items-center justify-end gap-2 pt-3">
+              <div className="grid grid-cols-2 gap-2 pt-2">
                 <button
                   type="button"
                   onClick={() => setSettlingInvoice(null)}
-                  className="px-4 py-2 rounded-xl text-xs font-semibold text-slate-600 hover:bg-slate-100"
+                  className="min-h-[42px] rounded-md border border-slate-300 text-xs font-bold text-slate-700 hover:bg-slate-50"
                 >
                   {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold shadow-xs active:scale-95 transition-all"
+                  className="min-h-[42px] rounded-md bg-[#15803D] hover:bg-emerald-700 text-white text-xs font-extrabold transition-colors"
                 >
                   {loc(language, 'ચુકવણી કન્ફર્મ કરો', 'भुगतान पुष्ट करें', 'Confirm Payment')}
                 </button>

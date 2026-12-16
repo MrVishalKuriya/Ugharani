@@ -1,10 +1,12 @@
 import { supabase, isSupabaseReachable, isSupabaseConfigured } from './supabaseClient';
-import { 
-  CustomerEntity, 
-  DueEntity, 
-  InvoiceEntity, 
-  PaymentRecordEntity, 
-  UserAccount 
+import {
+  CashbookCategory,
+  CashbookEntry,
+  CustomerEntity,
+  DueEntity,
+  InvoiceEntity,
+  PaymentRecordEntity,
+  UserAccount,
 } from '../types';
 
 export interface SyncState {
@@ -17,9 +19,7 @@ export interface SyncState {
   currentDeviceName?: string;
 }
 
-export const VALID_PRO_CODES = [
-  'VIS045231',
-];
+export const VALID_PRO_CODES = ['VIS045231'];
 
 export function isValidProCode(code: string): boolean {
   if (!code) return false;
@@ -27,9 +27,22 @@ export function isValidProCode(code: string): boolean {
   return clean === 'VIS045231';
 }
 
+const SYNC_OUTBOX_KEY = 'ugharani_sync_outbox_v1';
+
+export type SyncTable = 'customers' | 'invoices' | 'dues' | 'payments' | 'cashbook';
+
+export interface OutboxMutationItem {
+  key: string; // `${table}:${id}`
+  table: SyncTable;
+  op: 'UPSERT' | 'DELETE';
+  id: string;
+  userId: string;
+  payload?: any;
+  updatedAt: number;
+}
+
 /**
  * Unique Device Identifier
- * Persisted in localStorage so each device is uniquely and stably identified
  */
 export const CURRENT_DEVICE_ID: string = (() => {
   if (typeof window !== 'undefined' && window.localStorage) {
@@ -43,9 +56,6 @@ export const CURRENT_DEVICE_ID: string = (() => {
   return 'dev_' + Math.random().toString(36).substring(2, 9);
 })();
 
-/**
- * Friendly device label (e.g. "Chrome (Windows)", "Mobile Safari (iOS)")
- */
 export function getDeviceName(): string {
   if (typeof window === 'undefined') return 'Web Client';
   const ua = navigator.userAgent;
@@ -67,10 +77,6 @@ export function getDeviceName(): string {
   return `${browser} (${os})`;
 }
 
-/**
- * Standard UUID Generator (RFC4122 compliant)
- * Uses native crypto.randomUUID() where available, with cryptographically sound fallback
- */
 export function generateUuid(): string {
   if (typeof crypto !== 'undefined' && crypto.randomUUID) {
     return crypto.randomUUID();
@@ -85,23 +91,39 @@ export function generateUuid(): string {
 export interface DeviceMutation {
   originDeviceId: string;
   originDeviceName: string;
-  table: 'customers' | 'invoices' | 'dues' | 'payments';
+  table: SyncTable;
   eventType: 'INSERT' | 'UPDATE' | 'DELETE';
   data: any;
   userId: string;
   timestamp: number;
 }
 
-/**
- * Entity Mappers from Supabase snake_case rows to TypeScript Entities
- */
+const todayIso = () => new Date().toISOString().split('T')[0];
+
+const normalizeDateStr = (val?: string): string => {
+  if (val && /^\d{4}-\d{2}-\d{2}$/.test(val)) return val;
+  if (val && val.includes('T')) {
+    const d = val.split('T')[0];
+    if (/^\d{4}-\d{2}-\d{2}$/.test(d)) return d;
+  }
+  return todayIso();
+};
+
+const sanitizeDueStatus = (status?: string): 'pending' | 'paid' | 'overdue' | 'disputed' => {
+  if (status === 'paid' || status === 'overdue' || status === 'disputed' || status === 'pending') {
+    return status;
+  }
+  if (status === 'failed_retrying') return 'overdue';
+  return 'pending';
+};
+
 export function mapSupabaseCustomer(c: any): CustomerEntity {
   return {
     id: c.id,
     userId: c.user_id,
     name: c.name,
     partyType: c.party_type || 'CUSTOMER',
-    whatsappNumber: c.whatsapp_number,
+    whatsappNumber: c.whatsapp_number || '-',
     email: c.email || undefined,
     gstin: c.gstin || undefined,
     pan: c.pan || undefined,
@@ -110,7 +132,7 @@ export function mapSupabaseCustomer(c: any): CustomerEntity {
     creditLimit: c.credit_limit ? Number(c.credit_limit) : 0,
     paymentTermsDays: c.payment_terms_days ? Number(c.payment_terms_days) : 15,
     notes: c.notes || '',
-    createdAt: c.created_at ? c.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
+    createdAt: c.created_at ? c.created_at.split('T')[0] : todayIso(),
   };
 }
 
@@ -121,7 +143,7 @@ export function mapSupabaseInvoice(i: any): InvoiceEntity {
     userId: i.user_id,
     partyId: i.party_id,
     partyName: i.party_name,
-    partyPhone: i.party_phone,
+    partyPhone: i.party_phone || '-',
     partyGstin: i.party_gstin || undefined,
     type: i.type as any,
     invoiceDate: i.invoice_date,
@@ -145,7 +167,7 @@ export function mapSupabaseDue(d: any): DueEntity {
     userId: d.user_id,
     customerId: d.customer_id,
     customerName: d.customer_name,
-    customerPhone: d.customer_phone,
+    customerPhone: d.customer_phone || '-',
     amountInRupees: Number(d.amount_in_rupees) || 0,
     transactionType: d.transaction_type as any,
     description: d.description || '',
@@ -153,7 +175,7 @@ export function mapSupabaseDue(d: any): DueEntity {
     status: d.status as any,
     transactionRef: d.transaction_ref || '',
     invoiceId: d.invoice_id || undefined,
-    createdAt: d.created_at ? d.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
+    createdAt: d.created_at ? d.created_at.split('T')[0] : todayIso(),
   };
 }
 
@@ -166,7 +188,7 @@ export function mapSupabasePayment(p: any): PaymentRecordEntity {
     dueId: p.due_id || undefined,
     invoiceId: p.invoice_id || undefined,
     customerName: p.customer_name,
-    customerPhone: p.customer_phone,
+    customerPhone: p.customer_phone || '-',
     amountRupees: Number(p.amount_rupees) || 0,
     type: p.type || 'RECEIPT',
     paymentMethod: p.payment_method as any,
@@ -178,10 +200,76 @@ export function mapSupabasePayment(p: any): PaymentRecordEntity {
   };
 }
 
-/**
- * Deterministic User ID Generator
- * Ensures that Device A and Device B with the same Gmail account always get the exact same User ID
- */
+export function mapSupabaseCashbook(row: any): CashbookEntry {
+  return {
+    id: row.id,
+    userId: row.user_id,
+    type: row.type === 'JAVAK' ? 'JAVAK' : 'AAVAK',
+    amount: Number(row.amount) || 0,
+    paymentMode: row.payment_mode === 'ONLINE' ? 'ONLINE' : 'CASH',
+    category: (row.category || 'OTHER') as CashbookCategory,
+    partyId: row.party_id || undefined,
+    partyName: row.party_name || undefined,
+    description: row.description || '',
+    date: row.date || todayIso(),
+    time: row.time || '00:00',
+    createdAt: row.created_at || new Date().toISOString(),
+  };
+}
+
+function mapPaymentRowToCashbook(p: any): CashbookEntry {
+  return {
+    id: p.id,
+    userId: p.user_id,
+    type: p.type === 'PAYMENT' ? 'JAVAK' : 'AAVAK',
+    amount: Number(p.amount_rupees) || 0,
+    paymentMode: p.payment_method === 'ONLINE' ? 'ONLINE' : 'CASH',
+    category: (p.voucher_number || 'OTHER') as CashbookCategory,
+    partyId: p.customer_id && p.customer_id !== 'cashbook_self' ? p.customer_id : undefined,
+    partyName: p.customer_name && p.customer_name !== 'Cashbook' ? p.customer_name : undefined,
+    description: p.notes || '',
+    date: p.date || todayIso(),
+    time: p.bank_reference_number || '00:00',
+    createdAt: p.created_at || new Date().toISOString(),
+  };
+}
+
+function mapCashbookEntryToPaymentRow(entry: CashbookEntry) {
+  return {
+    id: entry.id,
+    user_id: entry.userId,
+    customer_id: entry.partyId || 'cashbook_self',
+    customer_name: entry.partyName || 'Cashbook',
+    customer_phone: '-',
+    amount_rupees: Math.max(0, Number(entry.amount) || 0),
+    type: entry.type === 'JAVAK' ? 'PAYMENT' : 'RECEIPT',
+    payment_method: entry.paymentMode === 'ONLINE' ? 'ONLINE' : 'CASH',
+    verification_status: 'CASHBOOK_ENTRY',
+    voucher_number: entry.category || 'OTHER',
+    bank_reference_number: entry.time || '00:00',
+    date: normalizeDateStr(entry.date),
+    notes: entry.description || '',
+    updated_at: new Date().toISOString(),
+  };
+}
+
+function mapCashbookEntryToNativeRow(entry: CashbookEntry) {
+  return {
+    id: entry.id,
+    user_id: entry.userId,
+    type: entry.type === 'JAVAK' ? 'JAVAK' : 'AAVAK',
+    amount: Math.max(0, Number(entry.amount) || 0),
+    payment_mode: entry.paymentMode === 'ONLINE' ? 'ONLINE' : 'CASH',
+    category: entry.category || 'OTHER',
+    party_id: entry.partyId || null,
+    party_name: entry.partyName || null,
+    description: entry.description || '',
+    date: normalizeDateStr(entry.date),
+    time: entry.time || '00:00',
+    updated_at: new Date().toISOString(),
+  };
+}
+
 export function getDeterministicUserId(email: string): string {
   const cleanEmail = email.trim().toLowerCase().replace(/[^a-z0-9]/g, '_');
   return `usr_g_${cleanEmail}`;
@@ -203,6 +291,29 @@ export class CloudSyncService {
   private activeChannel: any = null;
   private recentMutationTimestamps = new Map<string, number>();
 
+  // Detected live DB schema capabilities (prevents repeated 404/400 errors on missing columns/tables)
+  private hasCashbookTable: boolean | null = null;
+  private profileHasPhoneColumn: boolean | null = null;
+  private ensuredProfiles = new Set<string>();
+  private isFlushingOutbox = false;
+
+  private circuitBreaker = {
+    isTripped: false,
+    trippedAt: 0,
+    backoffMs: 60000, // 1 minute retry backoff
+  };
+
+  private activePullPromise: Promise<any> | null = null;
+  private activePushPromise: Promise<any> | null = null;
+  private activeProfilePromise: Promise<any> | null = null;
+
+  public static getInstance(): CloudSyncService {
+    if (!CloudSyncService.instance) {
+      CloudSyncService.instance = new CloudSyncService();
+    }
+    return CloudSyncService.instance;
+  }
+
   private broadcastMutation(mutation: DeviceMutation) {
     if (!this.activeChannel) return;
     try {
@@ -214,25 +325,6 @@ export class CloudSyncService {
     } catch (err) {
       console.warn('Realtime broadcast notice:', err);
     }
-  }
-
-  // Circuit Breaker to prevent repeated failed requests to unreachable cloud endpoints
-  private circuitBreaker = {
-    isTripped: false,
-    trippedAt: 0,
-    backoffMs: 180000, // 3 minutes backoff
-  };
-
-  // Request deduplication locks to prevent multiple parallel sync requests
-  private activePullPromise: Promise<any> | null = null;
-  private activePushPromise: Promise<any> | null = null;
-  private activeProfilePromise: Promise<any> | null = null;
-
-  public static getInstance(): CloudSyncService {
-    if (!CloudSyncService.instance) {
-      CloudSyncService.instance = new CloudSyncService();
-    }
-    return CloudSyncService.instance;
   }
 
   public subscribe(listener: (state: SyncState) => void) {
@@ -252,18 +344,17 @@ export class CloudSyncService {
     return this.state;
   }
 
-  // Master Cloud Sync Feature Toggle (persisted in localStorage)
+  // Master Cloud Sync toggle (always defaults ON when Supabase is configured)
   private isEnabled: boolean = (() => {
     if (typeof window !== 'undefined' && window.localStorage) {
       const val = localStorage.getItem('ugharani_cloud_sync_enabled');
       if (val !== null) return val === 'true';
     }
-    // Default ON whenever Supabase is configured!
     return isSupabaseConfigured;
   })();
 
   public isSyncEnabled(): boolean {
-    return this.isEnabled;
+    return this.isEnabled || isSupabaseConfigured;
   }
 
   public setSyncEnabled(enabled: boolean) {
@@ -275,7 +366,7 @@ export class CloudSyncService {
       try {
         supabase.removeAllChannels();
       } catch {
-        // Ignore error when unlinking channels
+        // Ignore
       }
       this.activePullPromise = null;
       this.activePushPromise = null;
@@ -295,17 +386,13 @@ export class CloudSyncService {
     }
   }
 
-  /**
-   * Check if circuit breaker allows requests or if host is down / feature is off
-   */
   private checkCircuitBreaker(): boolean {
     if (!isSupabaseConfigured) return false;
     const now = Date.now();
     if (this.circuitBreaker.isTripped) {
       if (now - this.circuitBreaker.trippedAt < this.circuitBreaker.backoffMs) {
-        return false; // Circuit is still open / tripped
+        return false;
       }
-      // Backoff elapsed, try once
       this.circuitBreaker.isTripped = false;
     }
     return true;
@@ -317,7 +404,7 @@ export class CloudSyncService {
     this.updateState({
       isSyncing: false,
       status: 'OFFLINE',
-      error: reason || 'Cloud endpoint unreachable (Offline local mode active)',
+      error: reason || 'Cloud endpoint unreachable (queued locally)',
     });
   }
 
@@ -326,13 +413,201 @@ export class CloudSyncService {
     this.circuitBreaker.trippedAt = 0;
   }
 
-  /**
-   * Save or sync User Profile with Supabase
-   * Uses deduplication lock & circuit breaker
-   */
+  // =========================================================================
+  // DURABLE OFFLINE RETRY OUTBOX
+  // =========================================================================
+
+  private readOutbox(): OutboxMutationItem[] {
+    if (typeof window === 'undefined' || !window.localStorage) return [];
+    try {
+      const raw = localStorage.getItem(SYNC_OUTBOX_KEY);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private writeOutbox(items: OutboxMutationItem[]): void {
+    if (typeof window === 'undefined' || !window.localStorage) return;
+    try {
+      localStorage.setItem(SYNC_OUTBOX_KEY, JSON.stringify(items));
+    } catch {
+      // Ignore quota issues
+    }
+  }
+
+  public enqueueOutbox(
+    table: SyncTable,
+    op: 'UPSERT' | 'DELETE',
+    id: string,
+    userId: string,
+    payload?: any
+  ): void {
+    if (!id || !userId) return;
+    const key = `${table}:${id}`;
+    const current = this.readOutbox().filter(item => item.key !== key);
+    current.push({
+      key,
+      table,
+      op,
+      id,
+      userId,
+      payload,
+      updatedAt: Date.now(),
+    });
+    this.writeOutbox(current);
+  }
+
+  private removeFromOutbox(table: SyncTable, id: string): void {
+    const key = `${table}:${id}`;
+    const current = this.readOutbox();
+    if (current.some(item => item.key === key)) {
+      this.writeOutbox(current.filter(item => item.key !== key));
+    }
+  }
+
+  public getPendingDeleteIds(userId: string, table: SyncTable): Set<string> {
+    return new Set(
+      this.readOutbox()
+        .filter(item => item.userId === userId && item.table === table && item.op === 'DELETE')
+        .map(item => item.id)
+    );
+  }
+
+  public getPendingUpserts<T = any>(userId: string, table: SyncTable): T[] {
+    return this.readOutbox()
+      .filter(item => item.userId === userId && item.table === table && item.op === 'UPSERT' && item.payload)
+      .map(item => item.payload as T);
+  }
+
+  // =========================================================================
+  // SCHEMA HELPERS & FOREIGN KEY GUARD
+  // =========================================================================
+
+  private isMissingTableError(err: any): boolean {
+    if (!err) return false;
+    const msg = String(err.message || err.details || '');
+    return (
+      err.code === 'PGRST205' ||
+      err.code === '42P01' ||
+      msg.includes('Could not find the table') ||
+      msg.includes('does not exist')
+    );
+  }
+
+  private isMissingColumnError(err: any, columnName: string): boolean {
+    if (!err) return false;
+    const msg = String(err.message || err.details || '');
+    return (
+      err.code === 'PGRST204' ||
+      (msg.includes(columnName) && (msg.includes('column') || msg.includes('schema cache')))
+    );
+  }
+
+  private isForeignKeyProfileError(err: any): boolean {
+    if (!err) return false;
+    const msg = String(err.message || err.details || '');
+    return err.code === '23503' || msg.includes('foreign key constraint');
+  }
+
+  private isNetworkError(err: any): boolean {
+    if (!err) return false;
+    const msg = String(err.message || '').toLowerCase();
+    return msg.includes('fetch') || msg.includes('network') || msg.includes('abort');
+  }
+
+  public async ensureProfileExists(userId: string): Promise<boolean> {
+    if (!userId || !isSupabaseConfigured) return false;
+    if (this.ensuredProfiles.has(userId)) return true;
+
+    let userAccount: UserAccount | undefined;
+    try {
+      if (typeof window !== 'undefined' && window.localStorage) {
+        const raw = localStorage.getItem('ugharani_users');
+        if (raw) {
+          const users = JSON.parse(raw) as UserAccount[];
+          userAccount = users.find(u => u.id === userId);
+        }
+      }
+    } catch {
+      // Ignore
+    }
+
+    const basePayload: Record<string, any> = {
+      id: userId,
+      email: (userAccount?.email || `${userId}@ugharani.app`).toLowerCase(),
+      display_name: userAccount?.displayName || 'Merchant',
+      business_name: userAccount?.businessName || 'My Shop Khata',
+      upi_id: userAccount?.upiId || 'merchant@upi',
+      upi_vpa: userAccount?.upiVpa || userAccount?.upiId || 'merchant@upi',
+      photo_url: userAccount?.photoUrl || null,
+      is_pro: Boolean(userAccount?.isPro),
+      pro_plan_tier: userAccount?.planTier || (userAccount?.isPro ? 'PRO' : 'STARTER'),
+      updated_at: new Date().toISOString(),
+    };
+
+    try {
+      const { error } = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
+      if (!error) {
+        this.ensuredProfiles.add(userId);
+        if (userAccount?.phoneNumber) {
+          await this.persistProfilePhone(userAccount);
+        }
+        return true;
+      }
+      return false;
+    } catch {
+      return false;
+    }
+  }
+
+  private async persistProfilePhone(user: UserAccount): Promise<void> {
+    if (!user?.id || !user.phoneNumber) return;
+
+    if (this.profileHasPhoneColumn !== false) {
+      const { error } = await supabase
+        .from('profiles')
+        .update({ phone_number: user.phoneNumber, updated_at: new Date().toISOString() })
+        .eq('id', user.id);
+
+      if (!error) {
+        this.profileHasPhoneColumn = true;
+        return;
+      }
+      if (this.isMissingColumnError(error, 'phone_number')) {
+        this.profileHasPhoneColumn = false;
+      }
+    }
+
+    // Store phone number reliably in payments metadata row when profiles.phone_number isn't in schema cache yet
+    await supabase.from('payments').upsert(
+      {
+        id: `meta_profile_${user.id}`,
+        user_id: user.id,
+        customer_id: user.id,
+        customer_name: user.displayName || 'Merchant',
+        customer_phone: user.phoneNumber,
+        amount_rupees: 0,
+        type: 'RECEIPT',
+        payment_method: 'META',
+        verification_status: 'PROFILE_META',
+        voucher_number: 'PHONE',
+        date: todayIso(),
+        notes: JSON.stringify({ phoneNumber: user.phoneNumber }),
+        updated_at: new Date().toISOString(),
+      },
+      { onConflict: 'id' }
+    );
+  }
+
+  // =========================================================================
+  // PROFILE SYNC
+  // =========================================================================
+
   public async syncProfile(user: UserAccount): Promise<Partial<UserAccount> | null> {
     if (!user || !user.id || !isSupabaseConfigured) return null;
-
     if (this.activeProfilePromise) return this.activeProfilePromise;
 
     this.activeProfilePromise = (async () => {
@@ -343,17 +618,32 @@ export class CloudSyncService {
           return null;
         }
 
-        // 1. Fetch profile from Supabase
-        const { data: existingProfile, error: fetchErr } = await supabase
-          .from('profiles')
-          .select('*')
-          .eq('id', user.id)
-          .maybeSingle();
+        const [profRes, metaRes] = await Promise.all([
+          supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
+          supabase
+            .from('payments')
+            .select('customer_phone, notes')
+            .eq('id', `meta_profile_${user.id}`)
+            .maybeSingle(),
+        ]);
 
-        if (fetchErr) {
-          if (fetchErr.message?.includes('fetch') || fetchErr.message?.includes('network')) {
-            this.tripCircuitBreaker();
-            return null;
+        if (profRes.error && this.isNetworkError(profRes.error)) {
+          this.tripCircuitBreaker();
+          return null;
+        }
+
+        const existingProfile = profRes.data;
+        let metaPhone: string | undefined;
+        if (metaRes.data) {
+          if (metaRes.data.customer_phone && metaRes.data.customer_phone !== '-') {
+            metaPhone = metaRes.data.customer_phone;
+          } else if (metaRes.data.notes) {
+            try {
+              const parsed = JSON.parse(metaRes.data.notes);
+              if (parsed?.phoneNumber) metaPhone = parsed.phoneNumber;
+            } catch {
+              // Ignore
+            }
           }
         }
 
@@ -361,37 +651,63 @@ export class CloudSyncService {
         const planTier = user.planTier || existingProfile?.pro_plan_tier || (isPro ? 'PRO' : 'STARTER');
         const proCode = user.proCode || existingProfile?.pro_code_used;
         const proActivatedAt = user.proActivatedAt || existingProfile?.pro_activated_at;
+        const resolvedPhone = user.phoneNumber || existingProfile?.phone_number || metaPhone || undefined;
+        const resolvedBusiness = user.businessName || existingProfile?.business_name;
+        const resolvedUpi = user.upiId || existingProfile?.upi_id;
+        const resolvedVpa = user.upiVpa || user.upiId || existingProfile?.upi_vpa;
+        const resolvedDisplay = user.displayName || existingProfile?.display_name;
 
-        // If the user is Pro on the cloud, automatically enable Cloud Sync on this device!
-        if (isPro && !this.isEnabled) {
-          this.setSyncEnabled(true);
+        const basePayload: Record<string, any> = {
+          id: user.id,
+          email: user.email.toLowerCase(),
+          display_name: resolvedDisplay,
+          business_name: resolvedBusiness,
+          gstin: user.gstin || existingProfile?.gstin || null,
+          pan: user.pan || existingProfile?.pan || null,
+          city: user.city || existingProfile?.city || null,
+          address: user.address || existingProfile?.address || null,
+          upi_id: resolvedUpi,
+          upi_vpa: resolvedVpa,
+          photo_url: user.photoUrl || existingProfile?.photo_url || null,
+          is_pro: isPro,
+          pro_plan_tier: planTier,
+          pro_code_used: proCode || null,
+          pro_activated_at: proActivatedAt || null,
+          updated_at: new Date().toISOString(),
+        };
+
+        let upsertError: any = null;
+        if (this.profileHasPhoneColumn !== false && resolvedPhone) {
+          const res = await supabase
+            .from('profiles')
+            .upsert({ ...basePayload, phone_number: resolvedPhone }, { onConflict: 'id' });
+          upsertError = res.error;
+          if (upsertError && this.isMissingColumnError(upsertError, 'phone_number')) {
+            this.profileHasPhoneColumn = false;
+            const retryRes = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
+            upsertError = retryRes.error;
+          } else if (!upsertError) {
+            this.profileHasPhoneColumn = true;
+          }
+        } else {
+          const res = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
+          upsertError = res.error;
         }
 
-        // 2. Upsert profile to Supabase
-        if (this.isEnabled || user.isPro || !existingProfile) {
-          const profilePayload = {
-            id: user.id,
-            email: user.email.toLowerCase(),
-            display_name: user.displayName,
-            business_name: user.businessName || existingProfile?.business_name,
-            gstin: user.gstin || existingProfile?.gstin,
-            pan: user.pan || existingProfile?.pan,
-            city: user.city || existingProfile?.city,
-            address: user.address || existingProfile?.address,
-            upi_id: user.upiId || existingProfile?.upi_id,
-            upi_vpa: user.upiVpa || user.upiId || existingProfile?.upi_vpa,
-            photo_url: user.photoUrl || existingProfile?.photo_url,
-            is_pro: isPro,
-            pro_plan_tier: planTier,
-            pro_code_used: proCode,
-            pro_activated_at: proActivatedAt,
-            updated_at: new Date().toISOString(),
-          };
+        if (!upsertError) {
+          this.ensuredProfiles.add(user.id);
+        }
 
-          await supabase.from('profiles').upsert(profilePayload, { onConflict: 'id' });
+        if (resolvedPhone) {
+          await this.persistProfilePhone({ ...user, phoneNumber: resolvedPhone });
         }
 
         return {
+          phoneNumber: resolvedPhone,
+          displayName: resolvedDisplay,
+          businessName: resolvedBusiness,
+          upiId: resolvedUpi,
+          upiVpa: resolvedVpa,
           isPro,
           planTier,
           proCode,
@@ -408,10 +724,10 @@ export class CloudSyncService {
     return this.activeProfilePromise;
   }
 
-  /**
-   * Pull all cloud data for the given user from Supabase
-   * Uses deduplication lock, single parallel call, and circuit breaker
-   */
+  // =========================================================================
+  // PULL ALL DATA FROM SUPABASE
+  // =========================================================================
+
   public async pullAllData(userId: string) {
     if (!userId) return null;
     if (!this.checkCircuitBreaker()) return null;
@@ -428,90 +744,76 @@ export class CloudSyncService {
           return null;
         }
 
-        const [custRes, invRes, duesRes, payRes, profRes] = await Promise.all([
-          supabase.from('customers').select('*').eq('user_id', userId),
-          supabase.from('invoices').select('*').eq('user_id', userId),
-          supabase.from('dues').select('*').eq('user_id', userId),
-          supabase.from('payments').select('*').eq('user_id', userId),
-          supabase.from('profiles').select('*').eq('id', userId).maybeSingle(),
-        ]);
+        const queries: Promise<any>[] = [
+          Promise.resolve(supabase.from('customers').select('*').eq('user_id', userId)),
+          Promise.resolve(supabase.from('invoices').select('*').eq('user_id', userId)),
+          Promise.resolve(supabase.from('dues').select('*').eq('user_id', userId)),
+          Promise.resolve(supabase.from('payments').select('*').eq('user_id', userId)),
+          Promise.resolve(supabase.from('profiles').select('*').eq('id', userId).maybeSingle()),
+        ];
 
-        const customers: CustomerEntity[] = (custRes.data || []).map(c => ({
-          id: c.id,
-          userId: c.user_id,
-          name: c.name,
-          partyType: c.party_type || 'CUSTOMER',
-          whatsappNumber: c.whatsapp_number,
-          email: c.email || undefined,
-          gstin: c.gstin || undefined,
-          pan: c.pan || undefined,
-          city: c.city || undefined,
-          address: c.address || undefined,
-          creditLimit: c.credit_limit ? Number(c.credit_limit) : 0,
-          paymentTermsDays: c.payment_terms_days ? Number(c.payment_terms_days) : 15,
-          notes: c.notes || '',
-          createdAt: c.created_at ? c.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
-        }));
+        if (this.hasCashbookTable !== false) {
+          queries.push(Promise.resolve(supabase.from('cashbook').select('*').eq('user_id', userId)));
+        }
 
-        const invoices: InvoiceEntity[] = (invRes.data || []).map(i => ({
-          id: i.id,
-          invoiceNumber: i.invoice_number,
-          userId: i.user_id,
-          partyId: i.party_id,
-          partyName: i.party_name,
-          partyPhone: i.party_phone,
-          partyGstin: i.party_gstin || undefined,
-          type: i.type as any,
-          invoiceDate: i.invoice_date,
-          dueDate: i.due_date,
-          lineItems: typeof i.line_items === 'string' ? JSON.parse(i.line_items) : (i.line_items || []),
-          subtotal: Number(i.subtotal) || 0,
-          taxAmount: Number(i.tax_amount) || 0,
-          totalAmount: Number(i.total_amount) || 0,
-          paidAmount: Number(i.paid_amount) || 0,
-          balanceDue: Number(i.balance_due) || 0,
-          status: i.status as any,
-          paymentRef: i.payment_ref || undefined,
-          notes: i.notes || undefined,
-          createdAt: i.created_at ? i.created_at.split('T')[0] : i.invoice_date,
-        }));
+        const results = await Promise.all(queries);
+        const [custRes, invRes, duesRes, payRes, profRes, cashbookRes] = results;
 
-        const dues: DueEntity[] = (duesRes.data || []).map(d => ({
-          id: d.id,
-          userId: d.user_id,
-          customerId: d.customer_id,
-          customerName: d.customer_name,
-          customerPhone: d.customer_phone,
-          amountInRupees: Number(d.amount_in_rupees) || 0,
-          transactionType: d.transaction_type as any,
-          description: d.description || '',
-          dueDate: d.due_date,
-          status: d.status as any,
-          transactionRef: d.transaction_ref || '',
-          invoiceId: d.invoice_id || undefined,
-          createdAt: d.created_at ? d.created_at.split('T')[0] : new Date().toISOString().split('T')[0],
-        }));
+        if (cashbookRes) {
+          if (cashbookRes.error && this.isMissingTableError(cashbookRes.error)) {
+            this.hasCashbookTable = false;
+          } else if (!cashbookRes.error) {
+            this.hasCashbookTable = true;
+          }
+        }
 
-        const payments: PaymentRecordEntity[] = (payRes.data || []).map(p => ({
-          id: p.id,
-          voucherNumber: p.voucher_number || undefined,
-          userId: p.user_id,
-          customerId: p.customer_id,
-          dueId: p.due_id || undefined,
-          invoiceId: p.invoice_id || undefined,
-          customerName: p.customer_name,
-          customerPhone: p.customer_phone,
-          amountRupees: Number(p.amount_rupees) || 0,
-          type: p.type || 'RECEIPT',
-          paymentMethod: p.payment_method as any,
-          verificationStatus: p.verification_status as any,
-          bankReferenceNumber: p.bank_reference_number || undefined,
-          date: p.date,
-          notes: p.notes || undefined,
-          createdAt: p.created_at ? p.created_at.split('T')[0] : p.date,
-        }));
+        const customers: CustomerEntity[] = (custRes.data || []).map(mapSupabaseCustomer);
+        const invoices: InvoiceEntity[] = (invRes.data || []).map(mapSupabaseInvoice);
+        const dues: DueEntity[] = (duesRes.data || []).map(mapSupabaseDue);
 
-        const profile = profRes.data;
+        const rawPayments = payRes.data || [];
+        const payments: PaymentRecordEntity[] = [];
+        const fallbackCashbook: CashbookEntry[] = [];
+        let metaPhoneNumber: string | undefined;
+
+        for (const p of rawPayments) {
+          if (p.verification_status === 'PROFILE_META' || String(p.id).startsWith('meta_profile_')) {
+            if (p.customer_phone && p.customer_phone !== '-') {
+              metaPhoneNumber = p.customer_phone;
+            } else if (p.notes) {
+              try {
+                const parsed = JSON.parse(p.notes);
+                if (parsed?.phoneNumber) metaPhoneNumber = parsed.phoneNumber;
+              } catch {
+                // Ignore
+              }
+            }
+          } else if (p.verification_status === 'CASHBOOK_ENTRY') {
+            fallbackCashbook.push(mapPaymentRowToCashbook(p));
+          } else {
+            payments.push(mapSupabasePayment(p));
+          }
+        }
+
+        const nativeCashbook: CashbookEntry[] =
+          cashbookRes && !cashbookRes.error && Array.isArray(cashbookRes.data)
+            ? cashbookRes.data.map(mapSupabaseCashbook)
+            : [];
+
+        // Merge native cashbook and fallback cashbook deduplicated by ID
+        const cashbookMap = new Map<string, CashbookEntry>();
+        fallbackCashbook.forEach(e => cashbookMap.set(e.id, e));
+        nativeCashbook.forEach(e => cashbookMap.set(e.id, e));
+        const cashbook = Array.from(cashbookMap.values());
+
+        const profile = profRes.data
+          ? {
+              ...profRes.data,
+              phone_number: profRes.data.phone_number || metaPhoneNumber,
+            }
+          : metaPhoneNumber
+          ? { id: userId, phone_number: metaPhoneNumber }
+          : null;
 
         this.updateState({
           isSyncing: false,
@@ -525,6 +827,7 @@ export class CloudSyncService {
           invoices,
           dues,
           payments,
+          cashbook,
           profile,
         };
       } catch (e: any) {
@@ -538,11 +841,99 @@ export class CloudSyncService {
     return this.activePullPromise;
   }
 
-  // Push Individual Entity Changes to Cloud
-  public async pushCustomer(customer: CustomerEntity): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+  // =========================================================================
+  // ENTITY PUSH & DELETE (WITH FK GUARD + DURABLE OUTBOX FALLBACK)
+  // =========================================================================
 
-    // 1. Instantly broadcast mutation to peer devices (< 30ms)
+  private toCustomerRow(customer: CustomerEntity) {
+    return {
+      id: customer.id,
+      user_id: customer.userId,
+      name: customer.name,
+      party_type: customer.partyType || 'CUSTOMER',
+      whatsapp_number: customer.whatsappNumber?.trim() || '-',
+      email: customer.email || null,
+      gstin: customer.gstin || null,
+      pan: customer.pan || null,
+      city: customer.city || null,
+      address: customer.address || null,
+      credit_limit: customer.creditLimit || 0,
+      payment_terms_days: customer.paymentTermsDays || 15,
+      notes: customer.notes || null,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  private toInvoiceRow(invoice: InvoiceEntity) {
+    return {
+      id: invoice.id,
+      user_id: invoice.userId,
+      party_id: invoice.partyId,
+      party_name: invoice.partyName,
+      party_phone: invoice.partyPhone?.trim() || '-',
+      party_gstin: invoice.partyGstin || null,
+      invoice_number: invoice.invoiceNumber,
+      type: invoice.type,
+      invoice_date: normalizeDateStr(invoice.invoiceDate),
+      due_date: normalizeDateStr(invoice.dueDate),
+      line_items: invoice.lineItems || [],
+      subtotal: Number(invoice.subtotal) || 0,
+      tax_amount: Number(invoice.taxAmount) || 0,
+      total_amount: Number(invoice.totalAmount) || 0,
+      paid_amount: Number(invoice.paidAmount) || 0,
+      balance_due: Number(invoice.balanceDue) || 0,
+      status: invoice.status,
+      payment_ref: invoice.paymentRef || null,
+      notes: invoice.notes || null,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  private toDueRow(due: DueEntity) {
+    return {
+      id: due.id,
+      user_id: due.userId,
+      customer_id: due.customerId,
+      customer_name: due.customerName,
+      customer_phone: due.customerPhone?.trim() || '-',
+      amount_in_rupees: Math.max(0, Number(due.amountInRupees) || 0),
+      transaction_type: due.transactionType === 'GET' ? 'GET' : 'GIVE',
+      description: due.description || null,
+      due_date: normalizeDateStr(due.dueDate),
+      status: sanitizeDueStatus(due.status),
+      transaction_ref: due.transactionRef || null,
+      invoice_id: due.invoiceId || null,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  private toPaymentRow(payment: PaymentRecordEntity) {
+    return {
+      id: payment.id,
+      voucher_number: payment.voucherNumber || null,
+      user_id: payment.userId,
+      customer_id: payment.customerId,
+      due_id: payment.dueId || null,
+      invoice_id: payment.invoiceId || null,
+      customer_name: payment.customerName,
+      customer_phone: payment.customerPhone?.trim() || '-',
+      amount_rupees: Math.max(0, Number(payment.amountRupees) || 0),
+      type: payment.type || 'RECEIPT',
+      payment_method: payment.paymentMethod || 'CASH',
+      verification_status: payment.verificationStatus || 'VERIFIED_RECEIVED',
+      bank_reference_number: payment.bankReferenceNumber || null,
+      date: normalizeDateStr(payment.date),
+      notes: payment.notes || null,
+      updated_at: new Date().toISOString(),
+    };
+  }
+
+  public async pushCustomer(customer: CustomerEntity): Promise<{ success: boolean; error?: string }> {
+    if (!isSupabaseConfigured || !customer?.userId) return { success: false, error: 'Offline' };
+    this.enqueueOutbox('customers', 'UPSERT', customer.id, customer.userId, customer);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
+
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
       originDeviceName: getDeviceName(),
@@ -554,28 +945,23 @@ export class CloudSyncService {
     });
 
     try {
-      const { error } = await supabase.from('customers').upsert({
-        id: customer.id,
-        user_id: customer.userId,
-        name: customer.name,
-        party_type: customer.partyType || 'CUSTOMER',
-        whatsapp_number: customer.whatsappNumber,
-        email: customer.email || null,
-        gstin: customer.gstin || null,
-        pan: customer.pan || null,
-        city: customer.city || null,
-        address: customer.address || null,
-        credit_limit: customer.creditLimit || 0,
-        payment_terms_days: customer.paymentTermsDays || 15,
-        notes: customer.notes || null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+      await this.ensureProfileExists(customer.userId);
+      const row = this.toCustomerRow(customer);
+      let { error } = await supabase.from('customers').upsert(row, { onConflict: 'id' });
+
+      if (error && this.isForeignKeyProfileError(error)) {
+        this.ensuredProfiles.delete(customer.userId);
+        await this.ensureProfileExists(customer.userId);
+        const retry = await supabase.from('customers').upsert(row, { onConflict: 'id' });
+        error = retry.error;
+      }
 
       if (error) {
         console.error('Supabase customer upsert error:', error.message);
         return { success: false, error: error.message };
       }
 
+      this.removeFromOutbox('customers', customer.id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -585,7 +971,10 @@ export class CloudSyncService {
   }
 
   public async deleteCustomer(id: string, userId?: string): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured) return { success: false, error: 'Offline' };
+    if (userId) this.enqueueOutbox('customers', 'DELETE', id, userId);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -603,6 +992,7 @@ export class CloudSyncService {
         console.error('Supabase customer delete error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('customers', id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -612,7 +1002,10 @@ export class CloudSyncService {
   }
 
   public async pushInvoice(invoice: InvoiceEntity): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured || !invoice?.userId) return { success: false, error: 'Offline' };
+    this.enqueueOutbox('invoices', 'UPSERT', invoice.id, invoice.userId, invoice);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -625,33 +1018,22 @@ export class CloudSyncService {
     });
 
     try {
-      const { error } = await supabase.from('invoices').upsert({
-        id: invoice.id,
-        user_id: invoice.userId,
-        party_id: invoice.partyId,
-        party_name: invoice.partyName,
-        party_phone: invoice.partyPhone,
-        party_gstin: invoice.partyGstin || null,
-        invoice_number: invoice.invoiceNumber,
-        type: invoice.type,
-        invoice_date: invoice.invoiceDate,
-        due_date: invoice.dueDate,
-        line_items: invoice.lineItems,
-        subtotal: invoice.subtotal,
-        tax_amount: invoice.taxAmount,
-        total_amount: invoice.totalAmount,
-        paid_amount: invoice.paidAmount,
-        balance_due: invoice.balanceDue,
-        status: invoice.status,
-        payment_ref: invoice.paymentRef || null,
-        notes: invoice.notes || null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+      await this.ensureProfileExists(invoice.userId);
+      const row = this.toInvoiceRow(invoice);
+      let { error } = await supabase.from('invoices').upsert(row, { onConflict: 'id' });
+
+      if (error && this.isForeignKeyProfileError(error)) {
+        this.ensuredProfiles.delete(invoice.userId);
+        await this.ensureProfileExists(invoice.userId);
+        const retry = await supabase.from('invoices').upsert(row, { onConflict: 'id' });
+        error = retry.error;
+      }
 
       if (error) {
         console.error('Supabase invoice upsert error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('invoices', invoice.id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -661,7 +1043,10 @@ export class CloudSyncService {
   }
 
   public async deleteInvoice(id: string, userId?: string): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured) return { success: false, error: 'Offline' };
+    if (userId) this.enqueueOutbox('invoices', 'DELETE', id, userId);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -679,6 +1064,7 @@ export class CloudSyncService {
         console.error('Supabase invoice delete error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('invoices', id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -688,7 +1074,10 @@ export class CloudSyncService {
   }
 
   public async pushDue(due: DueEntity): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured || !due?.userId) return { success: false, error: 'Offline' };
+    this.enqueueOutbox('dues', 'UPSERT', due.id, due.userId, due);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -701,26 +1090,22 @@ export class CloudSyncService {
     });
 
     try {
-      const { error } = await supabase.from('dues').upsert({
-        id: due.id,
-        user_id: due.userId,
-        customer_id: due.customerId,
-        customer_name: due.customerName,
-        customer_phone: due.customerPhone,
-        amount_in_rupees: due.amountInRupees,
-        transaction_type: due.transactionType,
-        description: due.description || null,
-        due_date: due.dueDate,
-        status: due.status,
-        transaction_ref: due.transactionRef || null,
-        invoice_id: due.invoiceId || null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+      await this.ensureProfileExists(due.userId);
+      const row = this.toDueRow(due);
+      let { error } = await supabase.from('dues').upsert(row, { onConflict: 'id' });
+
+      if (error && this.isForeignKeyProfileError(error)) {
+        this.ensuredProfiles.delete(due.userId);
+        await this.ensureProfileExists(due.userId);
+        const retry = await supabase.from('dues').upsert(row, { onConflict: 'id' });
+        error = retry.error;
+      }
 
       if (error) {
         console.error('Supabase due upsert error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('dues', due.id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -730,7 +1115,10 @@ export class CloudSyncService {
   }
 
   public async deleteDue(id: string, userId?: string): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured) return { success: false, error: 'Offline' };
+    if (userId) this.enqueueOutbox('dues', 'DELETE', id, userId);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -748,6 +1136,7 @@ export class CloudSyncService {
         console.error('Supabase due delete error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('dues', id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -757,7 +1146,10 @@ export class CloudSyncService {
   }
 
   public async pushPayment(payment: PaymentRecordEntity): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured || !payment?.userId) return { success: false, error: 'Offline' };
+    this.enqueueOutbox('payments', 'UPSERT', payment.id, payment.userId, payment);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -770,29 +1162,22 @@ export class CloudSyncService {
     });
 
     try {
-      const { error } = await supabase.from('payments').upsert({
-        id: payment.id,
-        voucher_number: payment.voucherNumber || null,
-        user_id: payment.userId,
-        customer_id: payment.customerId,
-        due_id: payment.dueId || null,
-        invoice_id: payment.invoiceId || null,
-        customer_name: payment.customerName,
-        customer_phone: payment.customerPhone,
-        amount_rupees: payment.amountRupees,
-        type: payment.type || 'RECEIPT',
-        payment_method: payment.paymentMethod,
-        verification_status: payment.verificationStatus,
-        bank_reference_number: payment.bankReferenceNumber || null,
-        date: payment.date,
-        notes: payment.notes || null,
-        updated_at: new Date().toISOString(),
-      }, { onConflict: 'id' });
+      await this.ensureProfileExists(payment.userId);
+      const row = this.toPaymentRow(payment);
+      let { error } = await supabase.from('payments').upsert(row, { onConflict: 'id' });
+
+      if (error && this.isForeignKeyProfileError(error)) {
+        this.ensuredProfiles.delete(payment.userId);
+        await this.ensureProfileExists(payment.userId);
+        const retry = await supabase.from('payments').upsert(row, { onConflict: 'id' });
+        error = retry.error;
+      }
 
       if (error) {
         console.error('Supabase payment upsert error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('payments', payment.id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -802,7 +1187,10 @@ export class CloudSyncService {
   }
 
   public async deletePayment(id: string, userId?: string): Promise<{ success: boolean; error?: string }> {
-    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline' };
+    if (!isSupabaseConfigured) return { success: false, error: 'Offline' };
+    if (userId) this.enqueueOutbox('payments', 'DELETE', id, userId);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
 
     this.broadcastMutation({
       originDeviceId: CURRENT_DEVICE_ID,
@@ -820,6 +1208,7 @@ export class CloudSyncService {
         console.error('Supabase payment delete error:', error.message);
         return { success: false, error: error.message };
       }
+      this.removeFromOutbox('payments', id);
       this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
       return { success: true };
     } catch (e: any) {
@@ -828,17 +1217,182 @@ export class CloudSyncService {
     }
   }
 
-  /**
-   * HIGH-PERFORMANCE BATCH PUSH
-   * Sends ONLY 4 batch upsert calls instead of looping 50+ times!
-   * Deduplicates active requests and respects the Circuit Breaker.
-   */
+  // =========================================================================
+  // CASHBOOK CLOUD SYNC (NATIVE TABLE OR PAYMENTS FALLBACK)
+  // =========================================================================
+
+  public async pushCashbookEntry(entry: CashbookEntry): Promise<{ success: boolean; error?: string }> {
+    if (!isSupabaseConfigured || !entry?.userId) return { success: false, error: 'Offline' };
+    this.enqueueOutbox('cashbook', 'UPSERT', entry.id, entry.userId, entry);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
+
+    this.broadcastMutation({
+      originDeviceId: CURRENT_DEVICE_ID,
+      originDeviceName: getDeviceName(),
+      table: 'cashbook',
+      eventType: 'UPDATE',
+      data: entry,
+      userId: entry.userId,
+      timestamp: Date.now(),
+    });
+
+    try {
+      await this.ensureProfileExists(entry.userId);
+
+      if (this.hasCashbookTable !== false) {
+        const { error } = await supabase
+          .from('cashbook')
+          .upsert(mapCashbookEntryToNativeRow(entry), { onConflict: 'id' });
+
+        if (!error) {
+          this.hasCashbookTable = true;
+          this.removeFromOutbox('cashbook', entry.id);
+          this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
+          return { success: true };
+        }
+
+        if (this.isMissingTableError(error)) {
+          this.hasCashbookTable = false;
+        } else {
+          console.error('Supabase cashbook upsert error:', error.message);
+          return { success: false, error: error.message };
+        }
+      }
+
+      // Live DB fallback using existing public.payments table
+      const { error: fallbackErr } = await supabase
+        .from('payments')
+        .upsert(mapCashbookEntryToPaymentRow(entry), { onConflict: 'id' });
+
+      if (fallbackErr) {
+        console.error('Supabase cashbook fallback upsert error:', fallbackErr.message);
+        return { success: false, error: fallbackErr.message };
+      }
+
+      this.removeFromOutbox('cashbook', entry.id);
+      this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
+      return { success: true };
+    } catch (e: any) {
+      this.tripCircuitBreaker(e.message);
+      return { success: false, error: e.message };
+    }
+  }
+
+  public async deleteCashbookEntry(id: string, userId?: string): Promise<{ success: boolean; error?: string }> {
+    if (!isSupabaseConfigured) return { success: false, error: 'Offline' };
+    if (userId) this.enqueueOutbox('cashbook', 'DELETE', id, userId);
+
+    if (!this.checkCircuitBreaker()) return { success: false, error: 'Offline (queued)' };
+
+    this.broadcastMutation({
+      originDeviceId: CURRENT_DEVICE_ID,
+      originDeviceName: getDeviceName(),
+      table: 'cashbook',
+      eventType: 'DELETE',
+      data: { id },
+      userId: userId || '',
+      timestamp: Date.now(),
+    });
+
+    try {
+      if (this.hasCashbookTable !== false) {
+        const { error } = await supabase.from('cashbook').delete().eq('id', id);
+        if (!error) {
+          this.hasCashbookTable = true;
+          this.removeFromOutbox('cashbook', id);
+          this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
+          return { success: true };
+        }
+        if (this.isMissingTableError(error)) {
+          this.hasCashbookTable = false;
+        } else {
+          return { success: false, error: error.message };
+        }
+      }
+
+      const { error: fallbackErr } = await supabase.from('payments').delete().eq('id', id);
+      if (fallbackErr) {
+        return { success: false, error: fallbackErr.message };
+      }
+
+      this.removeFromOutbox('cashbook', id);
+      this.updateState({ lastSyncedAt: new Date(), status: 'SYNCED', lastUpdatedByDevice: 'This Device' });
+      return { success: true };
+    } catch (e: any) {
+      this.tripCircuitBreaker(e.message);
+      return { success: false, error: e.message };
+    }
+  }
+
+  // =========================================================================
+  // FLUSH OUTBOX & BATCH PUSH
+  // =========================================================================
+
+  public async flushOutbox(userId: string): Promise<number> {
+    if (!userId || !isSupabaseConfigured || this.isFlushingOutbox) return 0;
+    if (!this.checkCircuitBreaker()) return 0;
+
+    const pending = this.readOutbox().filter(item => item.userId === userId);
+    if (pending.length === 0) return 0;
+
+    this.isFlushingOutbox = true;
+    let flushedCount = 0;
+
+    try {
+      const reachable = await isSupabaseReachable();
+      if (!reachable) {
+        this.tripCircuitBreaker();
+        return 0;
+      }
+
+      await this.ensureProfileExists(userId);
+
+      // Push parents (customers) before child tables
+      const orderWeight: Record<SyncTable, number> = {
+        customers: 1,
+        invoices: 2,
+        dues: 3,
+        payments: 4,
+        cashbook: 5,
+      };
+      const sorted = [...pending].sort(
+        (a, b) => orderWeight[a.table] - orderWeight[b.table] || a.updatedAt - b.updatedAt
+      );
+
+      for (const item of sorted) {
+        let ok = false;
+        if (item.op === 'UPSERT' && item.payload) {
+          if (item.table === 'customers') ok = (await this.pushCustomer(item.payload)).success;
+          else if (item.table === 'invoices') ok = (await this.pushInvoice(item.payload)).success;
+          else if (item.table === 'dues') ok = (await this.pushDue(item.payload)).success;
+          else if (item.table === 'payments') ok = (await this.pushPayment(item.payload)).success;
+          else if (item.table === 'cashbook') ok = (await this.pushCashbookEntry(item.payload)).success;
+        } else if (item.op === 'DELETE') {
+          if (item.table === 'customers') ok = (await this.deleteCustomer(item.id, item.userId)).success;
+          else if (item.table === 'invoices') ok = (await this.deleteInvoice(item.id, item.userId)).success;
+          else if (item.table === 'dues') ok = (await this.deleteDue(item.id, item.userId)).success;
+          else if (item.table === 'payments') ok = (await this.deletePayment(item.id, item.userId)).success;
+          else if (item.table === 'cashbook') ok = (await this.deleteCashbookEntry(item.id, item.userId)).success;
+        }
+        if (ok) flushedCount++;
+      }
+
+      return flushedCount;
+    } catch {
+      return flushedCount;
+    } finally {
+      this.isFlushingOutbox = false;
+    }
+  }
+
   public async pushAllLocalData(
     userId: string,
     customers: CustomerEntity[],
     invoices: InvoiceEntity[],
     dues: DueEntity[],
-    payments: PaymentRecordEntity[]
+    payments: PaymentRecordEntity[],
+    cashbook: CashbookEntry[] = []
   ) {
     if (!userId) return false;
     if (!this.checkCircuitBreaker()) return false;
@@ -854,106 +1408,97 @@ export class CloudSyncService {
           return false;
         }
 
+        await this.ensureProfileExists(userId);
+
         const userCustomers = customers.filter(c => c.userId === userId);
         const userInvoices = invoices.filter(i => i.userId === userId);
         const userDues = dues.filter(d => d.userId === userId);
         const userPayments = payments.filter(p => p.userId === userId);
+        const userCashbook = cashbook.filter(c => c.userId === userId);
 
-        const tasks: Promise<any>[] = [];
-
-        // 1. Batch upsert customers (Single HTTP Request)
         if (userCustomers.length > 0) {
-          const payload = userCustomers.map(c => ({
-            id: c.id,
-            user_id: c.userId,
-            name: c.name,
-            party_type: c.partyType || 'CUSTOMER',
-            whatsapp_number: c.whatsappNumber,
-            email: c.email || null,
-            gstin: c.gstin || null,
-            pan: c.pan || null,
-            city: c.city || null,
-            address: c.address || null,
-            credit_limit: c.creditLimit || 0,
-            payment_terms_days: c.paymentTermsDays || 15,
-            notes: c.notes || null,
-            updated_at: new Date().toISOString(),
-          }));
-          tasks.push(Promise.resolve(supabase.from('customers').upsert(payload, { onConflict: 'id' })));
+          const res = await supabase
+            .from('customers')
+            .upsert(userCustomers.map(c => this.toCustomerRow(c)), { onConflict: 'id' });
+          if (!res.error) {
+            userCustomers.forEach(c => this.removeFromOutbox('customers', c.id));
+          }
         }
 
-        // 2. Batch upsert invoices (Single HTTP Request)
+        const parallelTasks: Promise<any>[] = [];
+
         if (userInvoices.length > 0) {
-          const payload = userInvoices.map(i => ({
-            id: i.id,
-            user_id: i.userId,
-            party_id: i.partyId,
-            party_name: i.partyName,
-            party_phone: i.partyPhone,
-            party_gstin: i.partyGstin || null,
-            invoice_number: i.invoiceNumber,
-            type: i.type,
-            invoice_date: i.invoiceDate,
-            due_date: i.dueDate,
-            line_items: i.lineItems,
-            subtotal: i.subtotal,
-            tax_amount: i.taxAmount,
-            total_amount: i.totalAmount,
-            paid_amount: i.paidAmount,
-            balance_due: i.balanceDue,
-            status: i.status,
-            payment_ref: i.paymentRef || null,
-            notes: i.notes || null,
-            updated_at: new Date().toISOString(),
-          }));
-          tasks.push(Promise.resolve(supabase.from('invoices').upsert(payload, { onConflict: 'id' })));
+          parallelTasks.push(
+            Promise.resolve(
+              supabase
+                .from('invoices')
+                .upsert(userInvoices.map(i => this.toInvoiceRow(i)), { onConflict: 'id' })
+                .then(res => {
+                  if (!res.error) userInvoices.forEach(i => this.removeFromOutbox('invoices', i.id));
+                  return res;
+                })
+            )
+          );
         }
 
-        // 3. Batch upsert dues (Single HTTP Request)
         if (userDues.length > 0) {
-          const payload = userDues.map(d => ({
-            id: d.id,
-            user_id: d.userId,
-            customer_id: d.customerId,
-            customer_name: d.customerName,
-            customer_phone: d.customerPhone,
-            amount_in_rupees: d.amountInRupees,
-            transaction_type: d.transactionType,
-            description: d.description || null,
-            due_date: d.dueDate,
-            status: d.status,
-            transaction_ref: d.transactionRef || null,
-            invoice_id: d.invoiceId || null,
-            updated_at: new Date().toISOString(),
-          }));
-          tasks.push(Promise.resolve(supabase.from('dues').upsert(payload, { onConflict: 'id' })));
+          parallelTasks.push(
+            Promise.resolve(
+              supabase
+                .from('dues')
+                .upsert(userDues.map(d => this.toDueRow(d)), { onConflict: 'id' })
+                .then(res => {
+                  if (!res.error) userDues.forEach(d => this.removeFromOutbox('dues', d.id));
+                  return res;
+                })
+            )
+          );
         }
 
-        // 4. Batch upsert payments (Single HTTP Request)
         if (userPayments.length > 0) {
-          const payload = userPayments.map(p => ({
-            id: p.id,
-            voucher_number: p.voucherNumber || null,
-            user_id: p.userId,
-            customer_id: p.customerId,
-            due_id: p.dueId || null,
-            invoice_id: p.invoiceId || null,
-            customer_name: p.customerName,
-            customer_phone: p.customerPhone,
-            amount_rupees: p.amountRupees,
-            type: p.type || 'RECEIPT',
-            payment_method: p.paymentMethod,
-            verification_status: p.verificationStatus,
-            bank_reference_number: p.bankReferenceNumber || null,
-            date: p.date,
-            notes: p.notes || null,
-            updated_at: new Date().toISOString(),
-          }));
-          tasks.push(Promise.resolve(supabase.from('payments').upsert(payload, { onConflict: 'id' })));
+          parallelTasks.push(
+            Promise.resolve(
+              supabase
+                .from('payments')
+                .upsert(userPayments.map(p => this.toPaymentRow(p)), { onConflict: 'id' })
+                .then(res => {
+                  if (!res.error) userPayments.forEach(p => this.removeFromOutbox('payments', p.id));
+                  return res;
+                })
+            )
+          );
         }
 
-        // Execute all 4 batch requests concurrently
-        await Promise.all(tasks);
+        if (userCashbook.length > 0) {
+          parallelTasks.push(
+            Promise.resolve(
+              (async () => {
+                if (this.hasCashbookTable !== false) {
+                  const res = await supabase
+                    .from('cashbook')
+                    .upsert(userCashbook.map(mapCashbookEntryToNativeRow), { onConflict: 'id' });
+                  if (!res.error) {
+                    this.hasCashbookTable = true;
+                    userCashbook.forEach(e => this.removeFromOutbox('cashbook', e.id));
+                    return res;
+                  }
+                  if (this.isMissingTableError(res.error)) {
+                    this.hasCashbookTable = false;
+                  }
+                }
+                const fbRes = await supabase
+                  .from('payments')
+                  .upsert(userCashbook.map(mapCashbookEntryToPaymentRow), { onConflict: 'id' });
+                if (!fbRes.error) {
+                  userCashbook.forEach(e => this.removeFromOutbox('cashbook', e.id));
+                }
+                return fbRes;
+              })()
+            )
+          );
+        }
+
+        await Promise.all(parallelTasks);
 
         this.updateState({
           isSyncing: false,
@@ -972,18 +1517,18 @@ export class CloudSyncService {
     return this.activePushPromise;
   }
 
-  /**
-   * Ultra-Fast Dual Realtime Pipeline
-   * 1. Peer-to-Peer WebSocket Broadcast (<50ms, instant delta delivery between devices)
-   * 2. Postgres Changes (Safety net / Direct cloud updates)
-   * Filters out sender's own mutations using CURRENT_DEVICE_ID
-   */
+  // =========================================================================
+  // REALTIME PIPELINE
+  // =========================================================================
+
   public subscribeToRealtimeChanges(
-    userId: string, 
+    userId: string,
     onDeltaChange: (mutation: DeviceMutation) => void,
     onFullSyncNeeded: () => void
   ): () => void {
-    if (!userId || !this.isEnabled || !isSupabaseConfigured || !this.checkCircuitBreaker()) return () => {};
+    if (!userId || !this.isEnabled || !isSupabaseConfigured || !this.checkCircuitBreaker()) {
+      return () => {};
+    }
 
     try {
       const channel = supabase.channel(`sync_user_${userId}`, {
@@ -994,10 +1539,8 @@ export class CloudSyncService {
 
       this.activeChannel = channel;
 
-      // 1. Peer-to-Peer Device Broadcast (Sub-50ms instant delta)
       channel.on('broadcast', { event: 'device_mutation' }, ({ payload }) => {
         if (!payload || !payload.originDeviceId) return;
-        // Ignore sender's own mutations
         if (payload.originDeviceId === CURRENT_DEVICE_ID) return;
 
         const recordId = payload.data?.id;
@@ -1013,14 +1556,21 @@ export class CloudSyncService {
         onDeltaChange(payload);
       });
 
-      // 2. Postgres Changes (Safety net)
-      const handlePostgresChange = (table: 'customers' | 'invoices' | 'dues' | 'payments', payload: any) => {
-        const eventType = payload.eventType; // 'INSERT' | 'UPDATE' | 'DELETE'
+      const handlePostgresChange = (table: SyncTable, payload: any) => {
+        const eventType = payload.eventType;
         const recordId = eventType === 'DELETE' ? payload.old?.id : payload.new?.id;
-        const mutationKey = `${table}_${eventType}_${recordId}`;
-        const recentTime = this.recentMutationTimestamps.get(mutationKey);
 
-        // If already applied in the last 3 seconds via broadcast, ignore duplicate
+        if (table === 'payments' && payload.new?.verification_status === 'PROFILE_META') {
+          return;
+        }
+
+        let targetTable: SyncTable = table;
+        if (table === 'payments' && payload.new?.verification_status === 'CASHBOOK_ENTRY') {
+          targetTable = 'cashbook';
+        }
+
+        const mutationKey = `${targetTable}_${eventType}_${recordId}`;
+        const recentTime = this.recentMutationTimestamps.get(mutationKey);
         if (recentTime && Date.now() - recentTime < 3000) {
           return;
         }
@@ -1030,10 +1580,17 @@ export class CloudSyncService {
         if (eventType === 'DELETE') {
           mappedData = { id: recordId };
         } else if (payload.new) {
-          if (table === 'customers') mappedData = mapSupabaseCustomer(payload.new);
-          else if (table === 'invoices') mappedData = mapSupabaseInvoice(payload.new);
-          else if (table === 'dues') mappedData = mapSupabaseDue(payload.new);
-          else if (table === 'payments') mappedData = mapSupabasePayment(payload.new);
+          if (targetTable === 'customers') mappedData = mapSupabaseCustomer(payload.new);
+          else if (targetTable === 'invoices') mappedData = mapSupabaseInvoice(payload.new);
+          else if (targetTable === 'dues') mappedData = mapSupabaseDue(payload.new);
+          else if (targetTable === 'cashbook') {
+            mappedData =
+              table === 'payments'
+                ? mapPaymentRowToCashbook(payload.new)
+                : mapSupabaseCashbook(payload.new);
+          } else if (targetTable === 'payments') {
+            mappedData = mapSupabasePayment(payload.new);
+          }
         }
 
         if (mappedData) {
@@ -1045,7 +1602,7 @@ export class CloudSyncService {
           onDeltaChange({
             originDeviceId: 'cloud_postgres',
             originDeviceName: 'Cloud Database',
-            table,
+            table: targetTable,
             eventType: eventType as any,
             data: mappedData,
             userId,
@@ -1057,21 +1614,46 @@ export class CloudSyncService {
       };
 
       channel
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'customers', filter: `user_id=eq.${userId}` }, (p) => handlePostgresChange('customers', p))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'invoices', filter: `user_id=eq.${userId}` }, (p) => handlePostgresChange('invoices', p))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'dues', filter: `user_id=eq.${userId}` }, (p) => handlePostgresChange('dues', p))
-        .on('postgres_changes', { event: '*', schema: 'public', table: 'payments', filter: `user_id=eq.${userId}` }, (p) => handlePostgresChange('payments', p))
-        .subscribe((status) => {
-          if (status === 'SUBSCRIBED') {
-            this.resetCircuitBreaker();
-            this.updateState({
-              status: 'SYNCED',
-              lastSyncedAt: new Date(),
-            });
-          } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-            this.tripCircuitBreaker('Realtime socket unreachable');
-          }
-        });
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'customers', filter: `user_id=eq.${userId}` },
+          p => handlePostgresChange('customers', p)
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'invoices', filter: `user_id=eq.${userId}` },
+          p => handlePostgresChange('invoices', p)
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'dues', filter: `user_id=eq.${userId}` },
+          p => handlePostgresChange('dues', p)
+        )
+        .on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'payments', filter: `user_id=eq.${userId}` },
+          p => handlePostgresChange('payments', p)
+        );
+
+      if (this.hasCashbookTable === true) {
+        channel.on(
+          'postgres_changes',
+          { event: '*', schema: 'public', table: 'cashbook', filter: `user_id=eq.${userId}` },
+          p => handlePostgresChange('cashbook', p)
+        );
+      }
+
+      channel.subscribe(status => {
+        if (status === 'SUBSCRIBED') {
+          this.resetCircuitBreaker();
+          this.updateState({
+            status: 'SYNCED',
+            lastSyncedAt: new Date(),
+          });
+        } else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          this.tripCircuitBreaker('Realtime socket unreachable');
+        }
+      });
 
       return () => {
         try {

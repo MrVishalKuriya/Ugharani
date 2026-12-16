@@ -72,26 +72,26 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
 
   return (
     <header className="sticky top-0 z-20 bg-[#1155CC] text-white border-b border-blue-700/80 shadow-xs">
-      <div className="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
+      <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
         {/* Left: Khatabook Business Switcher (Mobile) OR Section Title (Desktop) */}
-        <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+        <div className="flex items-center gap-1.5 sm:gap-3 min-w-0 flex-1">
           {/* Mobile: Signature Khatabook Business Header Switcher */}
           <button
             type="button"
             onClick={onOpenAccountSwitcher}
-            className="flex lg:hidden items-center gap-2 min-w-0 text-left hover:bg-white/10 px-1.5 py-1 rounded-md transition-colors"
+            className="flex lg:hidden items-center gap-1.5 sm:gap-2 min-w-0 text-left hover:bg-white/10 px-1 py-1 rounded-md transition-colors"
           >
             <div className="shrink-0 bg-white rounded-md p-0.5">
-              <BrandLogo size={26} />
+              <BrandLogo size={24} />
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-1">
-                <h1 className="font-extrabold text-white text-sm tracking-tight leading-tight truncate max-w-[135px] sm:max-w-[200px]">
+                <h1 className="font-extrabold text-white text-xs sm:text-sm tracking-tight leading-tight truncate max-w-[105px] xs:max-w-[130px] sm:max-w-[200px]">
                   {currentUser.businessName || loc(language, 'ઉઘરાણી', 'उघराणी', 'Ugharani')}
                 </h1>
-                <ChevronDown className="w-3.5 h-3.5 text-blue-100 shrink-0" />
+                <ChevronDown className="w-3 h-3 text-blue-100 shrink-0" />
               </div>
-              <span className="text-[10px] text-blue-100 block leading-none truncate tabular-nums">
+              <span className="text-[10px] text-blue-100 block leading-none truncate tabular-nums max-w-[115px] sm:max-w-[180px]">
                 {currentUser.phoneNumber || currentTabInfo.title}
               </span>
             </div>
@@ -158,11 +158,11 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               onClick={onOpenNotifications}
               aria-label="Notifications"
               title={loc(language, 'નોટિફિકેશન અને ઉઘરાણી એલર્ટ', 'नोटिफिकेशन और अलर्ट', 'Notifications & Reminders')}
-              className="relative w-9 h-9 rounded-md bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-95 transition-all"
+              className="relative w-8 h-8 sm:w-9 sm:h-9 rounded-md bg-white/15 hover:bg-white/25 text-white flex items-center justify-center active:scale-95 transition-all"
             >
               <Bell className="w-4 h-4" />
               {unreadNotificationCount > 0 && (
-                <span className="absolute -top-1 -right-1 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-500 text-white text-[10px] font-extrabold flex items-center justify-center border-2 border-[#1155CC] tabular-nums leading-none">
+                <span className="absolute -top-1 -right-1 min-w-[17px] h-[17px] px-1 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center border-2 border-[#1155CC] tabular-nums leading-none">
                   {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
                 </span>
               )}
@@ -174,7 +174,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
             <button
               type="button"
               onClick={onOpenCommandPalette}
-              className="flex md:hidden w-9 h-9 rounded-md bg-white/15 hover:bg-white/25 text-white items-center justify-center active:scale-95 transition-all"
+              className="flex md:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-md bg-white/15 hover:bg-white/25 text-white items-center justify-center active:scale-95 transition-all"
               title="Search"
               aria-label="Search"
             >

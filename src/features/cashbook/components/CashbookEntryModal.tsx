@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useMemo } from 'react';
 import {
   CashbookCategory,
   CashbookEntry,
@@ -7,7 +7,8 @@ import {
   CustomerEntity,
 } from '../../../shared/types';
 import { AppLanguage, loc, formatPartyName } from '../../../shared/utils/localeStrings';
-import { X, ArrowDownLeft, ArrowUpRight, Banknote, Smartphone } from 'lucide-react';
+import { evaluateAmountExpression } from '../../../shared/utils/safeMath';
+import { ArrowLeft, ArrowDownLeft, ArrowUpRight, Banknote, Smartphone, Calculator, Check } from 'lucide-react';
 import { NewCashbookEntryInput } from '../hooks/useCashbook';
 
 interface CashbookEntryModalProps {
@@ -39,6 +40,7 @@ const CATEGORIES: {
 ];
 
 const QUICK_AMOUNTS = [100, 500, 1000, 5000, 10000];
+const CALC_OPERATORS = ['+', '-', '×', '÷'] as const;
 
 export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
   isOpen,
@@ -91,20 +93,50 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
     }
   }, [isOpen, initialType, editingEntry, defaultDate]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [isOpen, onClose]);
+
+  const evalResult = useMemo(() => evaluateAmountExpression(amount), [amount]);
+  const computedAmount = evalResult.value !== null && evalResult.value > 0 ? Math.round(evalResult.value) : 0;
+
   if (!isOpen) return null;
 
   const isAavak = type === 'AAVAK';
 
   const handleAddQuickAmount = (val: number) => {
-    const current = parseFloat(amount) || 0;
-    setAmount(String(current + val));
+    const current = evalResult.value ?? 0;
+    setAmount(String(Math.round(current + val)));
     setError('');
+  };
+
+  const handleAppendOperator = (op: string) => {
+    const trimmed = amount.trim();
+    if (!trimmed) return;
+    const last = trimmed[trimmed.length - 1];
+    if (['+', '-', '*', '/', '×', '÷'].includes(last)) {
+      setAmount(trimmed.slice(0, -1) + op);
+    } else {
+      setAmount(trimmed + op);
+    }
+    setError('');
+  };
+
+  const handleApplyEquals = () => {
+    if (evalResult.value !== null && evalResult.value > 0) {
+      setAmount(String(Math.round(evalResult.value * 100) / 100));
+    }
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    const numeric = parseFloat(amount);
-    if (!numeric || numeric <= 0) {
+    const numeric = evalResult.value;
+    if (numeric === null || isNaN(numeric) || numeric <= 0) {
       setError(
         loc(
           language,
@@ -116,6 +148,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
       return;
     }
 
+    const finalAmount = Math.round(numeric);
     const matchedParty = customers.find(c => c.id === partyId);
     const catMeta = CATEGORIES.find(c => c.id === category);
     const fallbackDesc = catMeta
@@ -128,7 +161,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
       onUpdate({
         ...editingEntry,
         type,
-        amount: numeric,
+        amount: finalAmount,
         paymentMode,
         category,
         partyId: matchedParty?.id,
@@ -140,7 +173,7 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
     } else {
       onSave({
         type,
-        amount: numeric,
+        amount: finalAmount,
         paymentMode,
         category,
         partyId: matchedParty?.id,
@@ -158,126 +191,159 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900/55 backdrop-blur-sm flex items-end sm:items-center justify-center p-0 sm:p-4 animate-fadeIn"
+      className="fixed inset-0 z-[60] bg-[#F3F5F9] sm:bg-slate-900/60 sm:backdrop-blur-[2px] flex items-stretch sm:items-center justify-center sm:p-4"
     >
-      <div className="w-full max-w-lg bg-white rounded-t-lg sm:rounded-lg border border-slate-300 shadow-2xl max-h-[92vh] overflow-y-auto animate-slideUp">
-        {/* Top Modal Header */}
-        <div
-          className={`px-5 py-4 border-b flex items-center justify-between ${
-            isAavak
-              ? 'bg-emerald-50 border-emerald-200'
-              : 'bg-rose-50 border-rose-200'
+      <form
+        onSubmit={handleSubmit}
+        className="w-full h-full sm:h-auto sm:max-h-[92vh] sm:max-w-md sm:rounded-lg bg-[#F3F5F9] sm:shadow-2xl sm:border sm:border-slate-200 flex flex-col overflow-hidden"
+      >
+        {/* Solid Khatabook Cash In / Cash Out Header */}
+        <header
+          className={`px-2 sm:px-3.5 h-14 flex items-center justify-between gap-2 text-white shrink-0 transition-colors ${
+            isAavak ? 'bg-[#15803D]' : 'bg-[#D92D20]'
           }`}
         >
-          <div className="flex items-center gap-2.5">
-            <div
-              className={`w-9 h-9 rounded-md flex items-center justify-center text-white ${
-                isAavak ? 'bg-emerald-600' : 'bg-rose-600'
-              }`}
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Back"
+              className="w-11 h-11 rounded-md hover:bg-white/10 flex items-center justify-center shrink-0 transition-colors"
             >
-              {isAavak ? <ArrowDownLeft className="w-5 h-5" /> : <ArrowUpRight className="w-5 h-5" />}
-            </div>
-            <div>
-              <h3 className="font-extrabold text-slate-900 text-base leading-tight">
+              <ArrowLeft className="w-5 h-5" />
+            </button>
+            <div className="min-w-0">
+              <h3 className="font-bold text-[15px] leading-tight truncate">
                 {editingEntry
                   ? loc(language, 'રોજમેળ એન્ટ્રી સુધારો', 'कैशबुक एंट्री संपादित करें', 'Edit Cashbook Entry')
                   : isAavak
-                  ? loc(language, 'નવી આવક ઉમેરો (Cash In)', 'नई आवक जोड़ें (Cash In)', 'Add Business Aavak (Cash In)')
-                  : loc(language, 'નવી જાવક ઉમેરો (Cash Out)', 'नई जावक जोड़ें (Cash Out)', 'Add Business Javak (Cash Out)')}
+                  ? loc(language, 'આવક ઉમેરો (Cash In)', 'आवक जोड़ें (Cash In)', 'Cash In (Aavak)')
+                  : loc(language, 'જાવક ઉમેરો (Cash Out)', 'जावक जोड़ें (Cash Out)', 'Cash Out (Javak)')}
               </h3>
-              <p className="text-[11px] text-slate-600">
-                {loc(language, 'દૈનિક વેપાર રોજમેળ હિસાબ', 'दैनिक व्यापार रोकड़ बही', 'Daily Business Cashbook Ledger')}
+              <p className="text-[11px] text-white/85 truncate">
+                {loc(language, 'દૈનિક વેપાર રોજમેળ હિસાબ', 'दैनिक व्यापार रोकड़ बही', 'Daily Business Cashbook')}
               </p>
             </div>
           </div>
 
           <button
             type="button"
-            onClick={onClose}
-            className="w-9 h-9 flex items-center justify-center text-slate-500 hover:text-slate-900 hover:bg-white/70 transition-colors"
-            aria-label="Close"
+            onClick={() => {
+              const nextType = isAavak ? 'JAVAK' : 'AAVAK';
+              setType(nextType);
+              if (nextType === 'AAVAK' && (category === 'SHOP_EXPENSE' || category === 'PURCHASE')) {
+                setCategory('SALES');
+              } else if (nextType === 'JAVAK' && (category === 'SALES' || category === 'COLLECTION')) {
+                setCategory('SHOP_EXPENSE');
+              }
+            }}
+            className="px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 text-white text-[11px] font-bold whitespace-nowrap shrink-0 transition-colors"
           >
-            <X className="w-5 h-5" />
+            {isAavak
+              ? loc(language, 'જાવક બદલો', 'जावक बदलें', 'Switch Out')
+              : loc(language, 'આવક બદલો', 'आवक बदलें', 'Switch In')}
           </button>
-        </div>
+        </header>
 
-        <form onSubmit={handleSubmit} className="p-5 space-y-4">
-          {/* Type Switcher (Aavak / Javak) */}
-          <div className="grid grid-cols-2 rounded-lg border border-slate-200 bg-slate-100 p-1 gap-1">
-            <button
-              type="button"
-              onClick={() => {
-                setType('AAVAK');
-                if (category === 'SHOP_EXPENSE' || category === 'PURCHASE') setCategory('SALES');
-              }}
-              className={`py-2.5 px-3 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                isAavak
-                  ? 'bg-emerald-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-white'
-              }`}
-            >
-              <ArrowDownLeft className="w-4 h-4" />
-              <span>{loc(language, 'આવક (+ IN)', 'आवक (+ IN)', 'Aavak (+ Cash In)')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setType('JAVAK');
-                if (category === 'SALES' || category === 'COLLECTION') setCategory('SHOP_EXPENSE');
-              }}
-              className={`py-2.5 px-3 rounded-md text-xs font-bold flex items-center justify-center gap-1.5 transition-colors ${
-                !isAavak
-                  ? 'bg-rose-600 text-white shadow-xs'
-                  : 'text-slate-600 hover:bg-white'
-              }`}
-            >
-              <ArrowUpRight className="w-4 h-4" />
-              <span>{loc(language, 'જાવક (- OUT)', 'जावक (- OUT)', 'Javak (- Cash Out)')}</span>
-            </button>
-          </div>
+        {/* Scrollable Body */}
+        <div className="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3.5">
+          {error && (
+            <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 rounded-md px-3 py-2">
+              {error}
+            </p>
+          )}
 
-          {/* Amount Input */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
-              {loc(language, 'રકમ (₹) *', 'राशि (₹) *', 'Amount (₹) *')}
-            </label>
-            <div className="relative">
+          {/* Amount Input + Live Math Calculator */}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs">
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <label className="text-[11px] font-bold text-slate-500">
+                {loc(language, 'રકમ દાખલ કરો (₹) *', 'राशि दर्ज करें (₹) *', 'Enter Amount (₹) *')}
+              </label>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold text-slate-400">
+                <Calculator className="w-3 h-3" />
+                <span>250+150</span>
+              </span>
+            </div>
+
+            <div className="relative flex items-center gap-2">
               <span
-                className={`absolute left-3.5 top-1/2 -translate-y-1/2 text-xl font-black ${
-                  isAavak ? 'text-emerald-700' : 'text-rose-700'
+                className={`text-3xl font-extrabold shrink-0 ${
+                  isAavak ? 'text-[#15803D]' : 'text-[#D92D20]'
                 }`}
               >
                 ₹
               </span>
               <input
-                type="number"
+                type="text"
                 inputMode="decimal"
-                step="any"
-                min="1"
                 required
                 autoFocus
                 value={amount}
                 onChange={e => {
-                  setAmount(e.target.value);
+                  setAmount(e.target.value.replace(/[^0-9.+\-*/×÷]/g, ''));
                   setError('');
                 }}
                 placeholder="0"
-                className={`w-full pl-9 pr-4 py-3 text-2xl font-black tabular-nums border bg-white focus:outline-none focus:ring-2 ${
+                className={`w-full min-w-0 py-1.5 text-2xl sm:text-3xl font-extrabold tabular-nums bg-transparent focus:outline-none ${
                   isAavak
-                    ? 'border-emerald-300 text-emerald-800 focus:ring-emerald-500'
-                    : 'border-rose-300 text-rose-800 focus:ring-rose-500'
+                    ? 'text-[#15803D] placeholder:text-emerald-200'
+                    : 'text-[#D92D20] placeholder:text-rose-200'
                 }`}
               />
+              {evalResult.isExpression && computedAmount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleApplyEquals}
+                  className={`px-2.5 py-1 rounded-md text-sm font-extrabold tabular-nums whitespace-nowrap shrink-0 border ${
+                    isAavak
+                      ? 'bg-emerald-50 text-[#15803D] border-emerald-200'
+                      : 'bg-rose-50 text-[#D92D20] border-rose-200'
+                  }`}
+                >
+                  = ₹{computedAmount.toLocaleString('en-IN')}
+                </button>
+              )}
+            </div>
+
+            {/* Inline Calculator Operator Row */}
+            <div className="flex items-center gap-1.5 pt-2.5 mt-2 border-t border-slate-100">
+              {CALC_OPERATORS.map(op => (
+                <button
+                  key={op}
+                  type="button"
+                  onClick={() => handleAppendOperator(op)}
+                  className="flex-1 min-h-[34px] rounded-md bg-blue-50/70 hover:bg-blue-100 text-[#1155CC] border border-blue-200/80 text-sm font-extrabold transition-colors"
+                >
+                  {op}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={handleApplyEquals}
+                disabled={!evalResult.isExpression || computedAmount <= 0}
+                className="flex-1 min-h-[34px] rounded-md bg-slate-900 hover:bg-slate-800 disabled:bg-slate-100 disabled:text-slate-400 text-white text-sm font-extrabold transition-colors"
+              >
+                =
+              </button>
+              {amount && (
+                <button
+                  type="button"
+                  onClick={() => setAmount('')}
+                  className="px-2.5 min-h-[34px] rounded-md bg-slate-100 hover:bg-rose-50 hover:text-rose-700 text-slate-600 text-xs font-bold transition-colors"
+                >
+                  C
+                </button>
+              )}
             </div>
 
             {/* Quick Amount Buttons */}
-            <div className="mt-2 flex flex-wrap gap-1.5">
+            <div className="mt-2.5 pt-2.5 border-t border-slate-100 flex flex-wrap gap-1.5">
               {QUICK_AMOUNTS.map(val => (
                 <button
                   key={val}
                   type="button"
                   onClick={() => handleAddQuickAmount(val)}
-                  className="px-2.5 py-1 text-[11px] font-bold tabular-nums bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-blue-700 border border-slate-200 transition-colors"
+                  className="px-2.5 py-1.5 rounded-md text-xs font-bold tabular-nums bg-slate-100 hover:bg-blue-50 text-slate-700 hover:text-[#1155CC] transition-colors"
                 >
                   +₹{val.toLocaleString('en-IN')}
                 </button>
@@ -285,22 +351,16 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
             </div>
           </div>
 
-          {error && (
-            <p className="text-xs font-semibold text-rose-700 bg-rose-50 border border-rose-200 px-3 py-2">
-              {error}
-            </p>
-          )}
-
           {/* Payment Mode Toggle (Cash vs Online / UPI) */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1.5">
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs">
+            <label className="block text-xs font-bold text-slate-700 mb-2">
               {loc(language, 'ચુકવણી માધ્યમ', 'भुगतान माध्यम', 'Payment Mode')}
             </label>
             <div className="grid grid-cols-2 gap-2">
               <button
                 type="button"
                 onClick={() => setPaymentMode('CASH')}
-                className={`py-2.5 px-3 border text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
+                className={`min-h-[42px] px-3 rounded-md border text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
                   paymentMode === 'CASH'
                     ? 'bg-slate-900 text-white border-slate-900'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
@@ -312,9 +372,9 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
               <button
                 type="button"
                 onClick={() => setPaymentMode('ONLINE')}
-                className={`py-2.5 px-3 border text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
+                className={`min-h-[42px] px-3 rounded-md border text-xs font-bold flex items-center justify-center gap-2 transition-colors ${
                   paymentMode === 'ONLINE'
-                    ? 'bg-blue-600 text-white border-blue-600'
+                    ? 'bg-[#1155CC] text-white border-[#1155CC]'
                     : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-50'
                 }`}
               >
@@ -324,116 +384,113 @@ export const CashbookEntryModal: React.FC<CashbookEntryModalProps> = ({
             </div>
           </div>
 
-          {/* Category + Optional Party */}
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          {/* Description, Category, Party, Date & Time */}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs space-y-3">
             <div>
               <label className="block text-xs font-bold text-slate-700 mb-1">
-                {loc(language, 'વિભાગ (Category)', 'श्रेणी (Category)', 'Category')}
-              </label>
-              <select
-                value={category}
-                onChange={e => setCategory(e.target.value as CashbookCategory)}
-                className="w-full px-3 py-2.5 border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                {CATEGORIES.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {loc(language, c.gu, c.hi, c.en)}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {loc(language, 'પાર્ટી (વૈકલ્પિક)', 'पार्टी (वैकल्पिक)', 'Party (Optional)')}
-              </label>
-              <select
-                value={partyId}
-                onChange={e => setPartyId(e.target.value)}
-                className="w-full px-3 py-2.5 border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              >
-                <option value="">
-                  {loc(language, '— કોઈ પાર્ટી નહીં —', '— कोई पार्टी नहीं —', '— General / Counter —')}
-                </option>
-                {customers.map(c => (
-                  <option key={c.id} value={c.id}>
-                    {formatPartyName(c.name, language)}
-                  </option>
-                ))}
-              </select>
-            </div>
-          </div>
-
-          {/* Description */}
-          <div>
-            <label className="block text-xs font-bold text-slate-700 mb-1">
-              {loc(language, 'વિગત / નોંધ (Remarks)', 'विवरण / नोट', 'Description / Note')}
-            </label>
-            <input
-              type="text"
-              value={description}
-              onChange={e => setDescription(e.target.value)}
-              placeholder={
-                isAavak
-                  ? loc(language, 'દા.ત. દુકાનનું રોકડ વેચાણ, બિલ નં. 45', 'जैसे: दैनिक बिक्री, बिल #45', 'e.g. Counter cash sales, Bill #45')
-                  : loc(language, 'દા.ત. ચા-નાસ્તો, ટેમ્પો ભાડું, લાઈટ બિલ', 'जैसे: चाय-नाश्ता, किराया, बिजली बिल', 'e.g. Tea/snacks, delivery fare, shop supplies')
-              }
-              className="w-full px-3 py-2.5 border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-          </div>
-
-          {/* Date & Time */}
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {loc(language, 'તારીખ', 'तारीख', 'Date')}
+                {loc(language, 'વિગત / નોંધ (Remarks)', 'विवरण / नोट', 'Description / Note')}
               </label>
               <input
-                type="date"
-                value={date}
-                onChange={e => setDate(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                type="text"
+                value={description}
+                onChange={e => setDescription(e.target.value)}
+                placeholder={
+                  isAavak
+                    ? loc(language, 'દા.ત. દુકાનનું રોકડ વેચાણ, બિલ નં. 45', 'जैसे: दैनिक बिक्री, बिल #45', 'e.g. Counter cash sales, Bill #45')
+                    : loc(language, 'દા.ત. ચા-નાસ્તો, ટેમ્પો ભાડું, લાઈટ બિલ', 'जैसे: चाय-नाश्ता, किराया, बिजली बिल', 'e.g. Tea/snacks, delivery fare, shop supplies')
+                }
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-white text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
               />
             </div>
-            <div>
-              <label className="block text-xs font-bold text-slate-700 mb-1">
-                {loc(language, 'સમય', 'समय', 'Time')}
-              </label>
-              <input
-                type="time"
-                value={time}
-                onChange={e => setTime(e.target.value)}
-                className="w-full px-3 py-2 border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-blue-500"
-              />
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {loc(language, 'વિભાગ (Category)', 'श्रेणी (Category)', 'Category')}
+                </label>
+                <select
+                  value={category}
+                  onChange={e => setCategory(e.target.value as CashbookCategory)}
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                >
+                  {CATEGORIES.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {loc(language, c.gu, c.hi, c.en)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {loc(language, 'પાર્ટી (વૈકલ્પિક)', 'पार्टी (वैकल्पिक)', 'Party (Optional)')}
+                </label>
+                <select
+                  value={partyId}
+                  onChange={e => setPartyId(e.target.value)}
+                  className="w-full px-3 py-2.5 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                >
+                  <option value="">
+                    {loc(language, '— કોઈ પાર્ટી નહીં —', '— कोई पार्टी नहीं —', '— General / Counter —')}
+                  </option>
+                  {customers.map(c => (
+                    <option key={c.id} value={c.id}>
+                      {formatPartyName(c.name, language)}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {loc(language, 'તારીખ', 'तारीख', 'Date')}
+                </label>
+                <input
+                  type="date"
+                  value={date}
+                  onChange={e => setDate(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-1">
+                  {loc(language, 'સમય', 'समय', 'Time')}
+                </label>
+                <input
+                  type="time"
+                  value={time}
+                  onChange={e => setTime(e.target.value)}
+                  className="w-full px-2.5 py-2 rounded-md border border-slate-300 bg-white text-xs font-semibold text-slate-800 tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                />
+              </div>
             </div>
           </div>
+        </div>
 
-          {/* Submit */}
-          <div className="pt-2 flex items-center gap-2.5">
-            <button
-              type="button"
-              onClick={onClose}
-              className="px-4 py-3 border border-slate-300 bg-white hover:bg-slate-50 text-slate-700 font-bold text-xs transition-colors"
-            >
-              {loc(language, 'રદ કરો', 'रद्द करें', 'Cancel')}
-            </button>
-            <button
-              type="submit"
-              className={`flex-1 py-3 px-5 text-white font-extrabold text-sm shadow-md transition-colors ${
-                isAavak
-                  ? 'bg-emerald-600 hover:bg-emerald-700'
-                  : 'bg-rose-600 hover:bg-rose-700'
-              }`}
-            >
+        {/* Flush Bottom Save Bar */}
+        <div className="bg-white border-t border-slate-200 p-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shrink-0">
+          <button
+            type="submit"
+            className={`w-full min-h-[48px] rounded-md text-white font-extrabold text-sm uppercase tracking-wide flex items-center justify-center gap-2 shadow-xs transition-colors ${
+              isAavak
+                ? 'bg-[#15803D] hover:bg-emerald-700'
+                : 'bg-[#D92D20] hover:bg-red-700'
+            }`}
+          >
+            {isAavak ? <ArrowDownLeft className="w-4 h-4" /> : <ArrowUpRight className="w-4 h-4" />}
+            <span>
               {editingEntry
-                ? loc(language, 'ફેરફાર સાચવો', 'बदलाव सहेजें', 'Save Changes')
+                ? loc(language, 'ફેરફાર સાચવો', 'बदलाव सहेजें', 'SAVE CHANGES')
                 : isAavak
-                ? loc(language, 'આવક સાચવો (+ Save In)', 'आवक सहेजें (+ Save In)', 'Save Aavak (+ Cash In)')
-                : loc(language, 'જાવક સાચવો (- Save Out)', 'जावक सहेजें (- Save Out)', 'Save Javak (- Cash Out)')}
-            </button>
-          </div>
-        </form>
-      </div>
+                ? loc(language, 'આવક સાચવો', 'आवक सहेजें', 'SAVE CASH IN')
+                : loc(language, 'જાવક સાચવો', 'जावक सहेजें', 'SAVE CASH OUT')}
+              {computedAmount > 0 ? ` · ₹${computedAmount.toLocaleString('en-IN')}` : ''}
+            </span>
+          </button>
+        </div>
+      </form>
     </div>
   );
 };

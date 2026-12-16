@@ -5,6 +5,7 @@ import {
   CashbookPaymentMode,
   CashbookCategory,
 } from '../../../shared/types';
+import { db } from '../../../shared/lib/db/indexedDb';
 
 export type CashbookDateRange = 'today' | 'yesterday' | 'month' | 'all' | 'custom';
 
@@ -30,78 +31,6 @@ function getCurrentTimeHHMM(): string {
   return `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
 }
 
-function getStorageKey(userId: string) {
-  return `ugharani_cashbook_v1_${userId || 'guest'}`;
-}
-
-function createInitialEntries(userId: string): CashbookEntry[] {
-  const today = getTodayIso();
-  const yesterday = getYesterdayIso();
-  return [
-    {
-      id: `cb_${Date.now()}_1`,
-      userId,
-      type: 'AAVAK',
-      amount: 12500,
-      paymentMode: 'CASH',
-      category: 'SALES',
-      description: 'દૈનિક રોકડ વેચાણ (Daily Counter Sales)',
-      date: today,
-      time: '10:30',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: `cb_${Date.now()}_2`,
-      userId,
-      type: 'AAVAK',
-      amount: 8500,
-      paymentMode: 'ONLINE',
-      category: 'COLLECTION',
-      partyName: 'ભાવેશભાઈ પટેલ',
-      description: 'UPI ઉઘરાણી જમા (UPI Collection Received)',
-      date: today,
-      time: '12:15',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: `cb_${Date.now()}_3`,
-      userId,
-      type: 'JAVAK',
-      amount: 1450,
-      paymentMode: 'CASH',
-      category: 'TRANSPORT',
-      description: 'ટેમ્પો ભાડું અને પેકિંગ ખર્ચ (Transport & Packing)',
-      date: today,
-      time: '14:05',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: `cb_${Date.now()}_4`,
-      userId,
-      type: 'JAVAK',
-      amount: 320,
-      paymentMode: 'CASH',
-      category: 'SHOP_EXPENSE',
-      description: 'ચા-નાસ્તો અને દુકાન ખર્ચ (Tea & Shop Expense)',
-      date: today,
-      time: '16:20',
-      createdAt: new Date().toISOString(),
-    },
-    {
-      id: `cb_${Date.now()}_5`,
-      userId,
-      type: 'AAVAK',
-      amount: 18400,
-      paymentMode: 'CASH',
-      category: 'SALES',
-      description: 'હોલસેલ રોકડ બિલ (Wholesale Cash Counter)',
-      date: yesterday,
-      time: '18:10',
-      createdAt: new Date().toISOString(),
-    },
-  ];
-}
-
 export interface NewCashbookEntryInput {
   type: CashbookEntryType;
   amount: number;
@@ -115,7 +44,9 @@ export interface NewCashbookEntryInput {
 }
 
 export function useCashbook(userId: string) {
-  const [entries, setEntries] = useState<CashbookEntry[]>([]);
+  const [entries, setEntries] = useState<CashbookEntry[]>(() =>
+    userId ? db.getCashbookEntries(userId) : []
+  );
   const [dateRange, setDateRange] = useState<CashbookDateRange>('today');
   const [selectedDate, setSelectedDate] = useState<string>(() => getTodayIso());
   const [typeFilter, setTypeFilter] = useState<'ALL' | CashbookEntryType>('ALL');
@@ -127,39 +58,16 @@ export function useCashbook(userId: string) {
       setEntries([]);
       return;
     }
-    try {
-      const raw = localStorage.getItem(getStorageKey(userId));
-      if (raw) {
-        const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) {
-          setEntries(parsed);
-          return;
-        }
-      }
-      const seeded = createInitialEntries(userId);
-      localStorage.setItem(getStorageKey(userId), JSON.stringify(seeded));
-      setEntries(seeded);
-    } catch {
-      setEntries([]);
-    }
+    setEntries(db.getCashbookEntries(userId));
   }, [userId]);
 
   useEffect(() => {
     loadEntries();
+    const unsub = db.subscribe('cashbook', () => {
+      loadEntries();
+    });
+    return unsub;
   }, [loadEntries]);
-
-  const persist = useCallback(
-    (updated: CashbookEntry[]) => {
-      setEntries(updated);
-      if (!userId) return;
-      try {
-        localStorage.setItem(getStorageKey(userId), JSON.stringify(updated));
-      } catch {
-        // Ignore storage write error
-      }
-    },
-    [userId]
-  );
 
   const addEntry = useCallback(
     (input: NewCashbookEntryInput) => {
@@ -177,26 +85,19 @@ export function useCashbook(userId: string) {
         time: input.time || getCurrentTimeHHMM(),
         createdAt: new Date().toISOString(),
       };
-      persist([entry, ...entries]);
+      db.saveCashbookEntry(entry);
       return entry;
     },
-    [entries, persist, selectedDate, userId]
+    [selectedDate, userId]
   );
 
-  const updateEntry = useCallback(
-    (updatedEntry: CashbookEntry) => {
-      const next = entries.map(e => (e.id === updatedEntry.id ? updatedEntry : e));
-      persist(next);
-    },
-    [entries, persist]
-  );
+  const updateEntry = useCallback((updatedEntry: CashbookEntry) => {
+    db.saveCashbookEntry(updatedEntry);
+  }, []);
 
-  const deleteEntry = useCallback(
-    (id: string) => {
-      persist(entries.filter(e => e.id !== id));
-    },
-    [entries, persist]
-  );
+  const deleteEntry = useCallback((id: string) => {
+    db.deleteCashbookEntry(id);
+  }, []);
 
   const stepDate = useCallback(
     (deltaDays: number) => {

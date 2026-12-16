@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { CustomerEntity } from '../../../shared/types';
+import { CustomerEntity, PartyType } from '../../../shared/types';
 import { ArrowLeft, AlertCircle } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
 import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
@@ -22,6 +22,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   const toast = useToast();
   const [name, setName] = useState(customer.name);
   const [phone, setPhone] = useState(customer.whatsappNumber);
+  const [partyType, setPartyType] = useState<PartyType>(customer.partyType || 'CUSTOMER');
   const [notes, setNotes] = useState(customer.notes || '');
   const [gstin, setGstin] = useState(customer.gstin || '');
   const [address, setAddress] = useState(customer.address || '');
@@ -56,6 +57,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   useEffect(() => {
     setName(customer.name);
     setPhone(customer.whatsappNumber);
+    setPartyType(customer.partyType || 'CUSTOMER');
     setNotes(customer.notes || '');
     setGstin(customer.gstin || '');
     setAddress(customer.address || '');
@@ -103,6 +105,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     const updatedCustomer: CustomerEntity = {
       ...customer,
       name: cleanName,
+      partyType,
       whatsappNumber: cleanPhone,
       notes: notes.trim(),
       gstin: gstin.trim().toUpperCase() || undefined,
@@ -160,6 +163,36 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
           )}
 
           <div className="bg-white rounded-md border border-slate-200 p-3.5 space-y-3.5">
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1.5">
+                {loc(language, 'પાર્ટી પ્રકાર (Book Type)', 'पार्टी प्रकार (Book Type)', 'Party Book Type')}
+              </label>
+              <div className="grid grid-cols-2 p-1 rounded-md bg-slate-100 border border-slate-200 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setPartyType('CUSTOMER')}
+                  className={`min-h-[38px] rounded-md text-xs font-bold transition-colors ${
+                    partyType !== 'SUPPLIER'
+                      ? 'bg-[#1155CC] text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  {loc(language, 'ગ્રાહક (Customer)', 'ग्राहक (Customer)', 'Customer')}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setPartyType('SUPPLIER')}
+                  className={`min-h-[38px] rounded-md text-xs font-bold transition-colors ${
+                    partyType === 'SUPPLIER'
+                      ? 'bg-[#1155CC] text-white shadow-2xs'
+                      : 'text-slate-600 hover:bg-white'
+                  }`}
+                >
+                  {loc(language, 'વેપારી (Supplier)', 'सप्लायर (Supplier)', 'Supplier')}
+                </button>
+              </div>
+            </div>
+
             <div>
               <label className="text-xs font-bold text-slate-700 block mb-1">
                 {loc(language, 'ગ્રાહક / પેઢીનું નામ *', 'पार्टी / फर्म का नाम *', 'Party / Firm Name *')}

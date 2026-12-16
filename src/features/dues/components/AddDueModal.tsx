@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { CustomerEntity, DueFormData } from '../types';
 import { ArrowLeft, Check } from 'lucide-react';
 import { convertIndicText, loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import { generateUuid } from '../../../shared/lib/syncService';
 
 interface AddDueModalProps {
   isOpen: boolean;
@@ -95,9 +96,9 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
     if (!custName.trim()) return;
 
     onSubmit({
-      customerId: selectedCustomerId === 'new' ? 'cust_' + Date.now() : selectedCustomerId,
+      customerId: selectedCustomerId === 'new' ? generateUuid() : selectedCustomerId,
       customerName: custName.trim(),
-      customerPhone: custPhone.trim() || '+919876543210',
+      customerPhone: custPhone.trim() || '-',
       amountInRupees: Math.round(numAmount),
       transactionType,
       description: description.trim(),

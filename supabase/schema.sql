@@ -13,6 +13,7 @@ DROP TABLE IF EXISTS public.profiles CASCADE;
 CREATE TABLE public.profiles (
   id TEXT PRIMARY KEY,
   email TEXT UNIQUE NOT NULL,
+  phone_number TEXT,
   display_name TEXT NOT NULL,
   business_name TEXT,
   gstin TEXT,
@@ -114,6 +115,23 @@ CREATE TABLE public.payments (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 6. Daily Cashbook (Aavak / Javak)
+CREATE TABLE public.cashbook (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  type TEXT NOT NULL CHECK (type IN ('AAVAK', 'JAVAK')),
+  amount NUMERIC(12, 2) NOT NULL CHECK (amount >= 0),
+  payment_mode TEXT NOT NULL DEFAULT 'CASH' CHECK (payment_mode IN ('CASH', 'ONLINE')),
+  category TEXT NOT NULL DEFAULT 'OTHER',
+  party_id TEXT,
+  party_name TEXT,
+  description TEXT,
+  date DATE NOT NULL,
+  time TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
 -- Performance Indices
 CREATE INDEX IF NOT EXISTS idx_customers_user ON public.customers(user_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_user ON public.invoices(user_id);
@@ -123,6 +141,8 @@ CREATE INDEX IF NOT EXISTS idx_dues_customer ON public.dues(customer_id);
 CREATE INDEX IF NOT EXISTS idx_dues_status ON public.dues(status);
 CREATE INDEX IF NOT EXISTS idx_payments_user ON public.payments(user_id);
 CREATE INDEX IF NOT EXISTS idx_payments_utr ON public.payments(bank_reference_number);
+CREATE INDEX IF NOT EXISTS idx_cashbook_user ON public.cashbook(user_id);
+CREATE INDEX IF NOT EXISTS idx_cashbook_date ON public.cashbook(date);
 
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -130,6 +150,7 @@ ALTER TABLE public.customers ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dues ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.cashbook ENABLE ROW LEVEL SECURITY;
 
 -- Permissive RLS policies for client API keys (scoped by matching user_id)
 DROP POLICY IF EXISTS "Allow user profile access" ON public.profiles;
@@ -147,9 +168,13 @@ CREATE POLICY "Allow dues access" ON public.dues FOR ALL USING (true) WITH CHECK
 DROP POLICY IF EXISTS "Allow payments access" ON public.payments;
 CREATE POLICY "Allow payments access" ON public.payments FOR ALL USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow cashbook access" ON public.cashbook;
+CREATE POLICY "Allow cashbook access" ON public.cashbook FOR ALL USING (true) WITH CHECK (true);
+
 -- Enable Realtime replication for all tables
 ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.customers;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.invoices;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.dues;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.payments;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.cashbook;

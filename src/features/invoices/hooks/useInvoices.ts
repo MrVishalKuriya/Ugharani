@@ -1,26 +1,33 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { InvoiceEntity, InvoiceStatus } from '../../../shared/types';
+import { InvoiceEntity } from '../../../shared/types';
 import { db } from '../../../shared/lib/db/indexedDb';
 
 export function useInvoices(userId: string) {
-  const [invoices, setInvoices] = useState<InvoiceEntity[]>([]);
+  const [invoices, setInvoices] = useState<InvoiceEntity[]>(() =>
+    userId ? db.getInvoices(userId) : []
+  );
   const [filter, setFilter] = useState<'ALL' | 'SALE' | 'PURCHASE' | 'UNPAID' | 'OVERDUE' | 'PAID'>('ALL');
   const [searchQuery, setSearchQuery] = useState('');
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(false);
 
   const loadInvoices = useCallback(() => {
-    if (!userId) return;
-    setLoading(true);
-    const data = db.getInvoices(userId);
-    setInvoices(data);
+    if (!userId) {
+      setInvoices([]);
+      return;
+    }
+    setInvoices(db.getInvoices(userId));
     setLoading(false);
   }, [userId]);
 
   useEffect(() => {
     loadInvoices();
+    const unsub = db.subscribe('invoices', () => {
+      loadInvoices();
+    });
+    return unsub;
   }, [loadInvoices]);
 
-  const addInvoice = (invoice: Omit<InvoiceEntity, 'id' | 'createdAt'>): InvoiceEntity => {
+  const addInvoice = useCallback((invoice: Omit<InvoiceEntity, 'id' | 'createdAt'>): InvoiceEntity => {
     const today = new Date().toISOString().split('T')[0];
     const newInvoice: InvoiceEntity = {
       ...invoice,
@@ -28,26 +35,21 @@ export function useInvoices(userId: string) {
       createdAt: today,
     };
     db.saveInvoice(newInvoice);
-    loadInvoices();
     return newInvoice;
-  };
+  }, []);
 
-  const settleInvoice = (invoiceId: string, utrNumber: string, amount?: number) => {
+  const settleInvoice = useCallback((invoiceId: string, utrNumber: string, amount?: number) => {
     db.settleInvoice(invoiceId, utrNumber, amount);
-    loadInvoices();
-  };
+  }, []);
 
-  const deleteInvoice = (id: string) => {
+  const deleteInvoice = useCallback((id: string) => {
     db.deleteInvoice(id);
-    loadInvoices();
-  };
+  }, []);
 
-  const updateInvoice = (updated: InvoiceEntity) => {
+  const updateInvoice = useCallback((updated: InvoiceEntity) => {
     db.saveInvoice(updated);
-    loadInvoices();
-  };
+  }, []);
 
-  // Filtered invoices
   const filteredInvoices = useMemo(() => {
     return invoices.filter(inv => {
       if (!inv) return false;
@@ -75,7 +77,6 @@ export function useInvoices(userId: string) {
     });
   }, [invoices, filter, searchQuery]);
 
-  // ERP Metrics
   const metrics = useMemo(() => {
     const salesInvoices = invoices.filter(i => i.type === 'SALE');
     const purchaseInvoices = invoices.filter(i => i.type === 'PURCHASE');

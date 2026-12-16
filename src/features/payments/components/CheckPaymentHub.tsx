@@ -1,28 +1,21 @@
-import React, { useState } from 'react';
+import React, { useState, useMemo } from 'react';
 import { usePayments } from '../hooks/usePayments';
 import { PaymentTab, UtrLookupResult } from '../types';
 import { CustomerEntity } from '../../../shared/types';
-import { buildUpiUri, validateAndParseUpiString } from '../../../shared/utils/npciUpiValidator';
-import { 
-  ShieldCheck, 
-  Search, 
-  AlertCircle, 
-  CheckCircle2, 
-  Clock, 
-  RefreshCw, 
-  QrCode, 
-  Terminal, 
-  Building2, 
-  IndianRupee, 
-  ExternalLink,
+import { buildUpiUri } from '../../../shared/utils/npciUpiValidator';
+import {
+  ShieldCheck,
+  Search,
+  AlertCircle,
+  CheckCircle2,
+  QrCode,
+  Terminal,
   Copy,
   Check,
   Trash2,
 } from 'lucide-react';
 import { loc, formatPartyName, AppLanguage } from '../../../shared/utils/localeStrings';
-import { SpotlightCard } from '../../../shared/components/SpotlightCard';
 import { CountUp } from '../../../shared/components/CountUp';
-import { MagneticButton } from '../../../shared/components/MagneticButton';
 import { AnimatedTabs, TabItem } from '../../../shared/components/AnimatedTabs';
 
 interface CheckPaymentHubProps {
@@ -34,7 +27,6 @@ interface CheckPaymentHubProps {
 
 export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
   userId,
-  customers,
   onOpenScanner,
   language,
 }) => {
@@ -46,11 +38,16 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
   const [lookupResult, setLookupResult] = useState<UtrLookupResult | null>(null);
 
   // QR Lab state
-  const [testVpa, setTestVpa] = useState('shreeganesh@okaxis');
-  const [testName, setTestName] = useState('Shree Ganesh Textiles Surat');
-  const [testAmount, setTestAmount] = useState('2500');
-  const [testNote, setTestNote] = useState('Order #9021 Payment');
+  const [testVpa, setTestVpa] = useState('merchant@okaxis');
+  const [testName, setTestName] = useState('My Business Shop');
+  const [testAmount, setTestAmount] = useState('1000');
+  const [testNote, setTestNote] = useState('Khata Settlement');
   const [copiedPayload, setCopiedPayload] = useState(false);
+
+  const failedPayments = useMemo(
+    () => payments.filter(p => p.verificationStatus === 'FAILED_BOUNCED'),
+    [payments]
+  );
 
   const handleUtrSearch = (e: React.FormEvent) => {
     e.preventDefault();
@@ -59,28 +56,6 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
     setLookupResult(result);
   };
 
-  const sampleFailedTxns = [
-    {
-      id: 'fail_01',
-      party: loc(language, 'રાજેશ્વરી ફેબ્રિક્સ (Rajeshwari Fabrics)', 'राजेश्वरी फैब्रिक्स (Rajeshwari Fabrics)', 'Rajeshwari Fabrics'),
-      phone: '+919825123456',
-      amount: 18500,
-      utr: '601928374619',
-      failureReason: loc(language, 'NPCI બેંક સ્વિચ ટાઈમઆઉટ (U19 Failure)', 'NPCI बैंक स्विच टाइमआउट (U19 Failure)', 'NPCI Bank Switch Timeout (U19 Failure)'),
-      time: loc(language, '15 મિનિટ પહેલાં', '15 मिनट पहले', '15 mins ago'),
-    },
-    {
-      id: 'fail_02',
-      party: loc(language, 'અમિત શાહ (Amit Shah)', 'अमित शाह (Amit Shah)', 'Amit Shah'),
-      phone: '+919998877665',
-      amount: 4200,
-      utr: '609182736451',
-      failureReason: loc(language, 'ડેબિટ બેંક દ્વારા રિવર્સ થયું (R01)', 'डेबिट बैंक द्वारा रिवर्र्स किया गया (R01)', 'Debit Reversed by Payer Bank (R01)'),
-      time: loc(language, '2 કલાક પહેલાં', '2 घंटे पहले', '2 hours ago'),
-    },
-  ];
-
-  // Generated URI for lab
   const generatedLabUri = buildUpiUri({
     payeeVpa: testVpa,
     payeeName: testName,
@@ -88,8 +63,6 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
     transactionNote: testNote,
     transactionRef: 'LAB' + Date.now().toString().slice(-6),
   });
-
-  const labValidation = validateAndParseUpiString(generatedLabUri);
 
   const handleCopyLabUri = () => {
     navigator.clipboard.writeText(generatedLabUri);
@@ -113,55 +86,50 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
       id: 'failed_txns',
       label: loc(language, 'નિષ્ફળ વ્યવહારો', 'विफल लेन-देन', 'Failed Txns'),
       icon: AlertCircle,
-      badge: sampleFailedTxns.length,
+      badge: failedPayments.length,
     },
     {
       id: 'qr_lab',
-      label: loc(language, 'UPI લેબ & ટેસ્ટર', 'UPI लैब एवं टेस्टर', 'UPI QR Lab'),
+      label: loc(language, 'UPI QR લેબ', 'UPI QR लैब', 'UPI QR Lab'),
       icon: Terminal,
     },
   ];
 
   return (
-    <div className="space-y-4">
-      {/* Top Banner: Verification Status with SpotlightCard & Magnetic CTA */}
-      <SpotlightCard
-        variant="blue"
-        className="bg-gradient-to-r from-blue-700 via-indigo-700 to-blue-800 p-6 text-white shadow-xl relative overflow-hidden"
-      >
-        <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-4">
-          <div>
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-white/20 text-blue-100 backdrop-blur-sm mb-2">
-              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300" />
-              <span>NPCI Real-Time Settlement Hub</span>
+    <div className="space-y-3.5 animate-fadeIn">
+      {/* Khatabook Deep Blue Verification Banner */}
+      <div className="bg-[#1155CC] rounded-lg p-4 sm:p-5 text-white shadow-xs">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-1.5 text-[11px] font-bold text-blue-100 mb-1">
+              <ShieldCheck className="w-3.5 h-3.5 text-emerald-300 shrink-0" />
+              <span>NPCI UPI Verification & UTR Audit</span>
             </div>
-            <h2 className="text-2xl sm:text-3xl font-black tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-extrabold tracking-tight">
               {loc(language, 'ચુકવણી ચકાસણી કેન્દ્ર', 'भुगतान सत्यापन केंद्र', 'Payment Verification Hub')}
             </h2>
-            <p className="text-xs text-blue-100/90 max-w-lg mt-1 font-normal leading-relaxed">
+            <p className="text-xs text-blue-100/90 mt-1 leading-relaxed max-w-lg">
               {loc(
                 language,
-                'બેંક UTR ઓડિટ, વિલંબિત ચુકવણી ટ્રેકિંગ, અને NPCI પ્રમાણિત QR કોડ પરીક્ષણ',
-                'बैंक UTR ऑडिट, लंबित भुगतान ट्रैकिंग, एवं NPCI प्रमाणित QR परीक्षण',
-                '12-digit UTR audit, live settlement reconciliation, and tamper-proof UPI tools'
+                '૧૨-આંકડાનો બેંક UTR ઓડિટ, ચુકવણી રસીદો અને NPCI QR સ્કેન ચકાસણી',
+                '12-अंकीय बैंक UTR ऑडिट, भुगतान रसीदें और NPCI QR स्कैन सत्यापन',
+                '12-digit UTR audit, verified settlement receipts, and UPI QR validation'
               )}
             </p>
           </div>
 
-          <MagneticButton
+          <button
+            type="button"
             onClick={onOpenScanner}
-            className="self-start md:self-auto inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl bg-white text-blue-700 font-extrabold text-sm shadow-xl hover:bg-blue-50 transition-all active:scale-95 shrink-0"
+            className="min-h-[44px] self-start sm:self-auto inline-flex items-center justify-center gap-2 px-4 rounded-md bg-white text-[#1155CC] hover:bg-blue-50 font-extrabold text-xs sm:text-sm shadow-xs whitespace-nowrap transition-colors shrink-0"
           >
-            <QrCode className="w-5 h-5 text-blue-600" />
+            <QrCode className="w-4 h-4 shrink-0" />
             <span>{loc(language, 'UPI QR સ્કેન કરો', 'UPI QR स्कैन करें', 'Scan Payment QR')}</span>
-          </MagneticButton>
+          </button>
         </div>
+      </div>
 
-        {/* Decorative background circle */}
-        <div className="absolute -right-8 -bottom-12 w-48 h-48 rounded-full bg-white/10 blur-xl pointer-events-none" />
-      </SpotlightCard>
-
-      {/* ReactBits Animated Tabs */}
+      {/* Tabs */}
       <div className="w-full overflow-x-auto pb-1 scrollbar-none">
         <AnimatedTabs<PaymentTab>
           tabs={tabsList}
@@ -170,65 +138,74 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
         />
       </div>
 
-      {/* Tab 1: Payment History / Receipts */}
+      {/* Tab 1: Verified Payment Receipts */}
       {activeTab === 'history' && (
         <div className="space-y-3">
           {payments.length === 0 ? (
-            <div className="bg-white/85 backdrop-blur-md rounded-3xl border border-slate-200/90 p-10 text-center shadow-xs">
-              <CheckCircle2 className="w-12 h-12 text-slate-300 mx-auto mb-2" />
-              <p className="text-sm font-bold text-slate-700">
-                {loc(language, 'કોઈ ચુકવણી રસીદ ઉપલબ્ધ નથી', 'कोई भुगतान रसीद उपलब्ध नहीं है', 'No payment receipts found')}
+            <div className="bg-white rounded-lg border border-slate-200 p-10 text-center shadow-2xs">
+              <CheckCircle2 className="w-10 h-10 text-slate-300 mx-auto mb-2.5" />
+              <p className="text-sm font-bold text-slate-800">
+                {loc(language, 'કોઈ ચુકવણી રસીદ ઉપલબ્ધ નથી', 'कोई भुगतान रसीद उपलब्ध नहीं है', 'No payment receipts yet')}
               </p>
-              <p className="text-xs text-slate-400 mt-1">
-                {loc(language, 'જ્યારે ગ્રાહક ચુકવણી કરશે ત્યારે રસીદો અહીં દેખાશે.', 'जब ग्राहक भुगतान करेंगे तब रसीदें यहाँ दिखाई देंगी।', 'Receipts will appear here as payments are recorded.')}
+              <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                {loc(language, 'જ્યારે તમે કોઈ ઉઘરાણી ચુકતે કરશો અથવા QR સ્કેન કરશો ત્યારે રસીદો અહીં દેખાશે.', 'जब आप कोई बकाया चुकता करेंगे या QR स्कैन करेंगे तो रसीदें यहाँ दिखाई देंगी।', 'Receipts appear here whenever you settle a Khata balance or verify a UPI QR.')}
               </p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               {payments.map(p => (
-                <SpotlightCard
+                <div
                   key={p.id}
-                  variant="emerald"
-                  className="p-4 shadow-xs flex flex-col justify-between"
+                  className="bg-white rounded-lg border border-slate-200 p-4 shadow-2xs flex flex-col justify-between"
                 >
                   <div>
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800">
-                        <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                        {p.verificationStatus}
+                    <div className="flex items-center justify-between gap-2 mb-2">
+                      <span className="inline-flex items-center gap-1 text-[11px] font-bold text-[#15803D]">
+                        <CheckCircle2 className="w-3.5 h-3.5 shrink-0" />
+                        <span>{p.verificationStatus}</span>
                       </span>
-                      <span className="text-xs text-slate-400">{p.date}</span>
+                      <span className="text-[11px] text-slate-500 tabular-nums">{p.date}</span>
                     </div>
 
-                    <h4 className="font-bold text-slate-900 text-base">{formatPartyName(p.customerName, language)}</h4>
-                    <p className="text-xs text-slate-500 font-mono mt-0.5">{p.customerPhone}</p>
-                    <p className="text-xs text-slate-600 mt-2 bg-slate-50/80 p-2 rounded-xl border border-slate-200/60">
+                    <h4 className="font-bold text-slate-900 text-sm truncate">
+                      {formatPartyName(p.customerName, language)}
+                    </h4>
+                    <p className="text-xs text-slate-500 font-mono tabular-nums mt-0.5">
+                      {p.customerPhone}
+                    </p>
+                    <p className="text-xs text-slate-600 mt-2 bg-slate-50 p-2 rounded-md border border-slate-200/80">
                       {p.notes || 'UPI Payment'}
                     </p>
                   </div>
 
-                  <div className="mt-3 pt-3 border-t border-slate-100/80 flex items-center justify-between">
-                    <div>
-                      <span className="text-[10px] text-slate-400 block font-mono font-semibold">12-Digit Bank UTR</span>
-                      <span className="text-xs font-mono font-bold text-slate-700">{p.bankReferenceNumber}</span>
+                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="text-[10px] text-slate-400 block font-mono uppercase">12-Digit UTR</span>
+                      <span className="text-xs font-mono font-bold text-slate-800 truncate block">
+                        {p.bankReferenceNumber}
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2 shrink-0">
                       <div className="text-right">
-                        <span className="text-[10px] text-slate-400 block uppercase font-medium">{loc(language, 'જમા થયેલ રકમ', 'जमा राशि', 'Amount Received')}</span>
-                        <div className="text-lg font-black text-emerald-700">
+                        <span className="text-[10px] text-slate-400 block uppercase font-semibold">
+                          {loc(language, 'જમા રકમ', 'जमा राशि', 'Received')}
+                        </span>
+                        <div className="text-base font-extrabold text-[#15803D] tabular-nums">
                           <CountUp value={p.amountRupees} prefix="₹" />
                         </div>
                       </div>
                       <button
+                        type="button"
                         onClick={() => deletePayment(p.id)}
-                        className="p-1.5 text-slate-400 hover:text-rose-600 hover:bg-rose-50 rounded-xl transition-colors active:scale-95"
+                        className="w-9 h-9 rounded-md text-slate-400 hover:text-[#D92D20] hover:bg-rose-50 flex items-center justify-center transition-colors"
                         title="Delete voucher"
+                        aria-label="Delete voucher"
                       >
                         <Trash2 size={15} />
                       </button>
                     </div>
                   </div>
-                </SpotlightCard>
+                </div>
               ))}
             </div>
           )}
@@ -237,54 +214,54 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
 
       {/* Tab 2: UTR Lookup */}
       {activeTab === 'utr_lookup' && (
-        <SpotlightCard variant="blue" className="p-6 shadow-xs space-y-4">
+        <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
           <div>
-            <h3 className="font-bold text-slate-900 text-base">
-              {loc(language, '૧૨-આંકડાનો બેંક UTR / સંદર્ભ નંબર ઓડિટ', '12-अंकीय बैंक UTR / संदर्भ नंबर ऑडिट', '12-Digit Bank UTR Audit')}
+            <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+              {loc(language, '૧૨-આંકડાનો બેંક UTR નંબર ઓડિટ', '12-अंकीय बैंक UTR नंबर ऑडिट', '12-Digit Bank UTR Lookup')}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {loc(
                 language,
-                'ગ્રાહકના પેમેન્ટ સ્ક્રીનશોટ પરથી UTR નંબર દાખલ કરીને ચુકવણીની સ્થિતિ ચકાસો.',
+                'ગ્રાહકના પેમેન્ટ સ્ક્રીનશોટ પરથી UTR નંબર દાખલ કરીને ચુકવણી ચકાસો.',
                 'ग्राहक के भुगतान स्क्रीनशॉट से UTR नंबर दर्ज करके भुगतान की स्थिति जांचें।',
-                'Verify settlement status against bank switch and local ledger.'
+                'Check any 12-digit UTR against your recorded ledger payment receipts.'
               )}
             </p>
           </div>
 
           <form onSubmit={handleUtrSearch} className="flex gap-2">
-            <div className="relative flex-1">
-              <Search className="w-4 h-4 absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+            <div className="relative flex-1 min-w-0">
+              <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-slate-400" />
               <input
                 type="text"
                 maxLength={16}
                 placeholder={loc(language, 'દા.ત. 612345678901 (12 આંકડા)', 'उदा. 612345678901 (12 अंक)', 'e.g. 612345678901 (12 digits)')}
                 value={searchUtr}
                 onChange={e => setSearchUtr(e.target.value.replace(/[^0-9]/g, ''))}
-                className="w-full pl-10 pr-4 py-2.5 bg-slate-50/80 border border-slate-300 rounded-xl font-mono text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-blue-500 shadow-xs"
+                className="w-full pl-9 pr-3 py-2.5 bg-slate-50 border border-slate-300 rounded-md font-mono text-sm font-semibold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
               />
             </div>
-            <MagneticButton
+            <button
               type="submit"
-              className="px-5 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-sm font-bold shadow-md transition-all active:scale-95"
+              className="min-h-[42px] px-4 bg-[#1155CC] hover:bg-blue-700 text-white rounded-md text-xs sm:text-sm font-bold whitespace-nowrap transition-colors shrink-0"
             >
               {loc(language, 'ચકાસો', 'जांचें', 'Verify')}
-            </MagneticButton>
+            </button>
           </form>
 
           {lookupResult && (
-            <div className="mt-4 p-4 rounded-2xl border border-slate-200 bg-white/70 animate-fadeIn">
-              <div className="flex items-center justify-between mb-3">
-                <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
-                  NPCI Switch Audit Result
+            <div className="p-4 rounded-md border border-slate-200 bg-slate-50 animate-fadeIn">
+              <div className="flex items-center justify-between gap-2 mb-3">
+                <span className="text-[11px] font-bold text-slate-500 uppercase tracking-wider">
+                  UTR Audit Result
                 </span>
                 <span
-                  className={`text-xs px-2.5 py-0.5 rounded-full font-bold ${
+                  className={`text-xs font-extrabold ${
                     lookupResult.bankStatus === 'SUCCESS_SETTLED'
-                      ? 'bg-emerald-100 text-emerald-800'
+                      ? 'text-[#15803D]'
                       : lookupResult.bankStatus === 'PENDING_CLEARANCE'
-                      ? 'bg-amber-100 text-amber-800'
-                      : 'bg-rose-100 text-rose-800'
+                      ? 'text-amber-700'
+                      : 'text-[#D92D20]'
                   }`}
                 >
                   {lookupResult.bankStatus}
@@ -295,165 +272,168 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
                 <div className="space-y-2 text-xs">
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-500">{loc(language, 'ગ્રાહક:', 'पार्टी:', 'Party:')}</span>
-                    <span className="font-semibold text-slate-900">{formatPartyName(lookupResult.payment.customerName, language)}</span>
+                    <span className="font-bold text-slate-900">{formatPartyName(lookupResult.payment.customerName, language)}</span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-500">{loc(language, 'રકમ:', 'राशि:', 'Amount:')}</span>
-                    <div className="font-bold text-emerald-700 text-sm">
-                      <CountUp value={lookupResult.payment.amountRupees} prefix="₹" />
-                    </div>
+                    <span className="font-extrabold text-[#15803D] tabular-nums">
+                      ₹{lookupResult.payment.amountRupees.toLocaleString('en-IN')}
+                    </span>
                   </div>
                   <div className="flex justify-between py-1 border-b border-slate-200">
                     <span className="text-slate-500">{loc(language, 'તારીખ:', 'तारीख:', 'Date:')}</span>
-                    <span className="font-medium text-slate-700">{lookupResult.payment.date}</span>
+                    <span className="font-medium text-slate-700 tabular-nums">{lookupResult.payment.date}</span>
                   </div>
                   <div className="flex justify-between py-1">
-                    <span className="text-slate-500">{loc(language, 'ચુકવણી ખાતું:', 'खाता:', 'Settlement Account:')}</span>
+                    <span className="text-slate-500">{loc(language, 'સ્થિતિ:', 'स्थिति:', 'Status:')}</span>
                     <span className="font-medium text-slate-700">{lookupResult.settlementAccount}</span>
                   </div>
                 </div>
               ) : (
                 <div className="text-xs text-slate-600">
-                  <p className="font-semibold text-slate-800 mb-1">
+                  <p className="font-bold text-slate-800 mb-1">
                     {lookupResult.bankStatus === 'PENDING_CLEARANCE'
-                      ? loc(language, 'સાચો UTR ફોર્મેટ મળ્યો. NPCI ક્લિયરિંગ સ્ટેટસમાં છે.', 'मान्य UTR प्रारूप। NPCI क्लीयरिंग स्थिति में है।', 'Valid UTR format. In clearing cycle with NPCI switch.')
+                      ? loc(language, 'સાચો ૧૨-આંકડાનો UTR ફોર્મેટ છે, પરંતુ હજુ ખાતાવહીમાં નોંધાયેલ નથી.', 'मान्य 12-अंकीय UTR प्रारूप, लेकिन अभी बहीखाते में दर्ज नहीं है।', 'Valid 12-digit UTR format, not yet matched in your saved receipts.')
                       : loc(language, 'આ UTR ખાતાવહીમાં મળ્યો નથી.', 'यह UTR बहीखाते में नहीं मिला।', 'This UTR was not found in your ledger records.')}
                   </p>
                   <p className="text-slate-500">
-                    {lookupResult.settlementAccount || loc(language, 'કૃપા કરીને ગ્રાહક પાસેથી સાચો ટ્રાન્ઝેક્શન સ્ક્રીનશોટ મેળવો.', 'कृपया ग्राहक से सही लेन-देन स्क्रीनशॉट प्राप्त करें।', 'Please obtain screenshot from customer to verify.')}
+                    {lookupResult.settlementAccount || loc(language, 'કૃપા કરીને ગ્રાહક પાસેથી સાચો ટ્રાન્ઝેક્શન સ્ક્રીનશોટ મેળવો.', 'कृपया ग्राहक से सही लेन-देन स्क्रीनशॉट प्राप्त करें।', 'Verify payment screenshot from customer before marking settled.')}
                   </p>
                 </div>
               )}
             </div>
           )}
-        </SpotlightCard>
+        </div>
       )}
 
-      {/* Tab 3: Failed Transactions */}
+      {/* Tab 3: Failed / Bounced Transactions (Real Ledger Data Only) */}
       {activeTab === 'failed_txns' && (
         <div className="space-y-3">
-          <div className="bg-amber-50/80 border border-amber-200 rounded-2xl p-3.5 text-xs text-amber-800 flex items-center gap-2">
-            <AlertCircle className="w-4 h-4 text-amber-600 flex-shrink-0" />
-            <span>
-              {loc(
-                language,
-                'બેંક સર્વર ટાઈમઆઉટ અથવા બાઉન્સ થયેલ ચુકવણીઓ અહીં દેખાય છે.',
-                'बैंक सर्वर टाइमआउट या बाउंस हुए भुगतान यहाँ दिखाई देते हैं।',
-                'Transactions reported as failed during banking switch timeouts.'
-              )}
-            </span>
-          </div>
-
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-            {sampleFailedTxns.map(item => (
-              <SpotlightCard
-                key={item.id}
-                variant="rose"
-                className="p-4 shadow-xs flex flex-col justify-between"
-              >
-                <div>
-                  <div className="flex items-center justify-between mb-2">
-                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-rose-100 text-rose-800">
-                      <AlertCircle className="w-3.5 h-3.5 text-rose-600" />
-                      Failed / Reversed
-                    </span>
-                    <span className="text-[11px] text-slate-400">{item.time}</span>
-                  </div>
-
-                  <h4 className="font-bold text-slate-900 text-sm">{item.party}</h4>
-                  <p className="text-xs text-slate-500 font-mono">{item.phone}</p>
-                  <div className="mt-2 text-xs text-rose-700 bg-rose-50/70 p-2 rounded-xl border border-rose-100 font-medium">
-                    {item.failureReason}
-                  </div>
-                </div>
-
-                <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+          {failedPayments.length === 0 ? (
+            <div className="bg-white rounded-lg border border-slate-200 p-10 text-center shadow-2xs">
+              <CheckCircle2 className="w-10 h-10 text-emerald-500 mx-auto mb-2.5" />
+              <p className="text-sm font-bold text-slate-800">
+                {loc(language, 'કોઈ નિષ્ફળ કે બાઉન્સ ચુકવણી નથી', 'कोई विफल या बाउंस भुगतान नहीं है', 'No failed or bounced transactions')}
+              </p>
+              <p className="text-xs text-slate-500 mt-1 max-w-xs mx-auto">
+                {loc(language, 'તમારા બધા નોંધાયેલા UPI વ્યવહારો સુરક્ષિત અને ક્લીયર છે.', 'आपके सभी दर्ज भुगतान सुरक्षित और क्लियर हैं।', 'All recorded payment vouchers are currently clean and reconciled.')}
+              </p>
+            </div>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+              {failedPayments.map(item => (
+                <div
+                  key={item.id}
+                  className="bg-white rounded-lg border border-rose-200 p-4 shadow-2xs flex flex-col justify-between"
+                >
                   <div>
-                    <span className="text-[10px] text-slate-400 block font-mono">UTR: {item.utr}</span>
-                    <span className="text-base font-bold text-rose-700">₹{item.amount.toLocaleString('en-IN')}</span>
+                    <div className="flex items-center justify-between mb-2">
+                      <span className="inline-flex items-center gap-1 text-xs font-bold text-[#D92D20]">
+                        <AlertCircle className="w-3.5 h-3.5" />
+                        <span>Failed / Bounced</span>
+                      </span>
+                      <span className="text-[11px] text-slate-400 tabular-nums">{item.date}</span>
+                    </div>
+                    <h4 className="font-bold text-slate-900 text-sm">
+                      {formatPartyName(item.customerName, language)}
+                    </h4>
+                    <p className="text-xs text-slate-500 font-mono tabular-nums">{item.customerPhone}</p>
+                    <p className="mt-2 text-xs text-rose-700 bg-rose-50 p-2 rounded-md border border-rose-200">
+                      {item.notes || 'Payment failed / reversed'}
+                    </p>
                   </div>
-                  <button
-                    className="inline-flex items-center gap-1 px-3 py-1.5 rounded-xl bg-slate-900 text-white text-xs font-semibold hover:bg-slate-800 active:scale-95 transition-all"
-                  >
-                    <RefreshCw className="w-3.5 h-3.5" />
-                    <span>{loc(language, 'ફરી ચકાસો', 'पुनः जांचें', 'Re-check')}</span>
-                  </button>
+                  <div className="mt-3 pt-3 border-t border-slate-100 flex items-center justify-between">
+                    <div>
+                      <span className="text-[10px] text-slate-400 block font-mono">UTR: {item.bankReferenceNumber}</span>
+                      <span className="text-base font-extrabold text-[#D92D20] tabular-nums">
+                        ₹{item.amountRupees.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => deletePayment(item.id)}
+                      className="w-9 h-9 rounded-md text-slate-400 hover:text-[#D92D20] hover:bg-rose-50 flex items-center justify-center"
+                      aria-label="Delete failed record"
+                    >
+                      <Trash2 size={15} />
+                    </button>
+                  </div>
                 </div>
-              </SpotlightCard>
-            ))}
-          </div>
+              ))}
+            </div>
+          )}
         </div>
       )}
 
       {/* Tab 4: QR Lab & Tamper Tester */}
       {activeTab === 'qr_lab' && (
-        <SpotlightCard variant="default" className="p-6 shadow-xs space-y-4">
+        <div className="bg-white rounded-lg border border-slate-200 p-4 sm:p-5 shadow-2xs space-y-4">
           <div>
-            <h3 className="font-bold text-slate-900 text-base">
-              {loc(language, 'NPCI UPI QR જનરેટર & ટેમ્પર પરીક્ષણ', 'NPCI UPI QR जनरेटर एवं सुरक्षा परीक्षण', 'NPCI UPI QR Lab & Security Tester')}
+            <h3 className="font-bold text-slate-900 text-sm sm:text-base">
+              {loc(language, 'NPCI UPI QR પેલોડ જનરેટર', 'NPCI UPI QR पेलोड जनरेटर', 'NPCI UPI QR Payload Generator')}
             </h3>
             <p className="text-xs text-slate-500 mt-0.5">
               {loc(
                 language,
-                'ડાયનેમિક NPCI સુસંગત UPI પેલોડ બનાવો અને પેલોડ સુરક્ષા તપાસો.',
-                'मानक NPCI अनुकूल UPI पेलोड बनाएं और सुरक्षा जांचें।',
-                'Construct and validate standard UPI dynamic QR codes.'
+                'માનક NPCI સુસંગત UPI ચુકવણી લિંક બનાવો અને કોપી કરો.',
+                'मानक NPCI अनुकूल UPI भुगतान लिंक बनाएं और कॉपी करें।',
+                'Build and copy a standard NPCI-compliant UPI payment URI.'
               )}
             </p>
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">Payee VPA (UPI ID)</label>
+              <label className="block text-xs font-bold text-slate-700 mb-1">Payee VPA (UPI ID)</label>
               <input
                 type="text"
                 value={testVpa}
                 onChange={e => setTestVpa(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-mono text-slate-800 shadow-xs"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-md text-xs font-mono text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
                 {loc(language, 'પેઢી / વેપારી નામ', 'फर्म / व्यापारी नाम', 'Payee Business Name')}
               </label>
               <input
                 type="text"
                 value={testName}
                 onChange={e => setTestName(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 shadow-xs"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-md text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
                 {loc(language, 'રકમ (₹)', 'राशि (₹)', 'Amount (₹)')}
               </label>
               <input
                 type="number"
                 value={testAmount}
                 onChange={e => setTestAmount(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs font-bold text-slate-800 shadow-xs"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-md text-xs font-bold tabular-nums text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
               />
             </div>
             <div>
-              <label className="block text-xs font-semibold text-slate-600 mb-1">
+              <label className="block text-xs font-bold text-slate-700 mb-1">
                 {loc(language, 'વ્યવહાર નોંધ', 'लेन-देन विवरण', 'Transaction Note')}
               </label>
               <input
                 type="text"
                 value={testNote}
                 onChange={e => setTestNote(e.target.value)}
-                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-xl text-xs text-slate-800 shadow-xs"
+                className="w-full px-3 py-2 bg-slate-50 border border-slate-300 rounded-md text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-[#1155CC] focus:bg-white"
               />
             </div>
           </div>
 
-          {/* Generated URI Display */}
-          <div className="p-4 bg-slate-900 text-slate-100 rounded-2xl font-mono text-xs shadow-md">
+          <div className="p-3.5 bg-slate-900 text-slate-100 rounded-md font-mono text-xs">
             <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800">
-              <span className="text-slate-400">Generated NPCI URI:</span>
+              <span className="text-slate-400">Generated NPCI URI</span>
               <button
+                type="button"
                 onClick={handleCopyLabUri}
-                className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-blue-300 active:scale-95 transition-all"
+                className="inline-flex items-center gap-1 text-[11px] px-2.5 py-1 rounded-md bg-slate-800 hover:bg-slate-700 text-blue-300 transition-colors"
               >
                 {copiedPayload ? <Check className="w-3.5 h-3.5 text-emerald-400" /> : <Copy className="w-3.5 h-3.5" />}
                 <span>{copiedPayload ? loc(language, 'કોપી થયું', 'कॉपी किया', 'Copied') : loc(language, 'કોપી', 'कॉपी', 'Copy')}</span>
@@ -461,7 +441,7 @@ export const CheckPaymentHub: React.FC<CheckPaymentHubProps> = ({
             </div>
             <p className="break-all text-emerald-400 font-mono select-all leading-relaxed">{generatedLabUri}</p>
           </div>
-        </SpotlightCard>
+        </div>
       )}
     </div>
   );

@@ -123,6 +123,7 @@ export const supabase = isSupabaseConfigured
 export interface SupabaseProfile {
   id: string;
   email: string;
+  phone_number?: string;
   display_name: string;
   business_name?: string;
   gstin?: string;
@@ -216,6 +217,22 @@ export interface SupabasePayment {
   bank_reference_number?: string;
   date: string;
   notes?: string;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface SupabaseCashbook {
+  id: string;
+  user_id: string;
+  type: 'AAVAK' | 'JAVAK';
+  amount: number;
+  payment_mode: 'CASH' | 'ONLINE';
+  category: string;
+  party_id?: string;
+  party_name?: string;
+  description?: string;
+  date: string;
+  time?: string;
   created_at?: string;
   updated_at?: string;
 }

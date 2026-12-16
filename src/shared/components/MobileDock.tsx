@@ -12,6 +12,7 @@ import {
   Bell,
   X,
   ChevronRight,
+  CreditCard,
 } from 'lucide-react';
 import { MainTabType } from './BottomTabBar';
 import { loc } from '../utils/localeStrings';
@@ -23,6 +24,7 @@ interface MobileDockProps {
   onOpenQrScanner: () => void;
   unreadNotificationCount?: number;
   onOpenNotifications?: () => void;
+  onOpenBusinessCard?: () => void;
 }
 
 /**
@@ -38,6 +40,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
   onOpenQrScanner,
   unreadNotificationCount = 0,
   onOpenNotifications,
+  onOpenBusinessCard,
 }) => {
   const [isMoreOpen, setIsMoreOpen] = useState(false);
 
@@ -178,6 +181,32 @@ export const MobileDock: React.FC<MobileDockProps> = ({
                     )}
                     <ChevronRight className="w-4 h-4 text-slate-400" />
                   </div>
+                </button>
+              )}
+
+              {onOpenBusinessCard && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    setIsMoreOpen(false);
+                    onOpenBusinessCard();
+                  }}
+                  className="w-full px-4 py-3 flex items-center justify-between gap-3 hover:bg-slate-50 active:bg-blue-50 text-left transition-colors"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <div className="w-9 h-9 rounded-md bg-blue-50 text-[#1155CC] flex items-center justify-center shrink-0">
+                      <CreditCard className="w-4 h-4" />
+                    </div>
+                    <div className="min-w-0">
+                      <div className="text-sm font-bold text-slate-900 truncate">
+                        {loc(language, 'ડિજિટલ બિઝનેસ કાર્ડ', 'डिजिटल बिज़नेस कार्ड', 'Digital Business Card')}
+                      </div>
+                      <div className="text-xs text-slate-500 truncate">
+                        {loc(language, 'દુકાનનું વિઝિટિંગ કાર્ડ શેર કરો', 'दुकान का विज़िटिंग कार्ड शेयर करें', 'Share shop phone & UPI card')}
+                      </div>
+                    </div>
+                  </div>
+                  <ChevronRight className="w-4 h-4 text-slate-400 shrink-0" />
                 </button>
               )}
 

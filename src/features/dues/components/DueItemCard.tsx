@@ -163,8 +163,8 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
       </div>
 
       {/* Bottom Action Bar */}
-      <div className="pt-2.5 border-t border-slate-100 flex items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5">
+      <div className="pt-2.5 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {isGive && !isPaid && (
             <button
               type="button"
@@ -194,7 +194,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
           </button>
         </div>
 
-        <div className="flex items-center gap-1">
+        <div className="flex flex-wrap items-center gap-1 ml-auto">
           {!isPaid && (
             <button
               type="button"

@@ -30,7 +30,7 @@ export const NotificationToast: React.FC<NotificationToastProps> = ({
     : BellRing;
 
   return (
-    <div className="fixed top-16 sm:top-20 left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-50 animate-slideUp">
+    <div className="fixed top-[60px] sm:top-[72px] left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-[70] animate-slideUp">
       <div
         role="button"
         tabIndex={0}
