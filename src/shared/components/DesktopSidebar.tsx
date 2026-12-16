@@ -257,7 +257,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                 !isCloudSyncEnabled
                   ? 'text-slate-400'
                   : isSyncing
-                  ? 'text-[#1155CC] animate-spin'
+                  ? 'text-[#1155CC] animate-pulse'
                   : 'text-emerald-600'
               }`}
             />
@@ -269,7 +269,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
                     !isCloudSyncEnabled
                       ? 'text-slate-400'
                       : isSyncing
-                      ? 'text-[#1155CC] animate-spin'
+                      ? 'text-[#1155CC] animate-pulse'
                       : 'text-emerald-600'
                   }`}
                 />
