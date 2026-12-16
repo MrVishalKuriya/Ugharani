@@ -14,6 +14,15 @@
   }
 }
 
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
 /*
  * Khatabook-style crisp ledger border-radius scale:
  * Eliminates oversized 16px–24px bubble corners everywhere in favor of
