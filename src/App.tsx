@@ -737,6 +737,7 @@ export function App() {
                       customers={customersHook.customers}
                       isPro={Boolean(currentUser.isPro)}
                       onShowQr={due => setSelectedDueForQr(due)}
+                      onOpenCustomer={customer => setSelectedCustomerForDetail(customer)}
                       language={language}
                       externalFilter={duesHook.filter}
                       onFilterChange={nextFilter => duesHook.setFilter(nextFilter)}

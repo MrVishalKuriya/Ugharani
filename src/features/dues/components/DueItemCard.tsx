@@ -22,6 +22,7 @@ interface DueItemCardProps {
   onShowQr: (due: DueEntity) => void;
   onEdit?: (due: DueEntity) => void;
   onDelete: (dueId: string) => void;
+  onCardClick?: () => void;
   language: AppLanguage;
 }
 
@@ -31,6 +32,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
   onShowQr,
   onEdit,
   onDelete,
+  onCardClick,
   language,
 }) => {
   const isGive = due.transactionType === 'GIVE'; // Customer owes you (You Will Get / લેવાના)
@@ -65,10 +67,13 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
 
   return (
     <div
+      onClick={onCardClick}
       className={`bg-white rounded-lg border transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between ${
+        onCardClick ? 'cursor-pointer' : ''
+      } ${
         isPaid
           ? 'border-slate-200 bg-slate-50/70 hover:border-slate-500 hover:bg-slate-100/80 hover:shadow-[0_6px_20px_-4px_rgba(15,23,42,0.14)]'
-          : isOverdue
+          : !isGive || isOverdue
           ? 'border-rose-200 shadow-2xs hover:border-rose-400 hover:bg-rose-50/50 hover:shadow-[0_6px_20px_-4px_rgba(217,45,32,0.18)]'
           : 'border-slate-200 shadow-2xs hover:border-emerald-400 hover:bg-emerald-50/50 hover:shadow-[0_6px_20px_-4px_rgba(21,128,61,0.18)]'
       }`}

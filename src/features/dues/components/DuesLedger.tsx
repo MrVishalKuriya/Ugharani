@@ -14,6 +14,7 @@ interface DuesLedgerProps {
   customers: CustomerEntity[];
   isPro?: boolean;
   onShowQr: (due: DueEntity) => void;
+  onOpenCustomer?: (customer: CustomerEntity) => void;
   language: AppLanguage;
   externalFilter?: DueFilter;
   onFilterChange?: (filter: DueFilter) => void;
@@ -30,6 +31,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
   customers,
   isPro = false,
   onShowQr,
+  onOpenCustomer,
   language,
   externalFilter,
   onFilterChange,
@@ -141,6 +143,10 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
             <DueItemCard
               key={due.id}
               due={due}
+              onCardClick={() => {
+                const cust = customers.find(c => c.id === due.customerId);
+                if (cust && onOpenCustomer) onOpenCustomer(cust);
+              }}
               onMarkPaid={(dueId) => {
                 markDueAsPaid(dueId);
                 onDueEvent?.({
