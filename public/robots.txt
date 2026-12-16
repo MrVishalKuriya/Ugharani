@@ -1,0 +1,19 @@
+User-agent: *
+Allow: /
+Allow: /about
+Allow: /contact
+Allow: /privacy
+Allow: /terms
+Allow: /pricing
+
+# Disallow private authenticated app routes
+Disallow: /dues
+Disallow: /customers
+Disallow: /cashbook
+Disallow: /reminders
+Disallow: /invoices
+Disallow: /check-payment
+Disallow: /billing
+Disallow: /settings
+
+Sitemap: https://ugharani.in/sitemap.xml

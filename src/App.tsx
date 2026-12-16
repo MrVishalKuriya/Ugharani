@@ -60,6 +60,10 @@ import {
   triggerOsNotification,
 } from './shared/utils/notifications';
 import { LandingPage } from './features/landing';
+import { AboutPage } from './features/landing/components/AboutPage';
+import { ContactPage } from './features/landing/components/ContactPage';
+import { PrivacyPolicyPage } from './features/landing/components/PrivacyPolicyPage';
+import { TermsOfServicePage } from './features/landing/components/TermsOfServicePage';
 import { ProPlanModal } from './features/subscription/components/ProPlanModal';
 
 export function App() {
@@ -344,6 +348,12 @@ export function App() {
     setHasVisitedLanding(true);
     setIsLoginModalOpen(true);
   };
+
+  // Public informational pages (always accessible without login for SEO & AdSense)
+  if (location.pathname === '/about') return <AboutPage language={language} />;
+  if (location.pathname === '/contact') return <ContactPage language={language} />;
+  if (location.pathname === '/privacy') return <PrivacyPolicyPage language={language} />;
+  if (location.pathname === '/terms') return <TermsOfServicePage language={language} />;
 
   // 1. If not authenticated: show LandingPage ONLY ONCE on first visit (cookie saved), then show Sign-In directly
   if (!auth.currentUser) {
