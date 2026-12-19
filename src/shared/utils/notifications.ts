@@ -33,15 +33,28 @@ export interface NotificationSettings {
 const DEFAULT_SETTINGS: NotificationSettings = {
   browserEnabled: true,
   soundEnabled: true,
-  overdueAlerts: true,
+  overdueAlerts: false, // Only notify on collection date (no past-day alerts)
 };
+
+/**
+ * Returns local calendar date in YYYY-MM-DD format (avoids UTC midnight shift in IST).
+ */
+export function getLocalTodayDateStr(): string {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
 
 export function loadNotifications(userId: string): KhataNotificationItem[] {
   try {
     const raw = localStorage.getItem(`${NOTIF_STORAGE_PREFIX}${userId || 'default'}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return Array.isArray(parsed)
+      ? parsed.filter((item: KhataNotificationItem) => item && item.type !== 'overdue')
+      : [];
   } catch {
     return [];
   }
@@ -62,7 +75,7 @@ export function loadNotificationSettings(userId: string): NotificationSettings {
   try {
     const raw = localStorage.getItem(`${NOTIF_SETTINGS_PREFIX}${userId || 'default'}`);
     if (!raw) return DEFAULT_SETTINGS;
-    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw) };
+    return { ...DEFAULT_SETTINGS, ...JSON.parse(raw), overdueAlerts: false };
   } catch {
     return DEFAULT_SETTINGS;
   }
@@ -102,38 +115,122 @@ export async function requestBrowserNotificationPermission(): Promise<
   }
 }
 
+// Persistent shared AudioContext so Android Chrome unlocks audio cleanly after first tap
+let sharedAudioCtx: AudioContext | null = null;
+let audioUnlockInstalled = false;
+
+function getOrCreateAudioContext(): AudioContext | null {
+  if (typeof window === 'undefined') return null;
+  const AudioCtx =
+    window.AudioContext ||
+    (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+  if (!AudioCtx) return null;
+
+  if (!sharedAudioCtx || sharedAudioCtx.state === 'closed') {
+    sharedAudioCtx = new AudioCtx();
+  }
+  return sharedAudioCtx;
+}
+
+export function installAudioUnlockListener(): void {
+  if (typeof window === 'undefined' || audioUnlockInstalled) return;
+  audioUnlockInstalled = true;
+
+  const unlock = () => {
+    try {
+      const ctx = getOrCreateAudioContext();
+      if (ctx && ctx.state === 'suspended') {
+        ctx.resume().catch(() => {});
+      }
+    } catch {
+      // Ignore
+    }
+  };
+
+  window.addEventListener('pointerdown', unlock, { passive: true });
+  window.addEventListener('touchstart', unlock, { passive: true });
+  window.addEventListener('keydown', unlock, { passive: true });
+}
+
 /**
- * Plays a gentle, crisp Khatabook-style confirmation ping using Web Audio API.
+ * Plays a loud, clear, multi-note Khatabook/UPI-style notification bell chime
+ * optimized for Android phone speakers using Web Audio API + dynamics compressor.
  */
 export function playNotificationChime(): void {
   if (typeof window === 'undefined') return;
   try {
-    const AudioCtx =
-      window.AudioContext ||
-      (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-    if (!AudioCtx) return;
+    const ctx = getOrCreateAudioContext();
+    if (!ctx) return;
 
-    const ctx = new AudioCtx();
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
+    const triggerNotes = () => {
+      const now = ctx.currentTime;
 
-    osc.type = 'sine';
-    osc.frequency.setValueAtTime(784, ctx.currentTime); // G5
-    osc.frequency.exponentialRampToValueAtTime(1046.5, ctx.currentTime + 0.09); // C6
+      // DynamicsCompressor maximizes mobile speaker audibility without harsh clipping
+      const compressor = ctx.createDynamicsCompressor();
+      compressor.threshold.setValueAtTime(-16, now);
+      compressor.knee.setValueAtTime(8, now);
+      compressor.ratio.setValueAtTime(6, now);
+      compressor.attack.setValueAtTime(0.002, now);
+      compressor.release.setValueAtTime(0.12, now);
 
-    gain.gain.setValueAtTime(0.001, ctx.currentTime);
-    gain.gain.exponentialRampToValueAtTime(0.12, ctx.currentTime + 0.02);
-    gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.24);
+      const masterGain = ctx.createGain();
+      masterGain.gain.setValueAtTime(0.95, now);
+      compressor.connect(masterGain);
+      masterGain.connect(ctx.destination);
 
-    osc.connect(gain);
-    gain.connect(ctx.destination);
+      // Crisp mobile-speaker sweet-spot bell chime (G5 -> B5 -> D6 -> G6 double ring)
+      const notes = [
+        { freq: 783.99, start: 0.0, duration: 0.18, gain: 0.65 },   // G5
+        { freq: 987.77, start: 0.11, duration: 0.18, gain: 0.7 },   // B5
+        { freq: 1174.66, start: 0.22, duration: 0.22, gain: 0.75 }, // D6
+        { freq: 1567.98, start: 0.34, duration: 0.55, gain: 0.8 },  // G6 resonant ring
+      ];
 
-    osc.start(ctx.currentTime);
-    osc.stop(ctx.currentTime + 0.25);
+      notes.forEach((n) => {
+        const oscMain = ctx.createOscillator();
+        const oscHarmonic = ctx.createOscillator();
+        const noteGain = ctx.createGain();
 
-    setTimeout(() => {
-      ctx.close().catch(() => {});
-    }, 350);
+        // Triangle primary + Sine octave harmonic projects strongly on phone speakers
+        oscMain.type = 'triangle';
+        oscMain.frequency.setValueAtTime(n.freq, now + n.start);
+
+        oscHarmonic.type = 'sine';
+        oscHarmonic.frequency.setValueAtTime(n.freq * 2, now + n.start);
+
+        const harmonicGain = ctx.createGain();
+        harmonicGain.gain.setValueAtTime(0.38, now + n.start);
+
+        noteGain.gain.setValueAtTime(0.0001, now + n.start);
+        noteGain.gain.linearRampToValueAtTime(n.gain, now + n.start + 0.012);
+        noteGain.gain.exponentialRampToValueAtTime(0.0001, now + n.start + n.duration);
+
+        oscMain.connect(noteGain);
+        oscHarmonic.connect(harmonicGain);
+        harmonicGain.connect(noteGain);
+        noteGain.connect(compressor);
+
+        oscMain.start(now + n.start);
+        oscHarmonic.start(now + n.start);
+        oscMain.stop(now + n.start + n.duration + 0.03);
+        oscHarmonic.stop(now + n.start + n.duration + 0.03);
+      });
+    };
+
+    if (ctx.state === 'suspended') {
+      ctx.resume().then(triggerNotes).catch(() => {});
+    } else {
+      triggerNotes();
+    }
+
+    // Tactile vibration on Android devices
+    try {
+      if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
+        navigator.vibrate([110, 50, 140]);
+      }
+    } catch {
+      // Ignore vibration errors
+    }
   } catch {
     // Audio playback blocked before interaction — safe to ignore
   }
@@ -231,7 +328,6 @@ export function broadcastCrossUserKhataEvent(event: CrossUserKhataEvent): void {
   }
 
   try {
-    // Also write to localStorage to trigger `storage` events in other tabs/windows
     localStorage.setItem(CROSS_USER_STORAGE_KEY, JSON.stringify(event));
   } catch {
     // Ignore storage quota errors
@@ -286,4 +382,3 @@ export function subscribeCrossUserKhataEvents(
     }
   };
 }
-

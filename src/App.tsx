@@ -49,6 +49,8 @@ import {
   KhataNotificationType,
   NotificationSettings,
   broadcastCrossUserKhataEvent,
+  getLocalTodayDateStr,
+  installAudioUnlockListener,
   loadNotificationSettings,
   loadNotifications,
   playNotificationChime,
@@ -101,8 +103,9 @@ export function App() {
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isBusinessCardOpen, setIsBusinessCardOpen] = useState(false);
 
-  // Global Ctrl+K / Cmd+K listener
+  // Global Ctrl+K / Cmd+K listener & Android Web Audio unlock
   useEffect(() => {
+    installAudioUnlockListener();
     const handleKeyDown = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();
@@ -285,23 +288,91 @@ export function App() {
     });
   }, [auth.lastRemoteMutation]);
 
-  // Compute live Overdue and Today's Due Collection alerts
-  const todayIso = new Date().toISOString().split('T')[0];
-  const overdueDues = useMemo(
-    () =>
-      duesHook.allDues.filter(
-        d => d.status !== 'paid' && (d.status === 'overdue' || d.dueDate < todayIso)
-      ),
-    [duesHook.allDues, todayIso]
-  );
-  const todayDues = useMemo(
-    () => duesHook.allDues.filter(d => d.status !== 'paid' && d.dueDate === todayIso),
-    [duesHook.allDues, todayIso]
-  );
+  // STRICTLY Collection Date ONLY (today's date) — NEVER show notifications for past/last days
+  const todayIso = getLocalTodayDateStr();
+  const todayDues = useMemo(() => {
+    const byId = new Map<string, DueEntity>();
+
+    // 1. Unpaid receivable dues scheduled specifically for TODAY's collection date
+    duesHook.allDues.forEach(d => {
+      if (d && d.status !== 'paid' && d.transactionType === 'GIVE' && d.dueDate === todayIso) {
+        byId.set(d.id, d);
+      }
+    });
+
+    // 2. Customers with nextReminderDate === TODAY and positive receivable balance
+    customersHook.customers.forEach(c => {
+      if (c && c.nextReminderDate === todayIso) {
+        const bal = customersHook.customerBalances.get(c.id) || 0;
+        const alreadyListed = Array.from(byId.values()).some(d => d.customerId === c.id);
+        if (bal > 0 && !alreadyListed) {
+          byId.set(`cust_rem_${c.id}`, {
+            id: `cust_rem_${c.id}`,
+            userId: currentUserId,
+            customerId: c.id,
+            customerName: c.name,
+            customerPhone: c.whatsappNumber || '',
+            amountInRupees: bal,
+            transactionType: 'GIVE',
+            description: loc(language, 'આજની ઉઘરાણી તારીખ', 'आज की वसूली तारीख', 'Collection Date Today'),
+            dueDate: todayIso,
+            status: 'pending',
+            transactionRef: 'REMINDER',
+            createdAt: todayIso,
+          });
+        }
+      }
+    });
+
+    return Array.from(byId.values());
+  }, [duesHook.allDues, customersHook.customers, customersHook.customerBalances, todayIso, currentUserId, language]);
+
   const unreadNotificationCount = useMemo(() => {
     const unreadAct = notifications.filter(n => !n.read).length;
-    return unreadAct + overdueDues.length + todayDues.length;
-  }, [notifications, overdueDues.length, todayDues.length]);
+    return unreadAct + todayDues.length;
+  }, [notifications, todayDues.length]);
+
+  // Trigger collection-date notification once per day ONLY on the exact collection date
+  useEffect(() => {
+    if (!currentUserId || todayDues.length === 0) return;
+    const key = `ugharani_collection_notified_${currentUserId}_${todayIso}`;
+    let seenIds: string[] = [];
+    try {
+      const raw = localStorage.getItem(key);
+      if (raw) seenIds = JSON.parse(raw);
+    } catch {
+      seenIds = [];
+    }
+
+    const freshTodayDues = todayDues.filter(d => !seenIds.includes(d.id));
+    if (freshTodayDues.length === 0) return;
+
+    try {
+      localStorage.setItem(key, JSON.stringify([...seenIds, ...freshTodayDues.map(d => d.id)]));
+    } catch {
+      // Ignore storage quota errors
+    }
+
+    const first = freshTodayDues[0];
+    const partyLabel = formatPartyName(first.customerName, language);
+    pushKhataNotification({
+      type: 'due_today',
+      title: loc(
+        language,
+        `આજની ઉઘરાણી તારીખ (${freshTodayDues.length})`,
+        `आज की वसूली तारीख (${freshTodayDues.length})`,
+        `Collection Due Today (${freshTodayDues.length})`
+      ),
+      message:
+        freshTodayDues.length === 1
+          ? `${partyLabel} · ₹${first.amountInRupees.toLocaleString('en-IN')}`
+          : `${partyLabel} (+${freshTodayDues.length - 1} ${loc(language, 'અન્ય', 'अन्य', 'more')})`,
+      amount: first.amountInRupees,
+      customerName: first.customerName,
+      customerPhone: first.customerPhone,
+      broadcastToOthers: false,
+    });
+  }, [currentUserId, todayDues, todayIso, language, pushKhataNotification]);
 
   // Save browser cookie the first time the landing page is shown so future visits skip it
   useEffect(() => {
@@ -686,9 +757,9 @@ export function App() {
                     >
                       <div className="relative">
                         <BellRing className="w-[18px] h-[18px] text-rose-600" />
-                        {(overdueDues.length + todayDues.length) > 0 && (
+                        {todayDues.length > 0 && (
                           <span className="absolute -top-1.5 -right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-rose-600 text-white text-[9px] font-extrabold flex items-center justify-center tabular-nums">
-                            {overdueDues.length + todayDues.length}
+                            {todayDues.length}
                           </span>
                         )}
                       </div>
@@ -1627,7 +1698,6 @@ export function App() {
         onClose={() => setIsNotificationsOpen(false)}
         language={language}
         notifications={notifications}
-        overdueDues={overdueDues}
         todayDues={todayDues}
         settings={notifSettings}
         onRequestBrowserPermission={async () => {
@@ -1646,9 +1716,9 @@ export function App() {
               ),
               message: loc(
                 language,
-                'હવે તમને દરેક ઉઘરાણી, ચુકવણી અને અન્ય યુઝરના અપડેટના લાઇવ એલર્ટ મળશે.',
-                'अब आपको हर बकाया, भुगतान और अन्य यूज़र के अपडेट के लाइव अलर्ट मिलेंगे।',
-                'You will now receive live Khatabook alerts for dues, payments, and cross-user updates.'
+                'હવે તમને કલેક્શન તારીખ અને ચુકવણીના લાઇવ એલર્ટ મળશે.',
+                'अब आपको कलेक्शन तारीख और भुगतान के लाइव अलर्ट मिलेंगे।',
+                'You will now receive live Khatabook alerts on scheduled collection dates.'
               ),
               broadcastToOthers: false,
             });
@@ -1672,9 +1742,8 @@ export function App() {
           saveNotifications(currentUser.id, []);
         }}
         onSendTestNotification={() => {
-          const pendingTotal = duesHook.totals.youWillGet;
           pushKhataNotification({
-            type: overdueDues.length > 0 ? 'overdue' : 'system',
+            type: todayDues.length > 0 ? 'due_today' : 'system',
             title: loc(
               language,
               'ઉઘરાણી ખાતાબુક એલર્ટ',
@@ -1683,10 +1752,11 @@ export function App() {
             ),
             message: loc(
               language,
-              `તમારે કુલ ₹${pendingTotal.toLocaleString('en-IN')} લેવાના બાકી છે (${overdueDues.length} મુદત વીતી ઉઘરાણી).`,
-              `आपको कुल ₹${pendingTotal.toLocaleString('en-IN')} लेने बाकी हैं (${overdueDues.length} अतिदेय)।`,
-              `Total You Will Get: ₹${pendingTotal.toLocaleString('en-IN')} (${overdueDues.length} overdue reminders).`
+              `આજની કલેક્શન તારીખના ${todayDues.length} રિમાઇન્ડર છે. અવાજ અને નોટિફિકેશન ચાલુ છે.`,
+              `आज की कलेक्शन तारीख के ${todayDues.length} रिमाइंडर हैं। आवाज़ और नोटिफिकेशन चालू हैं।`,
+              `${todayDues.length} collection reminder(s) scheduled for today. Alert sound is active.`
             ),
+            broadcastToOthers: false,
           });
         }}
         onRemindDueWhatsApp={due => {

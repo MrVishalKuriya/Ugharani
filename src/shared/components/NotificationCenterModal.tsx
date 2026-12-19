@@ -29,7 +29,7 @@ interface NotificationCenterModalProps {
   onClose: () => void;
   language: AppLanguage;
   notifications: KhataNotificationItem[];
-  overdueDues: DueEntity[];
+  overdueDues?: DueEntity[];
   todayDues: DueEntity[];
   settings: NotificationSettings;
   onRequestBrowserPermission: () => Promise<void>;
@@ -46,7 +46,6 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   onClose,
   language,
   notifications,
-  overdueDues,
   todayDues,
   settings,
   onRequestBrowserPermission,
@@ -60,7 +59,8 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
   const [activeTab, setActiveTab] = useState<'reminders' | 'activity'>('reminders');
   const permission = getBrowserNotificationPermission();
 
-  const totalReminders = overdueDues.length + todayDues.length;
+  // Strictly show collection-date (today) reminders — no past/last-day overdue notifications
+  const totalReminders = todayDues.length;
   const unreadActivity = useMemo(
     () => notifications.filter((n) => !n.read).length,
     [notifications]
@@ -90,9 +90,9 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-[#F3F5F9] flex flex-col"
+      className="fixed inset-0 z-[70] flex items-end sm:items-center justify-end sm:p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn"
     >
-      <div className="bg-white w-full h-[100dvh] flex flex-col overflow-hidden">
+      <div className="bg-white w-full h-[92dvh] sm:h-[86vh] sm:max-w-md flex flex-col rounded-t-xl sm:rounded-xl shadow-2xl border border-slate-200 overflow-hidden">
         {/* Khatabook Blue Header */}
         <div className="bg-[#1155CC] text-white px-4 py-3.5 flex items-center justify-between shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
@@ -113,7 +113,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                   language,
                   `${totalReminders} રિમાઇન્ડર · ${notifications.length} પ્રવૃત્તિ`,
                   `${totalReminders} रिमाइंडर · ${notifications.length} गतिविधि`,
-                  `${totalReminders} due alerts · ${notifications.length} updates`
+                  `${totalReminders} collection alerts · ${notifications.length} updates`
                 )}
               </p>
             </div>
@@ -159,13 +159,22 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               type="button"
               onClick={onToggleSound}
               title={settings.soundEnabled ? 'Sound ON' : 'Sound OFF'}
-              className="p-1.5 rounded-md bg-white border border-slate-200 text-slate-600 hover:text-[#1155CC] transition-colors"
+              className={`px-2 py-1.5 rounded-md border text-xs font-bold inline-flex items-center gap-1 transition-colors ${
+                settings.soundEnabled
+                  ? 'bg-white border-blue-200 text-[#1155CC]'
+                  : 'bg-slate-100 border-slate-200 text-slate-400'
+              }`}
             >
               {settings.soundEnabled ? (
                 <Volume2 className="w-4 h-4 text-[#1155CC]" />
               ) : (
                 <VolumeX className="w-4 h-4 text-slate-400" />
               )}
+              <span className="text-[11px]">
+                {settings.soundEnabled
+                  ? loc(language, 'અવાજ ચાલુ', 'आवाज़ चालू', 'Sound')
+                  : loc(language, 'મ્યૂટ', 'म्यूट', 'Muted')}
+              </span>
             </button>
           </div>
 
@@ -179,7 +188,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           </button>
         </div>
 
-        {/* Segmented Tabs: Due Reminders vs Activity */}
+        {/* Segmented Tabs: Collection Date Reminders vs Activity */}
         <div className="grid grid-cols-2 border-b border-slate-200 bg-white shrink-0">
           <button
             type="button"
@@ -192,7 +201,7 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
           >
             <CalendarClock className="w-3.5 h-3.5" />
             <span>
-              {loc(language, 'ઉઘરાણી રિમાઇન્ડર', 'बकाया रिमाइंडर', 'Payment Alerts')}
+              {loc(language, 'ઉઘરાણી રિમાઇન્ડર', 'वसूली रिमाइंडर', 'Collection Alerts')}
             </span>
             {totalReminders > 0 && (
               <span className="px-1.5 py-0.5 rounded bg-rose-600 text-white text-[10px] font-extrabold tabular-nums">
@@ -229,150 +238,82 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                 <h4 className="font-bold text-sm text-slate-800">
                   {loc(
                     language,
-                    'કોઈ બાકી મુદત વીતેલ ઉઘરાણી નથી!',
-                    'कोई अतिदेय बकाया नहीं है!',
-                    'All caught up — no overdue dues!'
+                    'આજની ઉઘરાણી તારીખ માટે કોઈ એલર્ટ નથી!',
+                    'आज की वसूली तारीख के लिए कोई अलर्ट नहीं है!',
+                    'No collection alerts scheduled for today!'
                   )}
                 </h4>
                 <p className="text-xs text-slate-500 mt-1">
                   {loc(
                     language,
-                    'જ્યારે કોઈ ગ્રાહકની ચુકવણીની તારીખ આવશે ત્યારે અહીં તરત જ નોટિફિકેશન દેખાશે.',
-                    'जब किसी ग्राहक की भुगतान तिथि आएगी, तो यहाँ तुरंत अलर्ट दिखेगा।',
-                    'Upcoming due dates and overdue payment alerts will automatically appear here.'
+                    'જૂના દિવસોના નોટિફિકેશન બંધ રાખેલ છે. માત્ર આજની કલેક્શન તારીખ પર જ અહીં એલર્ટ દેખાશે.',
+                    'पिछले दिनों के नोटिफिकेशन बंद रखे गए हैं। केवल आज की कलेक्शन तारीख पर ही यहाँ अलर्ट दिखेगा।',
+                    'Past-day alerts are hidden. Notifications appear only on the scheduled collection date.'
                   )}
                 </p>
               </div>
             ) : (
-              <>
-                {overdueDues.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-rose-600 flex items-center gap-1.5 px-0.5">
-                      <AlertTriangle className="w-3.5 h-3.5" />
-                      <span>
-                        {loc(
-                          language,
-                          `મુદત વીતેલ ઉઘરાણી (${overdueDues.length})`,
-                          `अतिदेय बकाया (${overdueDues.length})`,
-                          `Overdue Collection (${overdueDues.length})`
-                        )}
-                      </span>
+              <div className="space-y-2">
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1155CC] flex items-center gap-1.5 px-0.5">
+                  <CalendarClock className="w-3.5 h-3.5" />
+                  <span>
+                    {loc(
+                      language,
+                      `આજની કલેક્શન તારીખ (${todayDues.length})`,
+                      `आज की कलेक्शन तारीख (${todayDues.length})`,
+                      `Collection Date Today (${todayDues.length})`
+                    )}
+                  </span>
+                </div>
+
+                {todayDues.map((due) => (
+                  <div
+                    key={due.id}
+                    className="bg-white border border-blue-200 rounded-lg p-3 space-y-2.5 shadow-2xs"
+                  >
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0">
+                        <h5 className="font-bold text-sm text-slate-900 truncate">
+                          {formatPartyName(due.customerName, language)}
+                        </h5>
+                        <p className="text-xs text-slate-500 tabular-nums mt-0.5">
+                          {due.customerPhone} ·{' '}
+                          <span className="text-[#1155CC] font-semibold">
+                            {loc(language, 'તારીખ:', 'तारीख:', 'Date:')} {due.dueDate}
+                          </span>
+                        </p>
+                      </div>
+                      <div className="font-extrabold text-sm text-emerald-600 tabular-nums shrink-0">
+                        ₹{due.amountInRupees.toLocaleString('en-IN')}
+                      </div>
                     </div>
 
-                    {overdueDues.map((due) => (
-                      <div
-                        key={due.id}
-                        className="bg-white border border-rose-200 rounded-lg p-3 space-y-2.5 shadow-2xs"
+                    <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
+                      <button
+                        type="button"
+                        onClick={() => onRemindDueWhatsApp(due)}
+                        className="flex-1 min-h-[34px] px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
                       >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h5 className="font-bold text-sm text-slate-900 truncate">
-                              {formatPartyName(due.customerName, language)}
-                            </h5>
-                            <p className="text-xs text-slate-500 tabular-nums">
-                              {due.customerPhone} ·{' '}
-                              <span className="text-rose-600 font-semibold">
-                                {loc(language, 'તારીખ:', 'तिथि:', 'Due:')} {due.dueDate}
-                              </span>
-                            </p>
-                          </div>
-                          <div className="text-right shrink-0">
-                            <div className="font-extrabold text-sm text-rose-600 tabular-nums">
-                              ₹{due.amountInRupees.toLocaleString('en-IN')}
-                            </div>
-                          </div>
-                        </div>
+                        <MessageCircle className="w-3.5 h-3.5" />
+                        <span>
+                          {loc(language, 'WhatsApp રિમાઇન્ડર', 'WhatsApp रिमाइंडर', 'Send Reminder')}
+                        </span>
+                      </button>
 
-                        <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
-                          <button
-                            type="button"
-                            onClick={() => onRemindDueWhatsApp(due)}
-                            className="flex-1 min-h-[34px] px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>
-                              {loc(
-                                language,
-                                'WhatsApp રિમાઇન્ડર',
-                                'WhatsApp रिमाइंडर',
-                                'Send Reminder'
-                              )}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => onMarkDuePaid(due.id)}
-                            className="min-h-[34px] px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{loc(language, 'ચુકવાયું', 'पूर्ण', 'Paid')}</span>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {todayDues.length > 0 && (
-                  <div className="space-y-2">
-                    <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#1155CC] flex items-center gap-1.5 px-0.5">
-                      <CalendarClock className="w-3.5 h-3.5" />
-                      <span>
-                        {loc(
-                          language,
-                          `આજની ઉઘરાણી (${todayDues.length})`,
-                          `आज का बकाया (${todayDues.length})`,
-                          `Due Today (${todayDues.length})`
-                        )}
-                      </span>
+                      {!due.id.startsWith('cust_rem_') && (
+                        <button
+                          type="button"
+                          onClick={() => onMarkDuePaid(due.id)}
+                          className="min-h-[34px] px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
+                        >
+                          <CheckCircle2 className="w-3.5 h-3.5" />
+                          <span>{loc(language, 'ચુકવાયું', 'पूर्ण', 'Paid')}</span>
+                        </button>
+                      )}
                     </div>
-
-                    {todayDues.map((due) => (
-                      <div
-                        key={due.id}
-                        className="bg-white border border-blue-200 rounded-lg p-3 space-y-2.5 shadow-2xs"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <div className="min-w-0">
-                            <h5 className="font-bold text-sm text-slate-900 truncate">
-                              {formatPartyName(due.customerName, language)}
-                            </h5>
-                            <p className="text-xs text-slate-500 tabular-nums">
-                              {due.customerPhone}
-                            </p>
-                          </div>
-                          <div className="font-extrabold text-sm text-emerald-600 tabular-nums shrink-0">
-                            ₹{due.amountInRupees.toLocaleString('en-IN')}
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-2 pt-1 border-t border-slate-100">
-                          <button
-                            type="button"
-                            onClick={() => onRemindDueWhatsApp(due)}
-                            className="flex-1 min-h-[34px] px-2.5 py-1.5 rounded-md bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200 text-xs font-bold inline-flex items-center justify-center gap-1.5 transition-colors"
-                          >
-                            <MessageCircle className="w-3.5 h-3.5" />
-                            <span>
-                              {loc(language, 'યાદ અપાવો', 'याद दिलाएं', 'Remind')}
-                            </span>
-                          </button>
-
-                          <button
-                            type="button"
-                            onClick={() => onMarkDuePaid(due.id)}
-                            className="min-h-[34px] px-3 py-1.5 rounded-md bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold inline-flex items-center gap-1 transition-colors"
-                          >
-                            <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{loc(language, 'ચુકવાયું', 'पूर्ण', 'Paid')}</span>
-                          </button>
-                        </div>
-                      </div>
-                    ))}
                   </div>
-                )}
-              </>
+                ))}
+              </div>
             )
           ) : notifications.length === 0 ? (
             <div className="bg-white border border-slate-200 rounded-lg p-8 text-center">
@@ -388,9 +329,9 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
               <p className="text-xs text-slate-500 mt-1">
                 {loc(
                   language,
-                  'દરેક નવી એન્ટ્રી, ચુકવણી અને રિમાઇન્ડરની નોંધ અહીં આપમેળે બનશે.',
-                  'हर नई एंट्री, भुगतान और रिमाइंडर की सूचना यहाँ दिखेगी।',
-                  'Every payment received, ledger entry, and reminder appears here automatically.'
+                  'દરેક નવી એન્ટ્રી, ચુકવણી અને કલેક્શન તારીખની નોંધ અહીં આપમેળે બનશે.',
+                  'हर नई एंट्री, भुगतान और कलेक्शन तारीख की सूचना यहाँ दिखेगी।',
+                  'Every payment received, ledger entry, and collection date alert appears here automatically.'
                 )}
               </p>
             </div>
