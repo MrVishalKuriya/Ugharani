@@ -347,8 +347,7 @@ export function useAuth() {
       user.user_metadata?.picture ||
       `https://ui-avatars.com/api/?name=${encodeURIComponent(displayName)}&background=1a73e8&color=fff`;
     const businessName = user.user_metadata?.business_name || `${displayName}'s Enterprise`;
-    const cleanHandle = email.split('@')[0].replace(/[^a-zA-Z0-9]/g, '');
-    const upiId = `${cleanHandle}@okhdfcbank`;
+    const upiId = '';
 
     const existingUsers = db.getUsers();
     const existing = existingUsers.find(a => a.email.toLowerCase() === email || a.id === deterministicId);
@@ -592,7 +591,7 @@ export function useAuth() {
         photoUrl,
         authProvider: 'GOOGLE',
         businessName: existing?.businessName || `${displayName}'s Textiles`,
-        upiId: existing?.upiId || `${cleanHandle}@okhdfcbank`,
+        upiId: existing?.upiId || '',
         isPro: existing?.isPro || false,
         planTier: existing?.planTier || (existing?.isPro ? 'PRO' : 'STARTER'),
         proCode: existing?.proCode,
@@ -695,7 +694,7 @@ export function useAuth() {
       )}&background=1a73e8&color=fff`,
       authProvider: 'GOOGLE',
       businessName: businessName?.trim() || `${displayName || cleanEmail}'s Textiles`,
-      upiId: upiId?.trim() || `${cleanHandle}@okhdfcbank`,
+      upiId: upiId?.trim() || '',
       isPro: false,
       planTier: 'STARTER',
     };
