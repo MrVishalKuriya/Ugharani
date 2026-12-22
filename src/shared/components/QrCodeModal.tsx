@@ -48,21 +48,33 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
 
     try {
       const writer = new BrowserQRCodeSvgWriter();
-      const qrSize = 260;
+      const qrSize = 240;
       const svgElement = writer.write(upiPayload, qrSize, qrSize);
-      // Add explicit viewBox and remove fixed pixel width/height so the QR
-      // never clips and stays dead-center at any screen size.
-      const existingW = svgElement.getAttribute('width') || String(qrSize);
-      const existingH = svgElement.getAttribute('height') || String(qrSize);
-      svgElement.setAttribute('viewBox', `0 0 ${existingW} ${existingH}`);
+      svgElement.setAttribute('shape-rendering', 'crispEdges');
+      svgElement.style.backgroundColor = '#ffffff';
+      svgElement.setAttribute('class', 'w-full h-full block bg-white');
+      containerRef.current.innerHTML = '';
+      containerRef.current.appendChild(svgElement);
+
+      // Compute tight bounding box of the actual QR modules so the quiet zone
+      // is mathematically symmetric on all 4 sides and zero edges ever clip.
+      try {
+        const bbox = svgElement.getBBox();
+        if (bbox.width > 0 && bbox.height > 0) {
+          const pad = Math.max(bbox.width, bbox.height) * 0.08;
+          svgElement.setAttribute(
+            'viewBox',
+            `${bbox.x - pad} ${bbox.y - pad} ${bbox.width + pad * 2} ${bbox.height + pad * 2}`
+          );
+        } else {
+          svgElement.setAttribute('viewBox', `0 0 ${qrSize} ${qrSize}`);
+        }
+      } catch {
+        svgElement.setAttribute('viewBox', `0 0 ${qrSize} ${qrSize}`);
+      }
       svgElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
       svgElement.removeAttribute('width');
       svgElement.removeAttribute('height');
-      svgElement.setAttribute('class', 'w-full h-full block bg-white');
-      svgElement.style.backgroundColor = '#ffffff';
-      svgElement.setAttribute('shape-rendering', 'crispEdges');
-      containerRef.current.innerHTML = '';
-      containerRef.current.appendChild(svgElement);
     } catch (e) {
       console.error('Failed to generate QR code SVG', e);
     }
@@ -103,9 +115,9 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
       }}
       className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
     >
-      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden flex flex-col text-center">
+      <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm max-h-[92dvh] overflow-hidden flex flex-col text-center">
         {/* Top Header */}
-        <div className="p-4 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+        <div className="px-4 py-3 border-b border-slate-100 flex items-center justify-between bg-slate-50 shrink-0">
           <div className="flex items-center gap-2 text-left">
             <span className="w-2.5 h-2.5 rounded-full bg-emerald-500" />
             <h3 className="font-bold text-slate-900 text-sm">
@@ -121,7 +133,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
         </div>
 
         {/* Modal Body */}
-        <div className="p-6 flex flex-col items-center">
+        <div className="p-4 sm:p-5 flex flex-col items-center overflow-y-auto">
           {/* Amount Badge */}
           {amount > 0 && (
             <div className="mb-3">
@@ -149,8 +161,8 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
             </div>
           )}
 
-          {/* QR Code Container with crisp white quiet zone for reliable scanning */}
-          <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-60 h-60 sm:w-64 sm:h-64 shrink-0 overflow-hidden">
+          {/* QR Code Container with crisp symmetric white quiet zone */}
+          <div className="p-2.5 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-52 h-52 sm:w-60 sm:h-60 shrink-0">
             <div ref={containerRef} className="w-full h-full flex items-center justify-center bg-white" />
           </div>
 
@@ -247,7 +259,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="p-3 bg-slate-50 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400">
+        <div className="p-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-center gap-1.5 text-[11px] text-slate-400 shrink-0">
           <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
           <span>BHIM UPI • Google Pay, PhonePe, Paytm Compatible</span>
         </div>
