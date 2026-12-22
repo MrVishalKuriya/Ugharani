@@ -14,8 +14,12 @@
       "source": "/(.*)",
       "headers": [
         {
+          "key": "Cross-Origin-Opener-Policy",
+          "value": "same-origin-allow-popups"
+        },
+        {
           "key": "Referrer-Policy",
-          "value": "no-referrer"
+          "value": "no-referrer-when-downgrade"
         },
         {
           "key": "X-Content-Type-Options",
