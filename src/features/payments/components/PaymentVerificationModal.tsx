@@ -46,10 +46,24 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
 
   const [matchedDueId, setMatchedDueId] = useState<string>('');
   const [amountInput, setAmountInput] = useState<string>(initialAmount ? initialAmount.toString() : '');
-  const [utrInput, setUtrInput] = useState<string>(() => {
-    return data?.transactionRef || (Math.floor(100000000000 + Math.random() * 900000000000).toString());
-  });
+  const [utrInput, setUtrInput] = useState<string>(() => data?.transactionRef || '');
   const [isSuccess, setIsSuccess] = useState(false);
+
+  // Auto-fill amount, ref and matched party freshly every time a new QR is scanned
+  React.useEffect(() => {
+    if (!validationResult?.parsedData) return;
+    const parsed = validationResult.parsedData;
+    setAmountInput(parsed.amount && parsed.amount > 0 ? parsed.amount.toString() : '');
+    setUtrInput(parsed.transactionRef || '');
+    setMatchedDueId('');
+    if (parsed.payeeName) {
+      const cleanPayee = parsed.payeeName.toLowerCase();
+      const found = customers.find(
+        c => c.name.toLowerCase().includes(cleanPayee) || cleanPayee.includes(c.name.toLowerCase())
+      );
+      if (found) setMatchedPartyId(found.id);
+    }
+  }, [validationResult, customers]);
 
   const selectedCustomer = customers.find(c => c.id === matchedPartyId);
   const pendingDuesForParty = dues.filter(d => d.customerId === matchedPartyId && d.status !== 'paid');
@@ -333,7 +347,13 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
                 type="text"
                 value={utrInput}
                 onChange={e => setUtrInput(e.target.value)}
-                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs text-slate-900 focus:outline-none focus:ring-2 focus:ring-blue-500"
+                placeholder={loc(
+                  language,
+                  'પેમેન્ટ પછી 12-digit UTR નાખો',
+                  'पेमेंट के बाद 12-digit UTR डालें',
+                  'Enter 12-digit UTR after paying'
+                )}
+                className="w-full px-3.5 py-2.5 bg-slate-50 border border-slate-300 rounded-xl font-mono text-xs text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
