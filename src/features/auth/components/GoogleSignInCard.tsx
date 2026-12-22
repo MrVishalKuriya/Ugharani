@@ -46,9 +46,7 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
       onClick={e => {
         if (onClose && e.target === e.currentTarget) onClose();
       }}
-      className={`min-h-screen flex items-center justify-center p-4 ${
-        onClose ? 'bg-slate-900/55 backdrop-blur-xs' : 'bg-[#F3F5F9]'
-      }`}
+      className="min-h-screen flex items-center justify-center p-4 sm:p-8 bg-[#F3F5F9]"
     >
       <div className="w-full max-w-sm bg-white rounded-lg border border-slate-200 shadow-xl overflow-hidden">
         {/* Deep Blue Brand Header */}

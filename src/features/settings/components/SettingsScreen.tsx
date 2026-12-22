@@ -564,48 +564,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       </SpotlightCard>
 
-      {/* Google AdSense / Google Ads Publisher ID Settings Card */}
-      <SpotlightCard variant="default" className="p-5 shadow-xs border-slate-200">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <div className="p-3 rounded-2xl bg-indigo-50 text-indigo-600 shrink-0">
-              <Sparkles className="w-6 h-6" />
-            </div>
-            <div>
-              <h4 className="font-bold text-slate-900 text-sm sm:text-base">
-                {loc(language, 'ગૂગલ એડ્સ પબ્લિશર સેટિંગ્સ (Google Ads)', 'गूगल विज्ञापन प्रकाशक सेटिंग्स', 'Google Ads AdSense Setup')}
-              </h4>
-              <p className="text-xs text-slate-500 mt-0.5">
-                {loc(
-                  language,
-                  'તમારો AdSense Publisher ID (ca-pub-...) દાખલ કરો અથવા પ્રો પ્લાન સાથે જાહેરાત મુક્ત રહો.',
-                  'अपना AdSense Publisher ID (ca-pub-...) दर्ज करें।',
-                  'Configure your Google AdSense Publisher ID (ca-pub-...) for live monetization.'
-                )}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-2 self-end sm:self-auto">
-            <input
-              type="text"
-              defaultValue={
-                (typeof window !== 'undefined' && localStorage.getItem('ugharani_adsense_pub_id')) ||
-                'ca-pub-3940256099942544'
-              }
-              onChange={e => {
-                const val = e.target.value.trim();
-                if (typeof window !== 'undefined') {
-                  localStorage.setItem('ugharani_adsense_pub_id', val || 'ca-pub-3940256099942544');
-                }
-              }}
-              placeholder="ca-pub-XXXXXXXXXXXXXXXX"
-              className="px-3 py-2 text-xs font-mono border border-slate-300 rounded-md bg-white text-slate-900 w-44 sm:w-52 focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
-            />
-          </div>
-        </div>
-      </SpotlightCard>
-
       {/* Language Preferences Card */}
       <SpotlightCard variant="default" className="p-6 shadow-xs">
         <div className="flex items-center gap-2 mb-3">
