@@ -13,6 +13,7 @@ interface CreateInvoiceModalProps {
   parties: CustomerEntity[];
   userId: string;
   language: AppLanguage;
+  invoicePrefix?: string;
 }
 
 export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
@@ -23,11 +24,13 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   parties,
   userId,
   language,
+  invoicePrefix,
 }) => {
+  const prefix = (invoicePrefix || 'INV').trim().toUpperCase() || 'INV';
   const toast = useToast();
   const [type, setType] = useState<InvoiceType>('SALE');
   const [partyId, setPartyId] = useState(parties[0]?.id || '');
-  const [invoiceNumber, setInvoiceNumber] = useState(`INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
+  const [invoiceNumber, setInvoiceNumber] = useState(`${prefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
   const getLocalIso = (d: Date = new Date()) =>
     `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 
@@ -66,7 +69,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
     } else if (isOpen) {
       setType('SALE');
       setPartyId(parties[0]?.id || '');
-      setInvoiceNumber(`INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
+      setInvoiceNumber(`${prefix}-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
       setInvoiceDate(getLocalIso());
       setNotes('');
       setLineItems([

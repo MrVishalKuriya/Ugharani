@@ -41,6 +41,9 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
 
   const isSale = invoice.type === 'SALE';
   const partyDisplayName = formatPartyName(invoice.partyName, language);
+  const brandColor = (merchant.isPro && merchant.brandPrimaryColor) ? merchant.brandPrimaryColor : '#1155CC';
+  const brandLogoUrl = merchant.isPro ? merchant.brandLogoUrl : undefined;
+  const brandFooterNote = merchant.isPro ? merchant.invoiceFooterNote : undefined;
 
   const handlePrint = () => {
     window.print();
@@ -123,20 +126,31 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
 
         {/* Invoice Printable Viewport */}
         <div className="p-4 sm:p-8 overflow-y-auto space-y-5 sm:space-y-6 print:p-0">
+          {/* Custom Brand Accent Bar */}
+          <div className="h-1.5 w-full rounded-full" style={{ backgroundColor: brandColor }} />
+
           {/* Letterhead & Invoice Metadata */}
           <div className="flex flex-col sm:flex-row justify-between items-start gap-4 pb-6 border-b border-slate-200">
             <div>
-              <div className="flex items-center gap-2 mb-1">
-                <BrandLogo size={32} />
+              <div className="flex items-center gap-2.5 mb-1">
+                {brandLogoUrl ? (
+                  <img
+                    src={brandLogoUrl}
+                    alt={merchant.businessName}
+                    className="w-10 h-10 rounded-lg object-contain border border-slate-200 bg-white shrink-0"
+                  />
+                ) : (
+                  <BrandLogo size={32} />
+                )}
                 <h2 className="font-extrabold text-slate-900 text-xl">{merchant.businessName}</h2>
               </div>
               <p className="text-xs text-slate-500">{merchant.address || 'Surat Textile Market, Surat, Gujarat'}</p>
               <p className="text-xs text-slate-500 font-mono mt-0.5">GSTIN: {merchant.gstin || '24AAACP1234F1Z8'}</p>
-              <p className="text-xs text-blue-600 font-mono">UPI VPA: {merchant.upiVpa || merchant.upiId}</p>
+              <p className="text-xs font-mono" style={{ color: brandColor }}>UPI VPA: {merchant.upiVpa || merchant.upiId}</p>
             </div>
 
             <div className="text-left sm:text-right space-y-1">
-              <span className="text-2xl font-black text-slate-900 font-mono block">
+              <span className="text-2xl font-black font-mono block" style={{ color: brandColor }}>
                 #{invoice.invoiceNumber}
               </span>
               <p className="text-xs text-slate-500">
@@ -249,6 +263,15 @@ export const InvoiceViewModal: React.FC<InvoiceViewModalProps> = ({
               </div>
             </div>
           </div>
+
+          {/* Custom Brand Footer Note */}
+          {brandFooterNote && (
+            <div className="pt-4 border-t border-slate-200 text-center">
+              <p className="text-xs text-slate-600 whitespace-pre-line leading-relaxed">
+                {brandFooterNote}
+              </p>
+            </div>
+          )}
         </div>
 
         {/* Footer Payment & Settlement Bar */}

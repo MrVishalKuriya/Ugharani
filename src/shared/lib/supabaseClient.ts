@@ -137,6 +137,13 @@ export interface SupabaseProfile {
   pro_plan_tier?: string;
   pro_code_used?: string;
   pro_activated_at?: string;
+  pro_expires_at?: string;
+  billing_cycle?: string;
+  storage_quota_mb?: number;
+  brand_logo_url?: string;
+  brand_primary_color?: string;
+  invoice_footer_note?: string;
+  invoice_prefix?: string;
   created_at?: string;
   updated_at?: string;
 }

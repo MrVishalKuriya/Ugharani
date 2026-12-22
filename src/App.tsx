@@ -1285,6 +1285,7 @@ export function App() {
                   parties={customersHook.customers}
                   userId={currentUser.id}
                   language={language}
+                  invoicePrefix={currentUser.isPro ? currentUser.invoicePrefix : undefined}
                   onSubmit={invData => {
                     const today = new Date().toISOString().split('T')[0];
                     db.saveInvoice({
@@ -1644,6 +1645,7 @@ export function App() {
           parties={customersHook.customers}
           userId={currentUser.id}
           language={language}
+          invoicePrefix={currentUser.isPro ? currentUser.invoicePrefix : undefined}
           onSubmit={invData => {
             const today = new Date().toISOString().split('T')[0];
             const newInvoice = {

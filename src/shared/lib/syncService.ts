@@ -690,6 +690,10 @@ export class CloudSyncService {
         const resolvedUpi = user.upiId || existingProfile?.upi_id;
         const resolvedVpa = user.upiVpa || user.upiId || existingProfile?.upi_vpa;
         const resolvedDisplay = user.displayName || existingProfile?.display_name;
+        const resolvedBrandLogo = user.brandLogoUrl ?? existingProfile?.brand_logo_url ?? null;
+        const resolvedBrandColor = user.brandPrimaryColor || existingProfile?.brand_primary_color || '#1155CC';
+        const resolvedInvoiceFooter = user.invoiceFooterNote ?? existingProfile?.invoice_footer_note ?? null;
+        const resolvedInvoicePrefix = (user.invoicePrefix || existingProfile?.invoice_prefix || 'INV').trim().toUpperCase().slice(0, 12);
 
         const basePayload: Record<string, any> = {
           id: user.id,
@@ -707,6 +711,10 @@ export class CloudSyncService {
           pro_plan_tier: planTier,
           pro_code_used: proCode || null,
           pro_activated_at: proActivatedAt || null,
+          brand_logo_url: resolvedBrandLogo,
+          brand_primary_color: resolvedBrandColor,
+          invoice_footer_note: resolvedInvoiceFooter,
+          invoice_prefix: resolvedInvoicePrefix,
           updated_at: new Date().toISOString(),
         };
 
@@ -746,6 +754,10 @@ export class CloudSyncService {
           planTier,
           proCode,
           proActivatedAt,
+          brandLogoUrl: resolvedBrandLogo || undefined,
+          brandPrimaryColor: resolvedBrandColor,
+          invoiceFooterNote: resolvedInvoiceFooter || undefined,
+          invoicePrefix: resolvedInvoicePrefix,
         };
       } catch (e: any) {
         this.tripCircuitBreaker(e.message);

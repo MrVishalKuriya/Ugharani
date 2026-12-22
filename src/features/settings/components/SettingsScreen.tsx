@@ -26,7 +26,9 @@ import {
   Phone,
   Pencil,
   CreditCard,
-  LayoutGrid
+  LayoutGrid,
+  Palette,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { SpotlightCard } from '../../../shared/components/SpotlightCard';
@@ -90,6 +92,14 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [pinNotice, setPinNotice] = useState<{ tone: 'success' | 'error'; text: string } | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const phoneFieldRef = useRef<HTMLInputElement | null>(null);
+  const logoFileInputRef = useRef<HTMLInputElement | null>(null);
+
+  // Custom Invoice Branding (PRO)
+  const [brandLogoUrl, setBrandLogoUrl] = useState(currentUser.brandLogoUrl || '');
+  const [brandPrimaryColor, setBrandPrimaryColor] = useState(currentUser.brandPrimaryColor || '#1155CC');
+  const [invoicePrefix, setInvoicePrefix] = useState(currentUser.invoicePrefix || 'INV');
+  const [invoiceFooterNote, setInvoiceFooterNote] = useState(currentUser.invoiceFooterNote || '');
+  const [brandingSaved, setBrandingSaved] = useState(false);
 
   React.useEffect(() => {
     const cleanDigits = (currentUser.phoneNumber || '').replace(/\D/g, '').slice(-10);
@@ -98,7 +108,44 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setQuickPhoneInput(cleanDigits);
     setBusinessName(currentUser.businessName || '');
     setVpa(currentUser.upiVpa || currentUser.upiId || '');
+    setBrandLogoUrl(currentUser.brandLogoUrl || '');
+    setBrandPrimaryColor(currentUser.brandPrimaryColor || '#1155CC');
+    setInvoicePrefix(currentUser.invoicePrefix || 'INV');
+    setInvoiceFooterNote(currentUser.invoiceFooterNote || '');
   }, [currentUser]);
+
+  const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    if (file.size > 400 * 1024) {
+      alert(loc(language, 'લોગો ફાઇલ 400KB થી નાની રાખો.', 'लोगो फाइल 400KB से छोटी रखें।', 'Please choose a logo image under 400KB.'));
+      e.target.value = '';
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const result = ev.target?.result;
+      if (typeof result === 'string') {
+        setBrandLogoUrl(result);
+      }
+    };
+    reader.readAsDataURL(file);
+    e.target.value = '';
+  };
+
+  const handleSaveBranding = (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanPrefix = (invoicePrefix.trim().toUpperCase().replace(/[^A-Z0-9-]/g, '') || 'INV').slice(0, 12);
+    setInvoicePrefix(cleanPrefix);
+    onUpdateMerchantProfile({
+      brandLogoUrl: brandLogoUrl.trim() || undefined,
+      brandPrimaryColor: brandPrimaryColor || '#1155CC',
+      invoicePrefix: cleanPrefix,
+      invoiceFooterNote: invoiceFooterNote.trim() || undefined,
+    });
+    setBrandingSaved(true);
+    setTimeout(() => setBrandingSaved(false), 2500);
+  };
 
   const handleSavePin = (e: React.FormEvent) => {
     e.preventDefault();
@@ -562,6 +609,224 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             )}
           </div>
         </div>
+      </SpotlightCard>
+
+      {/* Custom Invoice Branding Card (PRO Feature) */}
+      <SpotlightCard variant="default" className="p-5 sm:p-6 shadow-xs border-slate-200 space-y-4">
+        <div className="flex items-start justify-between gap-3">
+          <div className="flex items-center gap-2.5">
+            <div className="p-2.5 rounded-xl bg-indigo-50 text-indigo-600 shrink-0">
+              <Palette className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h4 className="font-bold text-slate-900 text-sm sm:text-base">
+                  {loc(language, 'કસ્ટમ ઇન્વૉઇસ બ્રાન્ડિંગ', 'कस्टम इनवॉइस ब्रांडिंग', 'Custom Invoice Branding')}
+                </h4>
+                <span className="px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase bg-amber-100 text-amber-800 border border-amber-200">
+                  PRO
+                </span>
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {loc(
+                  language,
+                  'તમારા બિલમાં લોગો, બ્રાન્ડ કલર, ઇન્વૉઇસ પ્રીફિક્સ અને ફૂટર નોટ ઉમેરો.',
+                  'अपने बिल में लोगो, ब्रांड कलर, इनवॉइस प्रीफ़िक्स और फुटर नोट जोड़ें।',
+                  'Personalize printed invoices with your logo, accent color, prefix, and footer note.'
+                )}
+              </p>
+            </div>
+          </div>
+        </div>
+
+        {/* Live Mini Letterhead Preview */}
+        <div className="rounded-lg border border-slate-200 overflow-hidden bg-white">
+          <div className="h-1.5 w-full" style={{ backgroundColor: brandPrimaryColor }} />
+          <div className="p-3.5 flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2.5 min-w-0">
+              {brandLogoUrl ? (
+                <img
+                  src={brandLogoUrl}
+                  alt="Brand Logo"
+                  className="w-9 h-9 rounded-md object-contain border border-slate-200 bg-white shrink-0"
+                />
+              ) : (
+                <div
+                  className="w-9 h-9 rounded-md text-white font-black text-sm flex items-center justify-center shrink-0"
+                  style={{ backgroundColor: brandPrimaryColor }}
+                >
+                  {(businessName || currentUser.businessName || 'U').charAt(0).toUpperCase()}
+                </div>
+              )}
+              <div className="min-w-0">
+                <p className="text-xs font-extrabold text-slate-900 truncate">
+                  {businessName || currentUser.businessName}
+                </p>
+                <p className="text-[10px] text-slate-400 truncate">
+                  {invoiceFooterNote || loc(language, 'તમારા વ્યવસાય બદલ આભાર!', 'आपके व्यापार के लिए धन्यवाद!', 'Thank you for your business!')}
+                </p>
+              </div>
+            </div>
+            <span
+              className="text-xs font-black font-mono shrink-0"
+              style={{ color: brandPrimaryColor }}
+            >
+              #{(invoicePrefix || 'INV').toUpperCase()}-2026-1001
+            </span>
+          </div>
+        </div>
+
+        {currentUser.isPro ? (
+          <form onSubmit={handleSaveBranding} className="space-y-3.5">
+            {/* Logo URL + Upload */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+                <ImageIcon className="w-3.5 h-3.5 text-slate-500" />
+                <span>{loc(language, 'બિઝનેસ લોગો (URL અથવા અપલોડ)', 'बिज़नेस लोगो (URL या अपलोड)', 'Business Logo (URL or Upload)')}</span>
+              </label>
+              <div className="flex items-center gap-2">
+                <input
+                  type="text"
+                  value={brandLogoUrl}
+                  onChange={e => setBrandLogoUrl(e.target.value)}
+                  placeholder="https://example.com/logo.png"
+                  className="flex-1 px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+                <input
+                  ref={logoFileInputRef}
+                  type="file"
+                  accept="image/png,image/jpeg,image/webp,image/svg+xml"
+                  onChange={handleLogoFileUpload}
+                  className="hidden"
+                />
+                <button
+                  type="button"
+                  onClick={() => logoFileInputRef.current?.click()}
+                  className="px-3 py-2 rounded-lg border border-slate-300 bg-slate-50 hover:bg-slate-100 text-xs font-bold text-slate-700 inline-flex items-center gap-1.5 shrink-0"
+                >
+                  <Upload className="w-3.5 h-3.5" />
+                  <span>{loc(language, 'અપલોડ', 'अपलोड', 'Upload')}</span>
+                </button>
+                {brandLogoUrl && (
+                  <button
+                    type="button"
+                    onClick={() => setBrandLogoUrl('')}
+                    className="p-2 rounded-lg border border-slate-200 hover:bg-rose-50 text-slate-400 hover:text-rose-600 shrink-0"
+                    title="Remove logo"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Color & Prefix Row */}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block">
+                  {loc(language, 'બ્રાન્ડ કલર (Accent Color)', 'ब्रांड कलर (Accent Color)', 'Brand Accent Color')}
+                </label>
+                <div className="flex items-center gap-2">
+                  <input
+                    type="color"
+                    value={brandPrimaryColor}
+                    onChange={e => setBrandPrimaryColor(e.target.value)}
+                    className="w-9 h-9 rounded-lg border border-slate-300 cursor-pointer p-0.5 bg-white shrink-0"
+                  />
+                  <div className="flex items-center gap-1.5 flex-wrap">
+                    {['#1155CC', '#047857', '#4F46E5', '#B45309', '#BE123C', '#0F172A'].map(hex => (
+                      <button
+                        key={hex}
+                        type="button"
+                        onClick={() => setBrandPrimaryColor(hex)}
+                        className={`w-6 h-6 rounded-full border-2 transition-transform ${
+                          brandPrimaryColor.toLowerCase() === hex.toLowerCase()
+                            ? 'border-slate-900 scale-110'
+                            : 'border-white shadow-xs'
+                        }`}
+                        style={{ backgroundColor: hex }}
+                        aria-label={`Select color ${hex}`}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-slate-700 block">
+                  {loc(language, 'ઇન્વૉઇસ પ્રીફિક્સ (Prefix)', 'इनवॉइस प्रीफ़िक्स (Prefix)', 'Invoice Number Prefix')}
+                </label>
+                <input
+                  type="text"
+                  maxLength={12}
+                  value={invoicePrefix}
+                  onChange={e => setInvoicePrefix(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ''))}
+                  placeholder="INV"
+                  className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs font-mono font-bold text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+                />
+              </div>
+            </div>
+
+            {/* Footer Note */}
+            <div className="space-y-1.5">
+              <label className="text-xs font-bold text-slate-700 block">
+                {loc(language, 'ઇન્વૉઇસ ફૂટર નોટ / શરતો', 'इनवॉइस फुटर नोट / शर्तें', 'Invoice Footer Note / Terms')}
+              </label>
+              <textarea
+                rows={2}
+                value={invoiceFooterNote}
+                onChange={e => setInvoiceFooterNote(e.target.value)}
+                placeholder={loc(
+                  language,
+                  'દા.ત. માલ પરત લેવામાં આવશે નહીં • સુરત ન્યાયક્ષેત્ર',
+                  'उदा. बिका हुआ माल वापस नहीं होगा • भुगतान 15 दिनों में',
+                  'e.g. Goods once sold will not be taken back • Payment due in 15 days'
+                )}
+                className="w-full px-3 py-2 rounded-lg border border-slate-300 bg-white text-xs text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/30 focus:border-indigo-500"
+              />
+            </div>
+
+            <div className="flex items-center justify-between pt-1">
+              {brandingSaved ? (
+                <span className="text-xs font-bold text-emerald-700 flex items-center gap-1">
+                  <Check className="w-4 h-4" />
+                  {loc(language, 'બ્રાન્ડિંગ સેવ થઈ ગયું!', 'ब्रांडिंग सेव हो गई!', 'Branding saved & synced!')}
+                </span>
+              ) : (
+                <span className="text-[11px] text-slate-400">
+                  {loc(language, 'બધા પ્રિન્ટ ઇન્વૉઇસ પર આપમેળે લાગુ થશે', 'सभी प्रिंट इनवॉइस पर लागू होगा', 'Applies automatically to printed invoices')}
+                </span>
+              )}
+              <button
+                type="submit"
+                className="px-4 py-2 rounded-lg bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Save className="w-3.5 h-3.5" />
+                <span>{loc(language, 'બ્રાન્ડિંગ સાચવો', 'ब्रांडिंग सहेजें', 'Save Branding')}</span>
+              </button>
+            </div>
+          </form>
+        ) : (
+          <div className="flex items-center justify-between gap-3 pt-1 border-t border-slate-100">
+            <span className="text-xs text-slate-500">
+              {loc(
+                language,
+                'કસ્ટમ લોગો અને બ્રાન્ડિંગ અનલૉક કરવા Pro સક્રિય કરો.',
+                'कस्टम लोगो और ब्रांडिंग अनलॉक करने के लिए Pro सक्रिय करें।',
+                'Upgrade to Pro to unlock custom logos, colors, and invoice terms.'
+              )}
+            </span>
+            {onOpenProModal && (
+              <button
+                type="button"
+                onClick={onOpenProModal}
+                className="px-3.5 py-2 rounded-lg bg-amber-500 hover:bg-amber-600 text-amber-950 text-xs font-extrabold shrink-0 transition-colors"
+              >
+                {loc(language, 'PRO અનલૉક કરો', 'PRO अनलॉक करें', 'Unlock Pro')}
+              </button>
+            )}
+          </div>
+        )}
       </SpotlightCard>
 
       {/* Language Preferences Card */}

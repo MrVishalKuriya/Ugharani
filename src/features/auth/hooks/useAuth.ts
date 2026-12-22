@@ -79,6 +79,10 @@ export function useAuth() {
           planTier: (cloudProfile.planTier as any) ?? user.planTier ?? 'STARTER',
           proCode: cloudProfile.proCode ?? user.proCode,
           proActivatedAt: cloudProfile.proActivatedAt ?? user.proActivatedAt,
+          brandLogoUrl: cloudProfile.brandLogoUrl ?? user.brandLogoUrl,
+          brandPrimaryColor: cloudProfile.brandPrimaryColor || user.brandPrimaryColor || '#1155CC',
+          invoiceFooterNote: cloudProfile.invoiceFooterNote ?? user.invoiceFooterNote,
+          invoicePrefix: cloudProfile.invoicePrefix || user.invoicePrefix || 'INV',
         };
         setCurrentUser(effectiveUser);
         const allUsers = db.getUsers().map(u => (u.id === effectiveUser.id ? effectiveUser : u));

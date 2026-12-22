@@ -20,6 +20,13 @@ export interface UserAccount {
   planTier?: SubscriptionTier;
   proCode?: string;
   proActivatedAt?: string;
+  proExpiresAt?: string;
+  billingCycle?: 'NONE' | 'MONTHLY' | 'YEARLY' | 'LIFETIME';
+  storageQuotaMb?: number;
+  brandLogoUrl?: string;
+  brandPrimaryColor?: string;
+  invoiceFooterNote?: string;
+  invoicePrefix?: string;
 }
 
 export type PartyType = 'CUSTOMER' | 'SUPPLIER' | 'BOTH';
