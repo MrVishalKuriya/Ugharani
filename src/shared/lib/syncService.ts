@@ -543,7 +543,7 @@ export class CloudSyncService {
     };
 
     try {
-      const { error } = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
+      const { error } = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id', ignoreDuplicates: true });
       if (!error) {
         this.ensuredProfiles.add(userId);
         if (userAccount?.phoneNumber) {
