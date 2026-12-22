@@ -8,6 +8,38 @@ import {
 
 export type AppLanguage = 'gu' | 'hi' | 'en';
 
+/**
+ * Extracts crisp, grapheme-safe avatar initials so Gujarati/Hindi conjuncts
+ * (e.g. "પ્રવિણભાઈ" -> "પ્ર", never broken half-letter "પ્") render cleanly.
+ */
+export function getAvatarInitials(name: string, maxGraphemes = 1): string {
+  const clean = (name || '').trim();
+  if (!clean) return 'P';
+
+  try {
+    const SegmenterCtor = (Intl as any).Segmenter;
+    if (typeof SegmenterCtor === 'function') {
+      const seg = new SegmenterCtor(undefined, { granularity: 'grapheme' });
+      const words = clean.split(/\s+/).filter(Boolean);
+      if (maxGraphemes >= 2 && words.length >= 2) {
+        const first = Array.from(seg.segment(words[0]), (s: any) => s.segment)[0] || '';
+        const second = Array.from(seg.segment(words[1]), (s: any) => s.segment)[0] || '';
+        return `${first}${second}`.toUpperCase();
+      }
+      const graphemes = Array.from(seg.segment(clean), (s: any) => s.segment);
+      return graphemes.slice(0, maxGraphemes).join('').toUpperCase();
+    }
+  } catch {
+    // Fallback below
+  }
+
+  // Regex fallback for Indic conjuncts (consonant + halant + consonant + optional matra)
+  const firstWord = clean.split(/\s+/)[0] || clean;
+  const match = firstWord.match(/^[\u0A80-\u0AFF\u0900-\u097F](?:[\u0ACD\u094D][\u0A80-\u0AFF\u0900-\u097F])*[\u0ABE-\u0ACC\u093E-\u094C\u0A81-\u0A83\u0901-\u0903]?/);
+  if (match) return match[0];
+  return firstWord.slice(0, maxGraphemes).toUpperCase();
+}
+
 export const UI_TRANSLATIONS = {
   // Common / Navbar
   appName: { gu: 'ઉઘરાણી', hi: 'उघराणी', en: 'Ugharani' },

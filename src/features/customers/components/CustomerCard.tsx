@@ -1,7 +1,7 @@
 import React from 'react';
 import { CustomerEntity } from '../../../shared/types';
 import { Phone, MessageCircle, ChevronRight } from 'lucide-react';
-import { formatPartyName, formatNotes, AppLanguage } from '../../../shared/utils/localeStrings';
+import { formatPartyName, formatNotes, getAvatarInitials, AppLanguage } from '../../../shared/utils/localeStrings';
 import { CountUp } from '../../../shared/components/CountUp';
 import { MatchedUserProfile } from '../../../shared/lib/userNotificationService';
 
@@ -28,7 +28,7 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
   const rawPhone = (customer.whatsappNumber || '').trim();
   const cleanPhoneDisplay = rawPhone && rawPhone !== '-' && !/^0+$/.test(rawPhone.replace(/\D/g, '')) ? rawPhone : '';
   const subtitleParts = [cleanPhoneDisplay, cleanNotes].filter(Boolean);
-  const initial = displayName.slice(0, 2).toUpperCase();
+  const initial = getAvatarInitials(displayName, 2);
 
   const handleCall = (e: React.MouseEvent) => {
     e.stopPropagation();

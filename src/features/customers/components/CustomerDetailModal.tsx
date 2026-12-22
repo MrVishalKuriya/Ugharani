@@ -27,7 +27,7 @@ import { EditCustomerDialog } from './EditCustomerDialog';
 import { KhatabookEntryModal } from './KhatabookEntryModal';
 import { KhatabookStatementModal } from './KhatabookStatementModal';
 import { EditDueModal } from '../../dues/components/EditDueModal';
-import { formatPartyName, formatNotes, loc, AppLanguage } from '../../../shared/utils/localeStrings';
+import { formatPartyName, formatNotes, getAvatarInitials, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { computePartyLedger } from '../../../shared/utils/ledgerCalculations';
 import { getLocalTodayDateStr } from '../../../shared/utils/notifications';
 import { MatchedUserProfile } from '../../../shared/lib/userNotificationService';
@@ -100,7 +100,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   const displayName = formatPartyName(customer.name, language);
   const rawNotes = formatNotes(customer.notes, language);
   const displayNotes = rawNotes && rawNotes.trim() !== '-' ? rawNotes.trim() : '';
-  const initials = (displayName || customer.name || 'P').trim().slice(0, 2).toUpperCase();
+  const initials = getAvatarInitials(displayName || customer.name || 'P', 2);
   const cleanPhone = customer.whatsappNumber.replace(/[^0-9]/g, '');
   const merchantName = merchant?.businessName || merchant?.displayName || 'વેપારી ખાતાવહી';
   const merchantVpa = merchant?.upiVpa || merchant?.upiId || 'merchant@okaxis';
