@@ -805,6 +805,24 @@ export class CloudSyncService {
         const results = await Promise.all(queries);
         const [custRes, invRes, duesRes, payRes, profRes, cashbookRes] = results;
 
+        const queryErrors = [
+          custRes?.error && `customers: ${custRes.error.message}`,
+          invRes?.error && `invoices: ${invRes.error.message}`,
+          duesRes?.error && `dues: ${duesRes.error.message}`,
+          payRes?.error && `payments: ${payRes.error.message}`,
+          profRes?.error && `profiles: ${profRes.error.message}`,
+          cashbookRes?.error && !this.isMissingTableError(cashbookRes.error) && `cashbook: ${cashbookRes.error.message}`,
+        ].filter(Boolean) as string[];
+
+        if (queryErrors.length > 0) {
+          console.error('[Ugharani Sync] Supabase pull errors:', queryErrors);
+          this.updateState({
+            isSyncing: false,
+            status: 'ERROR',
+            error: queryErrors[0],
+          });
+        }
+
         if (cashbookRes) {
           if (cashbookRes.error && this.isMissingTableError(cashbookRes.error)) {
             this.hasCashbookTable = false;
@@ -867,12 +885,25 @@ export class CloudSyncService {
           ? { id: userId, phone_number: metaPhoneNumber }
           : null;
 
-        this.updateState({
-          isSyncing: false,
-          status: 'SYNCED',
-          lastSyncedAt: new Date(),
-          error: null,
+        console.info('[Ugharani Sync] Pulled from Supabase:', {
+          userId,
+          customers: customers.length,
+          invoices: invoices.length,
+          dues: dues.length,
+          payments: payments.length,
+          cashbook: cashbook.length,
+          hasProfile: Boolean(profile),
+          errors: queryErrors,
         });
+
+        if (queryErrors.length === 0) {
+          this.updateState({
+            isSyncing: false,
+            status: 'SYNCED',
+            lastSyncedAt: new Date(),
+            error: null,
+          });
+        }
 
         return {
           customers,
