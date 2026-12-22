@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BrowserMultiFormatReader } from '@zxing/library';
 import { X, Camera, Image, RefreshCw, AlertCircle, Zap, ShieldCheck } from 'lucide-react';
 import { validateAndParseUpiString } from '../../../shared/utils/npciUpiValidator';
@@ -21,41 +22,59 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const readerRef = useRef<BrowserMultiFormatReader | null>(null);
+  const isProcessingRef = useRef(false);
 
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
-  const [isProcessing, setIsProcessing] = useState(false);
-
-  useEffect(() => {
-    if (!isOpen) {
-      stopCamera();
-      return;
-    }
-
-    startCamera();
-
-    return () => {
-      stopCamera();
-    };
-  }, [isOpen, facingMode]);
 
   const stopCamera = () => {
     if (readerRef.current) {
-      readerRef.current.reset();
+      try {
+        readerRef.current.reset();
+      } catch {
+        // Ignore teardown errors
+      }
       readerRef.current = null;
     }
     if (videoRef.current && videoRef.current.srcObject) {
-      const stream = videoRef.current.srcObject as MediaStream;
-      stream.getTracks().forEach(track => track.stop());
+      try {
+        const stream = videoRef.current.srcObject as MediaStream;
+        stream.getTracks().forEach(track => track.stop());
+      } catch {
+        // Ignore track stop errors
+      }
       videoRef.current.srcObject = null;
     }
   };
 
+  const handleDecodedText = (text: string) => {
+    if (isProcessingRef.current) return;
+    isProcessingRef.current = true;
+    stopCamera();
+
+    const validation = validateAndParseUpiString(text);
+    onScanSuccess(validation);
+  };
+
   const startCamera = async () => {
     stopCamera();
+    isProcessingRef.current = false;
     setErrorMessage(null);
     setHasPermission(null);
+
+    if (typeof navigator === 'undefined' || !navigator.mediaDevices?.getUserMedia) {
+      setHasPermission(false);
+      setErrorMessage(
+        loc(
+          language,
+          'આ બ્રાઉઝરમાં કૅમેરા સપોર્ટ ઉપલબ્ધ નથી (HTTPS જરૂરી). નીચેથી સ્ક્રીનશોટ અપલોડ કરો.',
+          'इस ब्राउज़र में कैमरा सपोर्ट उपलब्ध नहीं है (HTTPS आवश्यक)। नीचे से स्क्रीनशॉट अपलोड करें।',
+          'Camera is unavailable in this browser (HTTPS required). Please upload a screenshot below.'
+        )
+      );
+      return;
+    }
 
     try {
       const reader = new BrowserMultiFormatReader();
@@ -76,9 +95,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
 
-        // Start continuous decoding
         reader.decodeFromVideoElementContinuously(videoRef.current, (result: any) => {
-          if (result && !isProcessing) {
+          if (result && !isProcessingRef.current) {
             handleDecodedText(result.getText());
           }
         });
@@ -87,7 +105,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       console.warn('Camera stream error:', err);
       setHasPermission(false);
       setErrorMessage(
-        err.name === 'NotAllowedError'
+        err?.name === 'NotAllowedError'
           ? loc(
               language,
               'કૅમેરા મંજૂરી નકારાઈ છે. કૃપા કરીને બ્રાઉઝરમાં પરવાનગી આપો.',
@@ -96,43 +114,58 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             )
           : loc(
               language,
-              'કૅમેરા ઉપકરણ મળ્યું નથી અથવા ઉપયોગમાં છે.',
-              'कैमरा डिवाइस नहीं मिला या उपयोग में है।',
-              'Unable to access camera device.'
+              'કૅમેરા ઉપકરણ મળ્યું નથી અથવા ઉપયોગમાં છે. નીચેથી સ્ક્રીનશોટ અપલોડ કરો.',
+              'कैमरा डिवाइस नहीं मिला या उपयोग में है। नीचे से स्क्रीनशॉट अपलोड करें।',
+              'Unable to access camera device. Please upload a screenshot below.'
             )
       );
     }
   };
 
-  const handleDecodedText = (text: string) => {
-    setIsProcessing(true);
-    stopCamera();
+  useEffect(() => {
+    if (!isOpen) {
+      isProcessingRef.current = false;
+      stopCamera();
+      return;
+    }
 
-    const validation = validateAndParseUpiString(text);
-    onScanSuccess(validation);
-  };
+    isProcessingRef.current = false;
+    startCamera();
+
+    return () => {
+      stopCamera();
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, facingMode]);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
+    e.target.value = '';
     if (!file) return;
 
+    const imageUrl = URL.createObjectURL(file);
     try {
-      setIsProcessing(true);
+      isProcessingRef.current = false;
       const reader = new BrowserMultiFormatReader();
-      const imageUrl = URL.createObjectURL(file);
       const result = await reader.decodeFromImageUrl(imageUrl);
-      URL.revokeObjectURL(imageUrl);
-
       if (result) {
         handleDecodedText(result.getText());
+      } else {
+        throw new Error('No QR found');
       }
-    } catch (err) {
-      setIsProcessing(false);
+    } catch {
+      isProcessingRef.current = false;
+      setHasPermission(false);
       setErrorMessage(
-        language === 'gu'
-          ? 'આ ફોટામાં સ્પષ્ટ QR કોડ મળી શક્યો નથી. કૃપા કરીને બીજો સ્ક્રીનશોટ પસંદ કરો.'
-          : 'Could not detect a clear QR code in this image. Please upload a clear payment screenshot.'
+        loc(
+          language,
+          'આ ફોટામાં સ્પષ્ટ QR કોડ મળી શક્યો નથી. કૃપા કરીને બીજો સ્ક્રીનશોટ પસંદ કરો.',
+          'इस फोटो में स्पष्ट QR कोड नहीं मिला। कृपया दूसरा स्क्रीनशॉट चुनें।',
+          'Could not detect a clear QR code in this image. Please upload a clear payment screenshot.'
+        )
       );
+    } finally {
+      URL.revokeObjectURL(imageUrl);
     }
   };
 
@@ -152,16 +185,16 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
   if (!isOpen) return null;
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-slate-900 flex flex-col"
+      className="fixed inset-0 z-[80] bg-slate-900 flex flex-col"
     >
       <div className="bg-slate-900 w-full h-[100dvh] overflow-hidden flex flex-col relative text-white">
         {/* Top Header */}
-        <div className="px-5 py-4 flex items-center justify-between border-b border-slate-800 bg-slate-900/90 z-20">
+        <div className="px-5 py-4 flex items-center justify-between border-b border-slate-800 bg-slate-900/90 z-20 shrink-0">
           <div className="flex items-center gap-2">
             <div className="w-8 h-8 rounded-xl bg-blue-600/30 text-blue-400 flex items-center justify-center">
               <Camera className="w-4 h-4" />
@@ -183,6 +216,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           <div className="flex items-center gap-1.5">
             <button
+              type="button"
               onClick={toggleCameraFacing}
               className="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
               title="Flip camera"
@@ -190,16 +224,18 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               <RefreshCw className="w-4 h-4" />
             </button>
             <button
+              type="button"
               onClick={onClose}
               className="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
+              aria-label="Close scanner"
             >
               <X className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        {/* Video Scanner Viewport */}
-        <div className="relative aspect-square w-full bg-black flex items-center justify-center overflow-hidden">
+        {/* Video Scanner Viewport (flex-1 so bottom toolbar always stays visible!) */}
+        <div className="relative flex-1 min-h-0 w-full bg-black flex items-center justify-center overflow-hidden">
           <video
             ref={videoRef}
             playsInline
@@ -209,30 +245,27 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           {/* Scanner Overlay Box */}
           <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
-            {/* Darkened edges */}
-            <div className="w-64 h-64 border-2 border-emerald-400 rounded-2xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]">
-              {/* Corner accents */}
+            <div className="w-60 h-60 sm:w-64 sm:h-64 border-2 border-emerald-400 rounded-2xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]">
               <div className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
               <div className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
               <div className="absolute -bottom-1 -left-1 w-6 h-6 border-b-4 border-l-4 border-emerald-400 rounded-bl-lg" />
               <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
-
-              {/* Animated laser scan line */}
               <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent absolute top-0 animate-[scan_2s_ease-in-out_infinite]" />
             </div>
           </div>
 
           {/* Fallback / Error state */}
           {hasPermission === false && (
-            <div className="absolute inset-0 bg-slate-900/90 flex flex-col items-center justify-center p-6 text-center z-10">
+            <div className="absolute inset-0 bg-slate-900/95 flex flex-col items-center justify-center p-6 text-center z-10">
               <AlertCircle className="w-12 h-12 text-rose-500 mb-2" />
               <h4 className="font-bold text-sm text-slate-100">
                 {loc(language, 'કૅમેરા ઉપલબ્ધ નથી', 'कैमरा उपलब्ध नहीं है', 'Camera Unavailable')}
               </h4>
               <p className="text-xs text-slate-400 mt-1 mb-4 max-w-xs">{errorMessage}</p>
               <button
+                type="button"
                 onClick={() => fileInputRef.current?.click()}
-                className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2"
+                className="px-4 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-xl text-xs font-semibold flex items-center gap-2"
               >
                 <Image className="w-4 h-4" />
                 <span>
@@ -248,8 +281,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
           )}
         </div>
 
-        {/* Bottom Options Bar */}
-        <div className="p-4 bg-slate-900 border-t border-slate-800 flex flex-col gap-2">
+        {/* Bottom Options Bar (always visible on every screen height) */}
+        <div className="p-4 bg-slate-900 border-t border-slate-800 flex flex-col gap-2 shrink-0">
           <div className="flex items-center justify-between gap-2">
             <input
               ref={fileInputRef}
@@ -260,6 +293,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             />
 
             <button
+              type="button"
               onClick={() => fileInputRef.current?.click()}
               className="flex-1 py-2.5 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-medium transition-colors flex items-center justify-center gap-2"
             >
@@ -275,9 +309,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </button>
 
             <button
+              type="button"
               onClick={() => {
-                // Simulate successful scan of NPCI UPI string for testing
-                handleDecodedText('upi://pay?pa=shreeganesh@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401');
+                handleDecodedText(
+                  'upi://pay?pa=shreeganesh@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401'
+                );
               }}
               className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm"
               title="Test with pre-configured NPCI QR code"
@@ -294,7 +330,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </button>
           </div>
 
-
           <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
             <span>NPCI Validated · 100% Real-time Verification</span>
@@ -303,4 +338,6 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };
