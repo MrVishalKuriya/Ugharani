@@ -674,17 +674,17 @@ export class CloudSyncService {
         if (this.profileHasPhoneColumn !== false && resolvedPhone) {
           const res = await supabase
             .from('profiles')
-            .upsert({ ...basePayload, phone_number: resolvedPhone }, { onConflict: 'id' });
+            .upsert({ ...basePayload, phone_number: resolvedPhone }, { onConflict: 'id', ignoreDuplicates: true });
           upsertError = res.error;
           if (upsertError && this.isMissingColumnError(upsertError, 'phone_number')) {
             this.profileHasPhoneColumn = false;
-            const retryRes = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
+            const retryRes = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id', ignoreDuplicates: true });
             upsertError = retryRes.error;
           } else if (!upsertError) {
             this.profileHasPhoneColumn = true;
           }
         } else {
-          const res = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
+          const res = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id', ignoreDuplicates: true });
           upsertError = res.error;
         }
 
