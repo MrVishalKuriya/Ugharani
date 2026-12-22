@@ -429,11 +429,18 @@ export function useAuth() {
             typeof window !== 'undefined' &&
             (window.location.hash.includes('access_token=') ||
               window.location.search.includes('code='));
-          if (cached && cached.authProvider === 'GOOGLE' && !hasOAuthParams) {
+          if (
+            cached &&
+            cached.authProvider === 'GOOGLE' &&
+            !hasOAuthParams &&
+            (typeof navigator === 'undefined' || navigator.onLine !== false)
+          ) {
             console.warn(
-              '[Ugharani Auth] Cached Google user has no active Supabase JWT session — prompting fresh sign-in.'
+              '[Ugharani Auth] Cached Google user has no active Supabase JWT session — clearing stale session for fresh sign-in.'
             );
-            setAuthError('Session expired for secure cloud sync. Please Sign Out and Sign In with Google again.');
+            setCurrentUser(null);
+            db.setCurrentUser(null);
+            setAuthError('Session expired for secure cloud sync. Please sign in with Google again.');
           }
         }
       });
