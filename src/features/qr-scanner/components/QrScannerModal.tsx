@@ -285,6 +285,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               onClick={toggleCameraFacing}
               className="p-2 rounded-full bg-slate-800 text-slate-300 hover:text-white hover:bg-slate-700 transition-colors"
               title="Flip camera"
+              aria-label={loc(language, 'કૅમેરા બદલો', 'कैमरा बदलें', 'Flip camera')}
             >
               <RefreshCw className="w-4 h-4" />
             </button>
@@ -309,7 +310,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
           />
 
           {/* Scanner Overlay Box */}
-          <div className="absolute inset-0 pointer-events-none flex items-center justify-center">
+          <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center gap-5">
             <div className="w-60 h-60 sm:w-64 sm:h-64 border-2 border-emerald-400 rounded-2xl relative shadow-[0_0_0_9999px_rgba(0,0,0,0.55)]">
               <div className="absolute -top-1 -left-1 w-6 h-6 border-t-4 border-l-4 border-emerald-400 rounded-tl-lg" />
               <div className="absolute -top-1 -right-1 w-6 h-6 border-t-4 border-r-4 border-emerald-400 rounded-tr-lg" />
@@ -317,6 +318,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               <div className="absolute -bottom-1 -right-1 w-6 h-6 border-b-4 border-r-4 border-emerald-400 rounded-br-lg" />
               <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent absolute top-0 animate-[scan_2s_ease-in-out_infinite]" />
             </div>
+            <span className="relative px-3 py-1 rounded-full bg-black/60 backdrop-blur-xs border border-white/15 text-[11px] font-semibold text-white/95 tracking-wide">
+              {loc(
+                language,
+                'QR કોડને ફ્રેમની વચ્ચે રાખો — ઓટો-સ્કેન થશે',
+                'QR कोड को फ्रेम के बीच रखें — ऑटो-स्कैन होगा',
+                'Align QR code inside frame — auto-scans'
+              )}
+            </span>
           </div>
 
           {/* Instant Detection Toast (Google Pay style) */}

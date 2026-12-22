@@ -105,8 +105,8 @@ export const KhatabookSummaryCards: React.FC<KhatabookSummaryCardsProps> = ({
               }`}
             >
               <CountUp
-                value={netBalance}
-                prefix={netBalance >= 0 ? '+₹' : '-₹'}
+                value={Math.abs(netBalance)}
+                prefix={netBalance > 0 ? '+₹' : netBalance < 0 ? '-₹' : '₹'}
               />
             </span>
           </div>
