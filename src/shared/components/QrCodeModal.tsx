@@ -4,6 +4,7 @@ import { X, Copy, Check, MessageCircle, ShieldCheck, Smartphone, ExternalLink } 
 import { DueEntity, UserAccount } from '../types';
 import { buildUpiUri, buildUpiAppLinks, launchUpiPaymentApp } from '../utils/npciUpiValidator';
 import { loc } from '../utils/localeStrings';
+import { GPayIcon, PhonePeIcon, PaytmIcon, BhimIcon } from './UpiAppIcons';
 
 interface QrCodeModalProps {
   isOpen: boolean;
@@ -158,30 +159,30 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
               <div className="grid grid-cols-4 gap-1.5">
                 <a
                   href={upiAppLinks.gpay}
-                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50/60 hover:border-blue-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                  className="py-2 px-1 rounded-xl bg-slate-50 hover:bg-blue-50/60 hover:border-blue-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition-all"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#4285F4]" />
+                  <GPayIcon className="w-5 h-5" />
                   <span>GPay</span>
                 </a>
                 <a
                   href={upiAppLinks.phonepe}
-                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-purple-50/60 hover:border-purple-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                  className="py-2 px-1 rounded-xl bg-slate-50 hover:bg-purple-50/60 hover:border-purple-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition-all"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#5F259F]" />
+                  <PhonePeIcon className="w-5 h-5" />
                   <span>PhonePe</span>
                 </a>
                 <a
                   href={upiAppLinks.paytm}
-                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-sky-50/60 hover:border-sky-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                  className="py-2 px-1 rounded-xl bg-slate-50 hover:bg-sky-50/60 hover:border-sky-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition-all"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#00BAF2]" />
+                  <PaytmIcon className="w-5 h-5" />
                   <span>Paytm</span>
                 </a>
                 <a
                   href={upiAppLinks.bhim}
-                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-orange-50/60 hover:border-orange-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                  className="py-2 px-1 rounded-xl bg-slate-50 hover:bg-orange-50/60 hover:border-orange-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex flex-col items-center justify-center gap-1 transition-all"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-[#F97316]" />
+                  <BhimIcon className="w-5 h-5" />
                   <span>BHIM</span>
                 </a>
               </div>

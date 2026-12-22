@@ -4,6 +4,7 @@ import { CustomerEntity, DueEntity, UpiValidationResult } from '../../../shared/
 import { X, ShieldCheck, CheckCircle2, AlertTriangle, ExternalLink, Smartphone, ArrowRight } from 'lucide-react';
 import { loc } from '../../../shared/utils/localeStrings';
 import { buildUpiAppLinks, launchUpiPaymentApp } from '../../../shared/utils/npciUpiValidator';
+import { GPayIcon, PhonePeIcon, PaytmIcon, BhimIcon } from '../../../shared/components/UpiAppIcons';
 
 interface PaymentVerificationModalProps {
   isOpen: boolean;
@@ -230,30 +231,30 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
               <div className="grid grid-cols-4 gap-2">
                 <a
                   href={upiAppLinks.gpay}
-                  className="py-2 rounded-xl bg-white hover:bg-blue-50/50 hover:border-blue-400 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                  className="py-2.5 px-1 rounded-xl bg-white hover:bg-blue-50/50 hover:border-blue-400 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1 shadow-2xs transition-all"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#4285F4]" />
+                  <GPayIcon className="w-6 h-6" />
                   <span>GPay</span>
                 </a>
                 <a
                   href={upiAppLinks.phonepe}
-                  className="py-2 rounded-xl bg-white hover:bg-purple-50/50 hover:border-purple-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                  className="py-2.5 px-1 rounded-xl bg-white hover:bg-purple-50/50 hover:border-purple-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1 shadow-2xs transition-all"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#5F259F]" />
+                  <PhonePeIcon className="w-6 h-6" />
                   <span>PhonePe</span>
                 </a>
                 <a
                   href={upiAppLinks.paytm}
-                  className="py-2 rounded-xl bg-white hover:bg-sky-50/50 hover:border-sky-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                  className="py-2.5 px-1 rounded-xl bg-white hover:bg-sky-50/50 hover:border-sky-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1 shadow-2xs transition-all"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#00BAF2]" />
+                  <PaytmIcon className="w-6 h-6" />
                   <span>Paytm</span>
                 </a>
                 <a
                   href={upiAppLinks.bhim}
-                  className="py-2 rounded-xl bg-white hover:bg-orange-50/50 hover:border-orange-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                  className="py-2.5 px-1 rounded-xl bg-white hover:bg-orange-50/50 hover:border-orange-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex flex-col items-center justify-center gap-1 shadow-2xs transition-all"
                 >
-                  <span className="w-2 h-2 rounded-full bg-[#F97316]" />
+                  <BhimIcon className="w-6 h-6" />
                   <span>BHIM</span>
                 </a>
               </div>
