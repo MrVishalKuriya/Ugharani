@@ -319,9 +319,10 @@ class LocalDatabase {
   }
 
   getCurrentUser(): UserAccount | null {
-    const users = this.getUsers();
     const currentId = localStorage.getItem('ugharani_current_user_id');
-    return users.find(u => u.id === currentId) || users[0] || null;
+    if (!currentId) return null;
+    const users = this.getUsers();
+    return users.find(u => u.id === currentId) || null;
   }
 
   setCurrentUser(user: UserAccount | null): void {
