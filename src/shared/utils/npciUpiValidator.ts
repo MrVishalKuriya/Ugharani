@@ -2,18 +2,60 @@ import { QrSecurityStatus, UpiPaymentData, UpiValidationResult } from '../types'
 
 const VPA_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z0-9.\-_]{2,64}$/;
 
+/**
+ * Builds an NPCI-compliant `upi://pay?...` URI that works reliably across
+ * Google Pay, PhonePe, Paytm, BHIM and all Indian bank UPI apps.
+ *
+ * Key compatibility fixes:
+ * - Keeps `@` literal in `pa` (does NOT encode as `%40`, which breaks several apps)
+ * - Uses `%20` for spaces via `encodeURIComponent` (NOT `+` from URLSearchParams)
+ * - Strips apostrophes/control characters from `pn`/`tn` and invalid chars from `tr`
+ */
 export function buildUpiUri(data: Partial<UpiPaymentData> & { payeeVpa: string; payeeName: string }): string {
-  const params = new URLSearchParams();
-  params.set('pa', data.payeeVpa.trim());
-  params.set('pn', data.payeeName.trim());
+  const cleanPa = data.payeeVpa.trim().replace(/\s+/g, '');
+  const cleanPn = (data.payeeName || 'Merchant')
+    .replace(/['"`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 50);
+
+  const parts: string[] = [
+    `pa=${encodeURIComponent(cleanPa).replace(/%40/g, '@')}`,
+    `pn=${encodeURIComponent(cleanPn || 'Merchant')}`,
+  ];
+
   if (data.amount && data.amount > 0) {
-    params.set('am', data.amount.toFixed(2));
+    parts.push(`am=${data.amount.toFixed(2)}`);
   }
-  params.set('cu', data.currency || 'INR');
-  if (data.transactionNote) params.set('tn', data.transactionNote.trim());
-  if (data.transactionRef) params.set('tr', data.transactionRef.trim());
-  if (data.merchantCode) params.set('mc', data.merchantCode.trim());
-  return `upi://pay?${params.toString()}`;
+
+  parts.push(`cu=${encodeURIComponent((data.currency || 'INR').toUpperCase())}`);
+
+  if (data.transactionNote) {
+    const cleanTn = data.transactionNote
+      .replace(/['"`]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 50);
+    if (cleanTn) {
+      parts.push(`tn=${encodeURIComponent(cleanTn)}`);
+    }
+  }
+
+  if (data.transactionRef) {
+    const cleanTr = data.transactionRef.replace(/[^a-zA-Z0-9_-]/g, '').slice(0, 35);
+    if (cleanTr) {
+      parts.push(`tr=${encodeURIComponent(cleanTr)}`);
+    }
+  }
+
+  if (data.merchantCode) {
+    const cleanMc = data.merchantCode.replace(/[^0-9]/g, '').slice(0, 4);
+    if (cleanMc) {
+      parts.push(`mc=${cleanMc}`);
+    }
+  }
+
+  return `upi://pay?${parts.join('&')}`;
 }
 
 export function validateAndParseUpiString(

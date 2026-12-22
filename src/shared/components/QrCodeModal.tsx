@@ -1,6 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeSvgWriter } from '@zxing/library';
-import { X, Copy, Check, MessageCircle, ShieldCheck, Smartphone, ExternalLink } from 'lucide-react';
+import { X, Copy, Check, MessageCircle, ShieldCheck, Smartphone, ExternalLink, AlertTriangle } from 'lucide-react';
 import { DueEntity, UserAccount } from '../types';
 import { buildUpiUri, buildUpiAppLinks, launchUpiPaymentApp } from '../utils/npciUpiValidator';
 import { loc } from '../utils/localeStrings';
@@ -27,8 +27,16 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
   const amount = due ? due.amountInRupees : 0;
   const note = due ? (due.description || `Ugharani bill ref ${due.transactionRef}`) : 'Ledger Payment';
 
+  const resolvedVpa = (merchant.upiVpa || merchant.upiId || '').trim();
+  const displayVpa = resolvedVpa || 'merchant@okaxis';
+  const emailHandle = (merchant.email || '').split('@')[0].replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
+  const isPlaceholderVpa =
+    !resolvedVpa ||
+    resolvedVpa.toLowerCase() === 'merchant@okaxis' ||
+    (Boolean(emailHandle) && resolvedVpa.toLowerCase() === `${emailHandle}@okhdfcbank`);
+
   const upiPayload = buildUpiUri({
-    payeeVpa: merchant.upiVpa || merchant.upiId || 'merchant@okaxis',
+    payeeVpa: displayVpa,
     payeeName: merchant.businessName || merchant.displayName,
     amount: amount > 0 ? amount : 0,
     transactionNote: note,
@@ -41,8 +49,10 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
 
     try {
       const writer = new BrowserQRCodeSvgWriter();
-      const svgElement = writer.write(upiPayload, 240, 240);
-      svgElement.setAttribute('class', 'w-full h-full');
+      const svgElement = writer.write(upiPayload, 260, 260);
+      svgElement.setAttribute('class', 'w-full h-full bg-white');
+      svgElement.style.backgroundColor = '#ffffff';
+      svgElement.setAttribute('shape-rendering', 'crispEdges');
       containerRef.current.innerHTML = '';
       containerRef.current.appendChild(svgElement);
     } catch (e) {
@@ -116,9 +126,24 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
             </div>
           )}
 
-          {/* QR Code Container with nice card border */}
-          <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-64 h-64">
-            <div ref={containerRef} className="w-full h-full flex items-center justify-center" />
+          {/* Warn if merchant UPI ID is missing or still auto-generated default */}
+          {isPlaceholderVpa && (
+            <div className="w-full mb-3 p-2.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-800 text-[11px] font-semibold flex items-start gap-2 text-left">
+              <AlertTriangle className="w-4 h-4 text-amber-600 shrink-0 mt-0.5" />
+              <span>
+                {loc(
+                  language,
+                  'આ તમારું ડિફોલ્ટ UPI ID છે. પૈસા સીધા તમારા ખાતામાં મેળવવા Settings → Profile માં તમારું સાચું UPI ID સેવ કરો.',
+                  'यह आपका डिफ़ॉल्ट UPI ID है। सीधे अपने खाते में पैसे पाने के लिए Settings → Profile में अपना असली UPI ID सेव करें।',
+                  'This is a default UPI ID. Please save your real UPI ID in Settings → Profile to receive payments directly.'
+                )}
+              </span>
+            </div>
+          )}
+
+          {/* QR Code Container with crisp white quiet zone for reliable scanning */}
+          <div className="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-64 h-64">
+            <div ref={containerRef} className="w-full h-full flex items-center justify-center bg-white" />
           </div>
 
           {/* Merchant VPA details */}
@@ -127,7 +152,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
               {merchant.businessName || merchant.displayName}
             </div>
             <div className="font-mono text-slate-500 mt-0.5">
-              {merchant.upiVpa || merchant.upiId || 'merchant@okaxis'}
+              {displayVpa}
             </div>
             {due && (
               <div className="text-[11px] text-slate-400 mt-1 max-w-xs truncate">
