@@ -27,6 +27,13 @@ CREATE TABLE public.profiles (
   pro_plan_tier TEXT DEFAULT 'STARTER', -- 'STARTER' | 'PRO'
   pro_code_used TEXT,
   pro_activated_at TIMESTAMPTZ,
+  pro_expires_at TIMESTAMPTZ,
+  billing_cycle TEXT NOT NULL DEFAULT 'NONE' CHECK (billing_cycle IN ('NONE', 'MONTHLY', 'YEARLY', 'LIFETIME')),
+  storage_quota_mb INTEGER NOT NULL DEFAULT 50, -- -1 = unlimited (PRO)
+  brand_logo_url TEXT,
+  brand_primary_color TEXT NOT NULL DEFAULT '#1155CC',
+  invoice_footer_note TEXT,
+  invoice_prefix TEXT NOT NULL DEFAULT 'INV',
   created_at TIMESTAMPTZ DEFAULT NOW(),
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
@@ -132,6 +139,31 @@ CREATE TABLE public.cashbook (
   updated_at TIMESTAMPTZ DEFAULT NOW()
 );
 
+-- 7. Cloud Backup Snapshots (PRO Unlimited Backups)
+CREATE TABLE public.backups (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  backup_type TEXT NOT NULL DEFAULT 'MANUAL' CHECK (backup_type IN ('MANUAL', 'AUTO_DAILY', 'EXPORT')),
+  snapshot_path TEXT NOT NULL,
+  size_bytes BIGINT NOT NULL DEFAULT 0 CHECK (size_bytes >= 0),
+  record_counts JSONB NOT NULL DEFAULT '{}'::jsonb,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
+-- 8. Daily Aggregated Business Analytics (PRO Advanced Analytics)
+CREATE TABLE public.analytics_daily (
+  id TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES public.profiles(id) ON DELETE CASCADE,
+  metric_date DATE NOT NULL,
+  total_receivable NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  total_payable NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  cash_in NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  cash_out NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  invoice_sales NUMERIC(12, 2) NOT NULL DEFAULT 0,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+);
+
 -- Performance Indices
 CREATE INDEX IF NOT EXISTS idx_customers_user ON public.customers(user_id);
 CREATE INDEX IF NOT EXISTS idx_invoices_user ON public.invoices(user_id);
@@ -143,6 +175,8 @@ CREATE INDEX IF NOT EXISTS idx_payments_user ON public.payments(user_id);
 CREATE INDEX IF NOT EXISTS idx_payments_utr ON public.payments(bank_reference_number);
 CREATE INDEX IF NOT EXISTS idx_cashbook_user ON public.cashbook(user_id);
 CREATE INDEX IF NOT EXISTS idx_cashbook_date ON public.cashbook(date);
+CREATE INDEX IF NOT EXISTS idx_backups_user_created ON public.backups(user_id, created_at DESC);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_analytics_daily_user_date ON public.analytics_daily(user_id, metric_date);
 
 -- Enable Row Level Security (RLS)
 ALTER TABLE public.profiles ENABLE ROW LEVEL SECURITY;
@@ -151,6 +185,8 @@ ALTER TABLE public.invoices ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.dues ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.payments ENABLE ROW LEVEL SECURITY;
 ALTER TABLE public.cashbook ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.backups ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.analytics_daily ENABLE ROW LEVEL SECURITY;
 
 -- Permissive RLS policies for client API keys (scoped by matching user_id)
 DROP POLICY IF EXISTS "Allow user profile access" ON public.profiles;
@@ -171,6 +207,12 @@ CREATE POLICY "Allow payments access" ON public.payments FOR ALL USING (true) WI
 DROP POLICY IF EXISTS "Allow cashbook access" ON public.cashbook;
 CREATE POLICY "Allow cashbook access" ON public.cashbook FOR ALL USING (true) WITH CHECK (true);
 
+DROP POLICY IF EXISTS "Allow backups access" ON public.backups;
+CREATE POLICY "Allow backups access" ON public.backups FOR ALL USING (true) WITH CHECK (true);
+
+DROP POLICY IF EXISTS "Allow analytics_daily access" ON public.analytics_daily;
+CREATE POLICY "Allow analytics_daily access" ON public.analytics_daily FOR ALL USING (true) WITH CHECK (true);
+
 -- Enable Realtime replication for all tables
 ALTER PUBLICATION supabase_realtime ADD TABLE public.profiles;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.customers;
@@ -178,3 +220,5 @@ ALTER PUBLICATION supabase_realtime ADD TABLE public.invoices;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.dues;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.payments;
 ALTER PUBLICATION supabase_realtime ADD TABLE public.cashbook;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.backups;
+ALTER PUBLICATION supabase_realtime ADD TABLE public.analytics_daily;
