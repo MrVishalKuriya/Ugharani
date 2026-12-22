@@ -22,13 +22,19 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const readerRef = useRef<BrowserMultiFormatReader | null>(null);
+  const rafRef = useRef<number | null>(null);
   const isProcessingRef = useRef(false);
 
   const [hasPermission, setHasPermission] = useState<boolean | null>(null);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [detectedStatus, setDetectedStatus] = useState<string | null>(null);
   const [facingMode, setFacingMode] = useState<'environment' | 'user'>('environment');
 
   const stopCamera = () => {
+    if (rafRef.current !== null) {
+      cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
     if (readerRef.current) {
       try {
         readerRef.current.reset();
@@ -51,6 +57,11 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
   const handleDecodedText = (text: string, autoOpenApp = true) => {
     if (isProcessingRef.current) return;
     isProcessingRef.current = true;
+    try {
+      navigator.vibrate?.(80);
+    } catch {
+      // Ignore if vibrate unsupported
+    }
     stopCamera();
 
     const validation = validateAndParseUpiString(text);
@@ -59,7 +70,21 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     if (autoOpenApp && validation.isValid) {
       const upiUri = extractRawUpiUri(validation.rawQrString);
       if (upiUri) {
+        setDetectedStatus(
+          loc(
+            language,
+            'QR મળ્યું! પેમેન્ટ એપ ખુલી રહી છે...',
+            'QR मिला! पेमेंट ऐप खुल रहा है...',
+            'QR detected! Opening payment app...'
+          )
+        );
         launchUpiPaymentApp(upiUri);
+        // Short delay before closing/switching modal so mobile browsers never cancel the upi:// launch
+        setTimeout(() => {
+          setDetectedStatus(null);
+          onScanSuccess(validation);
+        }, 250);
+        return;
       }
     }
     onScanSuccess(validation);
@@ -103,6 +128,38 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
         videoRef.current.srcObject = stream;
         await videoRef.current.play();
 
+        // 1. Fast path: Native hardware-accelerated BarcodeDetector (instant on Android Chrome, like Google Pay)
+        const BarcodeDetectorCtor = (window as any).BarcodeDetector;
+        if (typeof BarcodeDetectorCtor === 'function') {
+          try {
+            const detector = new BarcodeDetectorCtor({ formats: ['qr_code'] });
+            const scanLoop = async () => {
+              if (isProcessingRef.current || !videoRef.current || videoRef.current.readyState < 2) {
+                if (!isProcessingRef.current) {
+                  rafRef.current = requestAnimationFrame(scanLoop);
+                }
+                return;
+              }
+              try {
+                const barcodes = await detector.detect(videoRef.current);
+                if (barcodes && barcodes.length > 0 && barcodes[0].rawValue && !isProcessingRef.current) {
+                  handleDecodedText(barcodes[0].rawValue);
+                  return;
+                }
+              } catch {
+                // Ignore transient frame detection errors
+              }
+              if (!isProcessingRef.current) {
+                rafRef.current = requestAnimationFrame(scanLoop);
+              }
+            };
+            rafRef.current = requestAnimationFrame(scanLoop);
+          } catch {
+            // Fall through to ZXing continuous decode
+          }
+        }
+
+        // 2. Universal fallback: ZXing continuous decoder (iOS Safari, Firefox, Desktop)
         reader.decodeFromVideoElementContinuously(videoRef.current, (result: any) => {
           if (result && !isProcessingRef.current) {
             handleDecodedText(result.getText());
@@ -261,6 +318,16 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-emerald-400 to-transparent absolute top-0 animate-[scan_2s_ease-in-out_infinite]" />
             </div>
           </div>
+
+          {/* Instant Detection Toast (Google Pay style) */}
+          {detectedStatus && (
+            <div className="absolute inset-0 bg-emerald-950/80 backdrop-blur-xs flex flex-col items-center justify-center p-6 text-center z-20">
+              <div className="w-12 h-12 rounded-full bg-emerald-500 text-white flex items-center justify-center mb-3 animate-pulse">
+                <Zap className="w-6 h-6" />
+              </div>
+              <p className="text-sm font-bold text-white">{detectedStatus}</p>
+            </div>
+          )}
 
           {/* Fallback / Error state */}
           {hasPermission === false && (
