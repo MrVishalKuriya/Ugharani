@@ -790,6 +790,19 @@ export class CloudSyncService {
           return null;
         }
 
+        const { data: sessionData } = await supabase.auth.getSession();
+        const activeSession = sessionData?.session || null;
+
+        if (!activeSession) {
+          const authMsg = 'Supabase Auth session missing. Please Sign Out and Sign In with Google again.';
+          console.warn('[Ugharani Sync]', authMsg, { userId });
+          this.updateState({
+            isSyncing: false,
+            status: 'ERROR',
+            error: authMsg,
+          });
+        }
+
         const queries: Promise<any>[] = [
           Promise.resolve(supabase.from('customers').select('*').eq('user_id', userId)),
           Promise.resolve(supabase.from('invoices').select('*').eq('user_id', userId)),
@@ -887,6 +900,8 @@ export class CloudSyncService {
 
         console.info('[Ugharani Sync] Pulled from Supabase:', {
           userId,
+          hasSession: Boolean(activeSession),
+          sessionEmail: activeSession?.user?.email || null,
           customers: customers.length,
           invoices: invoices.length,
           dues: dues.length,
@@ -896,7 +911,7 @@ export class CloudSyncService {
           errors: queryErrors,
         });
 
-        if (queryErrors.length === 0) {
+        if (queryErrors.length === 0 && activeSession) {
           this.updateState({
             isSyncing: false,
             status: 'SYNCED',

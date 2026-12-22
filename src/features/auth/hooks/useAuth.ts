@@ -414,7 +414,10 @@ export function useAuth() {
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event, session) => {
-        if (event === 'SIGNED_IN' && session?.user) {
+        if (
+          (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') &&
+          session?.user
+        ) {
           syncSupabaseUser(session.user, session.provider_token);
         } else if (event === 'SIGNED_OUT') {
           setCurrentUser(null);
@@ -427,12 +430,20 @@ export function useAuth() {
       };
     }
 
-    // Google Direct OAuth URL hash check
+    // Legacy Google Direct OAuth URL hash check (ONLY for non-Supabase Google tokens).
+    // Never intercept or clear Supabase Auth OAuth callbacks (#access_token=...&refresh_token=...).
     if (typeof window !== 'undefined' && window.location.hash && window.location.hash.includes('access_token=')) {
       try {
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
         const accessToken = hashParams.get('access_token');
-        if (accessToken) {
+        const isSupabaseCallback =
+          hashParams.has('refresh_token') ||
+          hashParams.has('provider_token') ||
+          hashParams.has('expires_at') ||
+          hashParams.has('type');
+        const isLegacyGoogleToken = Boolean(accessToken && accessToken.startsWith('ya29.'));
+
+        if (accessToken && !isSupabaseCallback && isLegacyGoogleToken) {
           // Immediately remove token from URL bar for security
           window.history.replaceState(null, '', window.location.pathname + window.location.search);
           Promise.all([
