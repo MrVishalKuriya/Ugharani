@@ -180,6 +180,7 @@ export function App() {
         amount?: number;
         customerName?: string;
         customerPhone?: string;
+        entryDirection?: 'GIVE' | 'GET' | 'PAYMENT';
         broadcastToOthers?: boolean;
       }
     ) => {
@@ -245,11 +246,15 @@ export function App() {
         // Also persist & push via Supabase Realtime for cross-device / cross-user delivery
         if (payload.customerPhone && (payload.type === 'entry_added' || payload.type === 'payment_received')) {
           const entryType: 'GIVE' | 'GET' | 'PAYMENT' =
-            payload.type === 'payment_received'
+            payload.entryDirection ||
+            (payload.type === 'payment_received'
               ? 'PAYMENT'
-              : payload.title.includes('લીધા') || payload.title.includes('Got')
+              : payload.title.includes('લીધા') ||
+                payload.title.includes('મળ્યા') ||
+                payload.title.includes('मिले') ||
+                payload.title.includes('Got')
               ? 'GET'
-              : 'GIVE';
+              : 'GIVE');
           sendUserNotification({
             id: item.id,
             sender: auth.currentUser,
@@ -341,9 +346,77 @@ export function App() {
       };
     };
 
-    // Load recent missed notifications
+    // Mirror a cross-user entry into my own local party ledger with the opposite
+    // accounting direction (Sender GIVE / લેવાના <-> Receiver GET / આપવાના in RED).
+    const applyMirroredLedgerEntry = (row: RemoteUserNotification) => {
+      if (!row || !row.amount || row.amount <= 0) return;
+      const sharedDueId = `shared_${row.id}`;
+      const existingDues = db.getDues(currentUserId);
+      if (existingDues.some(d => d.id === sharedDueId)) return;
+
+      const senderPhoneKey = normalizePhoneLast10(row.sender_phone);
+      const senderDisplayName = row.sender_business_name || row.sender_name || 'Ugharani User';
+      const senderPhoneFormatted =
+        row.sender_phone || (senderPhoneKey ? `+91 ${senderPhoneKey.slice(0, 5)} ${senderPhoneKey.slice(5)}` : '');
+
+      const myCustomers = db.getCustomers(currentUserId);
+      let matchedCustomer = senderPhoneKey
+        ? myCustomers.find(c => normalizePhoneLast10(c.whatsappNumber) === senderPhoneKey)
+        : myCustomers.find(c => c.id === `shared_cust_${row.sender_user_id}`);
+
+      if (!matchedCustomer) {
+        const newCustomer = {
+          id: `shared_cust_${row.sender_user_id}`,
+          userId: currentUserId,
+          name: senderDisplayName,
+          partyType: 'CUSTOMER' as const,
+          whatsappNumber: senderPhoneFormatted || '0000000000',
+          notes:
+            row.sender_business_name && row.sender_name && row.sender_business_name !== row.sender_name
+              ? row.sender_name
+              : '',
+          createdAt: row.created_at || new Date().toISOString(),
+        };
+        db.saveCustomer(newCustomer, false);
+        matchedCustomer = newCustomer;
+      }
+
+      // Mirror opposite side of the double-entry ledger:
+      // Sender GIVE (તમે આપ્યા -> લેવાના)  => Receiver GET (તમે લીધા -> આપવાના RED!)
+      // Sender GET/PAYMENT (તમે લીધા/જમા) => Receiver GIVE (તમે આપ્યા -> લેવાના/ચુકતે GREEN!)
+      const mirroredType: 'GIVE' | 'GET' = row.entry_type === 'GIVE' ? 'GET' : 'GIVE';
+      const dateIso = (row.created_at || new Date().toISOString()).slice(0, 10);
+
+      db.saveDue(
+        {
+          id: sharedDueId,
+          userId: currentUserId,
+          customerId: matchedCustomer.id,
+          customerName: matchedCustomer.name,
+          customerPhone: matchedCustomer.whatsappNumber,
+          amountInRupees: Number(row.amount),
+          transactionType: mirroredType,
+          description:
+            row.description ||
+            (mirroredType === 'GET'
+              ? loc(language, `${senderDisplayName} તરફથી લીધા`, `${senderDisplayName} से लिए`, `Received from ${senderDisplayName}`)
+              : loc(language, `${senderDisplayName} ને આપ્યા`, `${senderDisplayName} को दिए`, `Paid to ${senderDisplayName}`)),
+          dueDate: dateIso,
+          status: row.entry_type === 'PAYMENT' ? 'paid' : 'pending',
+          transactionRef: `SYNC_${row.id.slice(-8)}`,
+          createdAt: row.created_at || new Date().toISOString(),
+        },
+        false
+      );
+
+      duesHook.refreshDues();
+      customersHook.refreshCustomers();
+    };
+
+    // Load recent missed notifications + mirror any unsynced entries into my ledger
     fetchUserNotifications(myPhone).then(rows => {
       if (!rows.length) return;
+      rows.forEach(applyMirroredLedgerEntry);
       const mapped = rows.map(mapRemoteRow);
       setNotifications(prev => {
         const existingIds = new Set(prev.map(n => n.id));
@@ -357,8 +430,9 @@ export function App() {
       });
     });
 
-    // Real-time subscription for instant notifications
+    // Real-time subscription for instant notifications + live ledger mirror
     return subscribeUserNotifications(myPhone, currentUserId, row => {
+      applyMirroredLedgerEntry(row);
       const incoming = mapRemoteRow(row);
       setNotifications(prev => {
         if (prev.some(n => n.id === incoming.id)) return prev;
@@ -1398,6 +1472,22 @@ export function App() {
                   onSubmit={formData => {
                     const createdDue = duesHook.addDue(formData);
                     markCollectionDueNotifiedToday(currentUserId, createdDue.id, todayIso);
+                    const party = customersHook.customers.find(c => c.id === formData.customerId);
+                    const resolvedName = party?.name || formData.customerName || createdDue.customerName || 'Party';
+                    const resolvedPhone = party?.whatsappNumber || formData.customerPhone;
+                    const amt = `₹${formData.amountInRupees.toLocaleString('en-IN')}`;
+                    pushKhataNotification({
+                      type: 'entry_added',
+                      entryDirection: formData.transactionType,
+                      title:
+                        formData.transactionType === 'GIVE'
+                          ? `${loc(language, 'આપ્યા (લેવાના)', 'दिए (लेना है)', 'You Gave')}: ${amt}`
+                          : `${loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got')}: ${amt}`,
+                      message: `${resolvedName} · ${amt}`,
+                      amount: formData.amountInRupees,
+                      customerName: resolvedName,
+                      customerPhone: resolvedPhone,
+                    });
                     duesHook.refreshDues();
                     customersHook.refreshCustomers();
                     navigate('/dues');
@@ -1610,6 +1700,7 @@ export function App() {
                 : loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got');
             pushKhataNotification({
               type: 'entry_added',
+              entryDirection: formData.transactionType,
               title: `${dir}: ${amt}`,
               message: `${formatPartyName(selectedCustomerForDetail.name, language)} · ${amt}`,
               amount: formData.amountInRupees,
@@ -1756,6 +1847,7 @@ export function App() {
             const amt = `₹${formData.amountInRupees.toLocaleString('en-IN')}`;
             pushKhataNotification({
               type: 'entry_added',
+              entryDirection: formData.transactionType,
               title:
                 formData.transactionType === 'GIVE'
                   ? `${loc(language, 'આપ્યા (લેવાના)', 'दिए (लेना है)', 'You Gave')}: ${amt}`
