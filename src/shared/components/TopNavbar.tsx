@@ -155,8 +155,21 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
           </button>
         )}
 
-        {/* Right Controls: Bell, Mobile Search, Language Dropdown, Profile Avatar Dropdown */}
+        {/* Right Controls: Mobile Search, Notification Bell, Language Dropdown, Profile Avatar Dropdown */}
         <div className="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0 flex-1">
+          {/* Mobile Search Icon (strictly left of Notifications) */}
+          {onOpenCommandPalette && (
+            <button
+              type="button"
+              onClick={onOpenCommandPalette}
+              className="flex md:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white items-center justify-center active:scale-95 transition-all"
+              title="Search"
+              aria-label="Search"
+            >
+              <Search className="w-4 h-4" />
+            </button>
+          )}
+
           {/* Khatabook Notification Bell with Live Unread Count */}
           {onOpenNotifications && (
             <button
@@ -172,19 +185,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
                   {unreadNotificationCount > 99 ? '99+' : unreadNotificationCount}
                 </span>
               )}
-            </button>
-          )}
-
-          {/* Mobile Search Icon */}
-          {onOpenCommandPalette && (
-            <button
-              type="button"
-              onClick={onOpenCommandPalette}
-              className="flex md:hidden w-8 h-8 sm:w-9 sm:h-9 rounded-lg bg-white/15 hover:bg-white/25 text-white items-center justify-center active:scale-95 transition-all"
-              title="Search"
-              aria-label="Search"
-            >
-              <Search className="w-4 h-4" />
             </button>
           )}
 
