@@ -18,7 +18,7 @@ export interface GoogleJwtPayload {
   phoneNumber?: string;
 }
 
-export const GOOGLE_PHONE_SCOPE = 'https://www.googleapis.com/auth/user.phonenumbers.read';
+export const GOOGLE_PHONE_SCOPE = ''; // Only email and profile scopes requested for free unverified Google Sign-In
 
 /**
  * Formats an Indian or international phone number cleanly.
