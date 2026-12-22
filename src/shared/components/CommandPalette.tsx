@@ -17,7 +17,8 @@ import {
   Phone,
   Sparkles,
   X,
-  BookOpen
+  BookOpen,
+  LayoutGrid
 } from 'lucide-react';
 import { CustomerEntity, DueEntity } from '../types';
 import { formatPartyName, loc, AppLanguage } from '../utils/localeStrings';
@@ -120,16 +121,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
     },
     {
-      id: 'action_sync',
-      title: loc(language, 'ક્લાઉડ સિંક ટોગલ (Cloud Sync)', 'क्लाउड सिंक टॉगल (Cloud Sync)', 'Toggle Real-Time Cloud Sync'),
-      category: 'ACTIONS',
-      icon: Cloud,
-      onSelect: () => {
-        onClose();
-        onToggleCloudSync?.();
-      },
-    },
-    {
       id: 'action_lock',
       title: loc(language, 'એપ લૉક કરો (PIN Screen)', 'ऐप लॉक करें (PIN Screen)', 'Lock App Now with PIN'),
       category: 'ACTIONS',
@@ -208,11 +199,27 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
       },
     },
     {
+      id: 'nav_tools',
+      title: loc(
+        language,
+        'બિઝનેસ ટૂલ્સ (સ્ટોક, સ્ટાફ, રિમાઇન્ડર, બિન)',
+        'बिजनेस टूल्स (स्टॉक, स्टाफ, रिमाइंडर, बिन)',
+        'Business Tools (Stock, Staff, Reminders, Bin)'
+      ),
+      category: 'NAVIGATION',
+      icon: LayoutGrid,
+      shortcut: '6',
+      onSelect: () => {
+        onClose();
+        onNavigateTab('tools');
+      },
+    },
+    {
       id: 'nav_settings',
       title: loc(language, 'સેટિંગ્સ અને સિક્યોરિટી', 'सेटिंग्स एवं सुरक्षा', 'Settings & Security'),
       category: 'NAVIGATION',
       icon: Settings,
-      shortcut: '6',
+      shortcut: '7',
       onSelect: () => {
         onClose();
         onNavigateTab('settings');

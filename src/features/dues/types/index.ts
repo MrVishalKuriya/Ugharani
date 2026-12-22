@@ -10,6 +10,7 @@ export interface DueFormData {
   transactionType: 'GIVE' | 'GET';
   description: string;
   dueDate: string;
+  receiptImageUrl?: string;
 }
 
 export type { CustomerEntity, DueEntity };

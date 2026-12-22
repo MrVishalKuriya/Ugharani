@@ -1,8 +1,8 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { CustomerEntity } from '../../../shared/types';
 import { DueFormData } from '../../dues/types';
-import { ArrowLeft, Calendar, Check, FileText, Receipt, Calculator } from 'lucide-react';
+import { ArrowLeft, Calendar, Check, FileText, Receipt, Calculator, Camera, X } from 'lucide-react';
 import { useToast } from '../../../shared/components/Toast';
 import { formatPartyName, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { evaluateAmountExpression } from '../../../shared/utils/safeMath';
@@ -58,13 +58,18 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
   const [dueDate, setDueDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
   const [billRef, setBillRef] = useState<string>('');
   const [paymentMode, setPaymentMode] = useState<'credit' | 'cash' | 'upi' | 'bank'>('credit');
+  const [receiptImageUrl, setReceiptImageUrl] = useState<string | undefined>(undefined);
+  const [isCompressingPhoto, setIsCompressingPhoto] = useState<boolean>(false);
   const [error, setError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     setTransactionType(initialType);
     setAmount('');
     setDescription('');
     setBillRef('');
+    setReceiptImageUrl(undefined);
+    setIsCompressingPhoto(false);
     setDueDate(new Date().toISOString().split('T')[0]);
     setPaymentMode(initialType === 'GIVE' ? 'credit' : 'cash');
     setError(null);
@@ -113,6 +118,70 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     }
   };
 
+  const handlePhotoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+    if (!file.type.startsWith('image/')) {
+      toast.error(
+        loc(
+          language,
+          'કૃપા કરીને માન્ય ફોટો ફાઈલ પસંદ કરો.',
+          'कृपया मान्य फोटो चुनें।',
+          'Please select a valid image file.'
+        )
+      );
+      return;
+    }
+
+    setIsCompressingPhoto(true);
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const MAX_WIDTH = 900;
+          const scale = img.width > MAX_WIDTH ? MAX_WIDTH / img.width : 1;
+          const width = Math.max(1, Math.round(img.width * scale));
+          const height = Math.max(1, Math.round(img.height * scale));
+          const canvas = document.createElement('canvas');
+          canvas.width = width;
+          canvas.height = height;
+          const ctx = canvas.getContext('2d');
+          if (ctx) {
+            ctx.drawImage(img, 0, 0, width, height);
+            const compressed = canvas.toDataURL('image/jpeg', 0.65);
+            setReceiptImageUrl(compressed);
+          } else {
+            setReceiptImageUrl(reader.result as string);
+          }
+        } catch {
+          toast.error(
+            loc(
+              language,
+              'ફોટો પ્રોસેસ થઈ શક્યો નહીં.',
+              'फोटो प्रोसेस नहीं हो सकी।',
+              'Could not process image.'
+            )
+          );
+        } finally {
+          setIsCompressingPhoto(false);
+        }
+      };
+      img.onerror = () => {
+        setIsCompressingPhoto(false);
+        toast.error(
+          loc(language, 'અમાન્ય ફોટો ફાઈલ.', 'अमान्य फोटो।', 'Invalid image file.')
+        );
+      };
+      img.src = reader.result as string;
+    };
+    reader.onerror = () => {
+      setIsCompressingPhoto(false);
+    };
+    reader.readAsDataURL(file);
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setError(null);
@@ -159,6 +228,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
       transactionType,
       description: fullDesc,
       dueDate: dueDate || new Date().toISOString().split('T')[0],
+      receiptImageUrl,
     });
 
     toast.success(
@@ -442,6 +512,76 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
                 </button>
               ))}
             </div>
+          </div>
+
+          {/* Bill Photo / Receipt Attachment */}
+          <div className="bg-white rounded-md border border-slate-200 p-3.5 shadow-2xs space-y-2.5">
+            <div className="flex items-center justify-between gap-2">
+              <label className="text-[11px] font-bold text-slate-600 flex items-center gap-1.5">
+                <Camera className="w-3.5 h-3.5 text-[#1155CC]" />
+                <span>
+                  {loc(
+                    language,
+                    'બિલ ફોટો / રસીદ (વૈકલ્પિક)',
+                    'बिल फोटो / रसीद (वैकल्पिक)',
+                    'Attach Bill Photo / Receipt (Optional)'
+                  )}
+                </span>
+              </label>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept="image/*"
+                onChange={handlePhotoChange}
+                className="hidden"
+              />
+              {!receiptImageUrl && (
+                <button
+                  type="button"
+                  disabled={isCompressingPhoto}
+                  onClick={() => fileInputRef.current?.click()}
+                  className="px-3 py-1.5 rounded-md border border-blue-200 bg-blue-50 hover:bg-blue-100 text-[#1155CC] text-[11px] font-bold inline-flex items-center gap-1.5 transition-colors disabled:opacity-60"
+                >
+                  <Camera className="w-3.5 h-3.5" />
+                  <span>
+                    {isCompressingPhoto
+                      ? loc(language, 'લોડ થઈ રહ્યું છે...', 'लोड हो रहा है...', 'Processing...')
+                      : loc(language, 'ફોટો ઉમેરો', 'फोटो जोड़ें', 'Attach Photo')}
+                  </span>
+                </button>
+              )}
+            </div>
+
+            {receiptImageUrl && (
+              <div className="flex items-center gap-3 p-2 rounded-md bg-slate-50 border border-slate-200">
+                <img
+                  src={receiptImageUrl}
+                  alt="Bill receipt preview"
+                  className="w-16 h-16 rounded-md object-cover border border-slate-200 shrink-0 bg-white"
+                />
+                <div className="min-w-0 flex-1">
+                  <p className="text-xs font-bold text-slate-800">
+                    {loc(language, 'બિલ ફોટો જોડાયેલ છે', 'बिल फोटो जुड़ा हुआ है', 'Bill photo attached')}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-0.5">
+                    {loc(
+                      language,
+                      'એન્ટ્રી સેવ કરતી વખતે આ રસીદ સચવાશે.',
+                      'एंट्री सेव करने पर यह रसीद सुरक्षित रहेगी।',
+                      'Compressed and saved with this entry.'
+                    )}
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setReceiptImageUrl(undefined)}
+                  aria-label="Remove bill photo"
+                  className="w-8 h-8 rounded-md border border-rose-200 bg-white hover:bg-rose-50 text-rose-600 flex items-center justify-center shrink-0 transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+            )}
           </div>
         </div>
 

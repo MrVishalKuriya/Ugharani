@@ -20,6 +20,8 @@ import {
   MoreVertical,
   X,
   ChevronRight,
+  AlertTriangle,
+  Image as ImageIcon,
 } from 'lucide-react';
 import { EditCustomerDialog } from './EditCustomerDialog';
 import { KhatabookEntryModal } from './KhatabookEntryModal';
@@ -89,6 +91,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   const [entryModalType, setEntryModalType] = useState<'GIVE' | 'GET'>('GIVE');
   const [isStatementOpen, setIsStatementOpen] = useState(false);
   const [editingDue, setEditingDue] = useState<DueEntity | null>(null);
+  const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(null);
 
   const displayName = formatPartyName(customer.name, language);
   const displayNotes = formatNotes(customer.notes, language);
@@ -441,6 +444,62 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
               </div>
             </div>
 
+            {/* Credit Limit Utilization Bar & Over-Limit Alert */}
+            {customer.creditLimit && customer.creditLimit > 0 && effectiveBalance > 0 && (
+              (() => {
+                const limit = customer.creditLimit;
+                const pct = Math.min(100, Math.round((effectiveBalance / limit) * 100));
+                const isOver = effectiveBalance > limit;
+                const isHigh = !isOver && pct >= 80;
+                return (
+                  <div
+                    className={`px-3.5 py-2 border-t ${
+                      isOver
+                        ? 'bg-rose-50 border-rose-200'
+                        : isHigh
+                        ? 'bg-amber-50 border-amber-200'
+                        : 'bg-slate-50/70 border-slate-100'
+                    }`}
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px] font-bold mb-1">
+                      <span
+                        className={`inline-flex items-center gap-1 ${
+                          isOver
+                            ? 'text-rose-700'
+                            : isHigh
+                            ? 'text-amber-800'
+                            : 'text-slate-600'
+                        }`}
+                      >
+                        {isOver && <AlertTriangle className="w-3.5 h-3.5 shrink-0" />}
+                        <span>
+                          {isOver
+                            ? loc(
+                                language,
+                                `ક્રેડિટ લિમિટ પાર (+₹${(effectiveBalance - limit).toLocaleString('en-IN')})`,
+                                `क्रेडिट सीमा पार (+₹${(effectiveBalance - limit).toLocaleString('en-IN')})`,
+                                `Over credit limit (+₹${(effectiveBalance - limit).toLocaleString('en-IN')})`
+                              )
+                            : loc(language, 'ક્રેડિટ લિમિટ ઉપયોગ', 'क्रेडिट सीमा उपयोग', 'Credit limit used')}
+                        </span>
+                      </span>
+                      <span className="tabular-nums text-slate-700">
+                        ₹{effectiveBalance.toLocaleString('en-IN')} / ₹{limit.toLocaleString('en-IN')}
+                      </span>
+                    </div>
+                    <div className="w-full h-1.5 rounded-full bg-slate-200/80 overflow-hidden">
+                      <div
+                        style={{ width: `${pct}%` }}
+                        className={`h-full rounded-full transition-all ${
+                          isOver ? 'bg-rose-600' : isHigh ? 'bg-amber-500' : 'bg-[#1155CC]'
+                        }`}
+                      />
+                    </div>
+                  </div>
+                );
+              })()
+            )}
+
             {/* 1-Tap Full Balance Settlement Confirmation Bar */}
             {effectiveBalance !== 0 && onSettleBalance && isConfirmSettleOpen && (
               <div className="px-3.5 py-2.5 border-t border-emerald-200 bg-emerald-50 flex flex-wrap items-center justify-between gap-2">
@@ -744,6 +803,19 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
                                 ? loc(language, 'ઉધાર માલ આપ્યો', 'उधार सामान दिया', 'Credit Given')
                                 : loc(language, 'રકમ જમા મળી', 'राशि जमा मिली', 'Payment Received'))}
                           </p>
+                          {due.receiptImageUrl && (
+                            <button
+                              type="button"
+                              onClick={e => {
+                                e.stopPropagation();
+                                setPreviewReceiptUrl(due.receiptImageUrl!);
+                              }}
+                              className="mt-1.5 w-fit inline-flex items-center gap-1 px-2 py-0.5 rounded bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1155CC] text-[10px] font-bold transition-colors"
+                            >
+                              <ImageIcon className="w-3 h-3" />
+                              <span>{loc(language, 'બિલ ફોટો', 'बिल फोटो', 'Bill Photo')}</span>
+                            </button>
+                          )}
                         </div>
 
                         {/* Column 2: YOU GAVE (Soft Pink Column Tint) */}
@@ -945,6 +1017,41 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
           }}
           onClose={() => setEditingDue(null)}
         />
+      )}
+
+      {/* 5. Bill Photo / Receipt Lightbox Preview */}
+      {previewReceiptUrl && (
+        <div
+          onClick={() => setPreviewReceiptUrl(null)}
+          className="fixed inset-0 z-[70] bg-slate-950/85 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div
+            onClick={e => e.stopPropagation()}
+            className="relative max-w-2xl w-full bg-white rounded-lg overflow-hidden shadow-2xl border border-slate-200"
+          >
+            <div className="px-4 py-3 bg-[#1155CC] text-white flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 text-sm font-bold">
+                <ImageIcon className="w-4 h-4" />
+                <span>{loc(language, 'બિલ ફોટો / રસીદ', 'बिल फोटो / रसीद', 'Bill Photo / Receipt')}</span>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPreviewReceiptUrl(null)}
+                aria-label="Close receipt preview"
+                className="w-8 h-8 rounded-md hover:bg-white/15 flex items-center justify-center transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="p-3 bg-slate-900 flex items-center justify-center max-h-[80vh] overflow-auto">
+              <img
+                src={previewReceiptUrl}
+                alt="Bill receipt full view"
+                className="max-w-full max-h-[74vh] object-contain rounded"
+              />
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

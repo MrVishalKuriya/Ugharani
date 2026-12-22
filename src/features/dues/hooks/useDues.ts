@@ -78,6 +78,7 @@ export function useDues(userId: string) {
         dueDate: formData.dueDate || today,
         status: isOverdue ? 'overdue' : 'pending',
         transactionRef: 'UGHR' + Date.now().toString().slice(-8),
+        receiptImageUrl: formData.receiptImageUrl,
         createdAt: today,
       };
 

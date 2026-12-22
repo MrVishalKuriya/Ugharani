@@ -344,17 +344,11 @@ export class CloudSyncService {
     return this.state;
   }
 
-  // Master Cloud Sync toggle (always defaults ON when Supabase is configured)
-  private isEnabled: boolean = (() => {
-    if (typeof window !== 'undefined' && window.localStorage) {
-      const val = localStorage.getItem('ugharani_cloud_sync_enabled');
-      if (val !== null) return val === 'true';
-    }
-    return isSupabaseConfigured;
-  })();
+  // Master Cloud Sync flag (always ON in background when Supabase is configured)
+  private isEnabled: boolean = isSupabaseConfigured;
 
   public isSyncEnabled(): boolean {
-    return this.isEnabled || isSupabaseConfigured;
+    return this.isEnabled;
   }
 
   public setSyncEnabled(enabled: boolean) {

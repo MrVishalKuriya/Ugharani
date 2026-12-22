@@ -520,11 +520,15 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
+                    <span>{language === 'gu' ? 'મફત Gmail મલ્ટી-ડિવાઇસ ક્લાઉડ સિંક' : 'Free multi-device Gmail cloud sync'}</span>
+                  </li>
+                  <li className="flex items-center gap-2">
+                    <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
                     <span>{language === 'gu' ? '૪-અંકનો સુરક્ષા PIN એપ લૉક' : '4-Digit PIN App lock security'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                    <span>{language === 'gu' ? '૨૫૬-બીટ લોકલ ડેટા અને JSON બેકઅપ' : '256-bit local storage & JSON export'}</span>
+                    <span>{language === 'gu' ? '૨૫૬-બીટ લોકલ ડેટા અને CSV / JSON બેકઅપ' : 'Local storage & CSV / JSON export'}</span>
                   </li>
                 </ul>
               </div>
@@ -571,23 +575,23 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                   </li>
                   <li className="flex items-center gap-2 font-semibold text-slate-900">
                     <CheckCircle2 size={16} className="text-emerald-500 shrink-0" />
-                    <span>{language === 'gu' ? 'મલ્ટી-ડિવાઇસ રીઅલ-ટાઇમ ક્લાઉડ સિંક' : 'Multi-device real-time cloud sync'}</span>
+                    <span>{language === 'gu' ? 'ઉધરાણી એજિંગ અને રિસ્ક એનાલિસિસ (0–60+ દિવસ)' : 'Due Aging & Risk Analysis (0–60+ days)'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-blue-500 shrink-0" />
-                    <span>{language === 'gu' ? 'ઓટોમેટિક Google Drive / ક્લાઉડ બેકઅપ' : 'Automated Google Drive & cloud sync'}</span>
+                    <span>{language === 'gu' ? 'વ્યાજ / લેટ-ફી કેલ્ક્યુલેટર અને WhatsApp નોટિસ' : 'Interest & late-fee calculator + WhatsApp notice'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-blue-500 shrink-0" />
-                    <span>{language === 'gu' ? 'ઓટોમેટેડ DLT SMS પેમેન્ટ એલર્ટ ગેટવે' : 'Automated SMS reminder gateway'}</span>
+                    <span>{language === 'gu' ? 'Tally XML એક્સપોર્ટ અને પ્રિન્ટ ઓડિટ PDF' : 'Tally XML export & printable audit PDF'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-blue-500 shrink-0" />
-                    <span>{language === 'gu' ? 'GST ઇન્વૉઇસિંગ અને Tally XML એક્સપોર્ટ' : 'GST e-invoicing & Tally XML export'}</span>
+                    <span>{language === 'gu' ? '૧૦૦% એડ-ફ્રી અનુભવ (No Banner Ads)' : '100% ad-free experience'}</span>
                   </li>
                   <li className="flex items-center gap-2">
                     <CheckCircle2 size={16} className="text-blue-500 shrink-0" />
-                    <span>{language === 'gu' ? 'કસ્ટમ લોગો અને બિઝનેસ બ્રાન્ડિંગ' : 'Custom business logo branding'}</span>
+                    <span>{language === 'gu' ? 'GST ઇન્વૉઇસિંગ અને બિઝનેસ બ્રાન્ડિંગ' : 'GST e-invoicing & business branding'}</span>
                   </li>
                 </ul>
               </div>

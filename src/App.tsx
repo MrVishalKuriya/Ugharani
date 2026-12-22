@@ -10,6 +10,7 @@ import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
 import { BusinessCardModal } from './features/settings/components/BusinessCardModal';
 import { CashbookScreen } from './features/cashbook';
+import { BusinessToolsScreen } from './features/tools';
 import {
   TopNavbar,
   MainTabType,
@@ -53,10 +54,12 @@ import {
   installAudioUnlockListener,
   loadNotificationSettings,
   loadNotifications,
+  markCollectionDueNotifiedToday,
   playNotificationChime,
   requestBrowserNotificationPermission,
   saveNotificationSettings,
   saveNotifications,
+  shouldAllowNotification,
   subscribeCrossUserKhataEvents,
   triggerOsNotification,
 } from './shared/utils/notifications';
@@ -137,6 +140,10 @@ export function App() {
   );
   const [activeNotifToast, setActiveNotifToast] = useState<KhataNotificationItem | null>(null);
   const toastTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const lastLocalMutationTsRef = useRef<number>(0);
+  const lastRemoteMutationKeyRef = useRef<string>('');
+  const notifSettingsRef = useRef<NotificationSettings>(notifSettings);
+  notifSettingsRef.current = notifSettings;
 
   useEffect(() => {
     setNotifications(loadNotifications(currentUserId));
@@ -163,9 +170,21 @@ export function App() {
         broadcastToOthers?: boolean;
       }
     ) => {
+      const fingerprint = `${payload.type}|${payload.title}|${payload.message}|${payload.amount ?? ''}`;
+      const notifId = `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+
+      // Deduplicate identical notifications fired within 4.5s
+      if (!shouldAllowNotification(fingerprint, notifId, 4500)) {
+        return;
+      }
+
+      if (payload.broadcastToOthers !== false) {
+        lastLocalMutationTsRef.current = Date.now();
+      }
+
       const nowIso = new Date().toISOString();
       const item: KhataNotificationItem = {
-        id: `notif_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+        id: notifId,
         type: payload.type,
         title: payload.title,
         message: payload.message,
@@ -177,16 +196,18 @@ export function App() {
       };
 
       setNotifications(prev => {
+        if (prev.some(n => n.id === item.id)) return prev;
         const next = [item, ...prev].slice(0, 60);
         saveNotifications(currentUserId, next);
         return next;
       });
 
-      if (notifSettings.soundEnabled) {
+      const activeSettings = notifSettingsRef.current;
+      if (activeSettings.soundEnabled) {
         playNotificationChime();
       }
-      if (notifSettings.browserEnabled) {
-        triggerOsNotification(item.title, item.message, item.id);
+      if (activeSettings.browserEnabled) {
+        triggerOsNotification(item.title, item.message, `${payload.type}_${payload.customerName || 'all'}`);
       }
       showFloatingToast(item);
 
@@ -209,84 +230,63 @@ export function App() {
         });
       }
     },
-    [currentUserId, notifSettings, showFloatingToast, auth.currentUser]
+    [currentUserId, showFloatingToast, auth.currentUser]
   );
 
   // Listen for live notifications whenever ANOTHER user/tab uses the app
   useEffect(() => {
     if (!currentUserId) return;
     return subscribeCrossUserKhataEvents(evt => {
-      // Avoid echoing if the exact same notification id is already in this tab
+      const isSameAccount = evt.senderUserId === currentUserId;
+      const incomingTitle = isSameAccount
+        ? evt.title
+        : `${evt.senderName}: ${evt.title}`;
+      const fingerprint = `${evt.type}|${incomingTitle}|${evt.message}|${evt.amount ?? ''}`;
+
+      // Deduplicate before state update & side effects (prevents React StrictMode double-fire)
+      if (!shouldAllowNotification(fingerprint, undefined, 4500)) {
+        return;
+      }
+
+      const incomingItem: KhataNotificationItem = {
+        id: evt.eventId,
+        type: evt.type,
+        title: incomingTitle,
+        message: evt.message,
+        amount: evt.amount,
+        customerName: evt.customerName,
+        createdAt: evt.createdAt,
+        read: false,
+      };
+
       setNotifications(prev => {
         if (prev.some(n => n.id === evt.eventId)) return prev;
-
-        const isSameAccount = evt.senderUserId === currentUserId;
-        const incomingItem: KhataNotificationItem = {
-          id: evt.eventId,
-          type: evt.type,
-          title: isSameAccount
-            ? evt.title
-            : `${evt.senderName}: ${evt.title}`,
-          message: evt.message,
-          amount: evt.amount,
-          customerName: evt.customerName,
-          createdAt: evt.createdAt,
-          read: false,
-        };
-
         const next = [incomingItem, ...prev].slice(0, 60);
         saveNotifications(currentUserId, next);
-        if (notifSettings.soundEnabled) playNotificationChime();
-        if (notifSettings.browserEnabled) {
-          triggerOsNotification(incomingItem.title, incomingItem.message, incomingItem.id);
-        }
-        showFloatingToast(incomingItem);
         return next;
       });
+
+      const activeSettings = notifSettingsRef.current;
+      if (activeSettings.soundEnabled) playNotificationChime();
+      if (activeSettings.browserEnabled) {
+        triggerOsNotification(incomingItem.title, incomingItem.message, `${evt.type}_${evt.customerName || 'all'}`);
+      }
+      showFloatingToast(incomingItem);
 
       duesHook.refreshDues();
       customersHook.refreshCustomers();
       paymentsHook.refreshPayments();
     });
-  }, [currentUserId, notifSettings, showFloatingToast]);
+  }, [currentUserId, showFloatingToast]);
 
-  // Listen for Supabase Realtime multi-device updates from another device/user on the same account
+  // Keep database updates from other devices synced silently in the background (no popup/banner)
   useEffect(() => {
     const mutation = auth.lastRemoteMutation;
     if (!mutation || !currentUserId) return;
-
-    const tableLabel =
-      mutation.table === 'dues'
-        ? loc(language, 'હિસાબ એન્ટ્રી', 'हिसाब एंट्री', 'Ledger Entry')
-        : mutation.table === 'customers'
-        ? loc(language, 'ગ્રાહક / પાર્ટી', 'पार्टी', 'Party')
-        : mutation.table === 'payments'
-        ? loc(language, 'ચુકવણી', 'भुगतान', 'Payment')
-        : mutation.table === 'cashbook'
-        ? loc(language, 'રોજમેળ એન્ટ્રી', 'कैशबुक एंट्री', 'Cashbook Entry')
-        : loc(language, 'બિલ', 'बिल', 'Invoice');
-
-    const title = loc(
-      language,
-      `અન્ય ડિવાઇસ પરથી ${tableLabel} અપડેટ`,
-      `अन्य डिवाइस से ${tableLabel} अपडेट`,
-      `Live Update from Another Device`
-    );
-    const amountStr = mutation.data?.amountInRupees
-      ? ` ₹${Number(mutation.data.amountInRupees).toLocaleString('en-IN')}`
-      : mutation.data?.amountRupees
-      ? ` ₹${Number(mutation.data.amountRupees).toLocaleString('en-IN')}`
-      : '';
-    const partyStr = mutation.data?.customerName || mutation.data?.name || '';
-    const message = `${tableLabel}${partyStr ? ` · ${partyStr}` : ''}${amountStr} (${mutation.eventType})`;
-
-    pushKhataNotification({
-      type: mutation.table === 'payments' ? 'payment_received' : 'entry_added',
-      title,
-      message,
-      broadcastToOthers: false,
-    });
-  }, [auth.lastRemoteMutation]);
+    duesHook.refreshDues();
+    customersHook.refreshCustomers();
+    paymentsHook.refreshPayments();
+  }, [auth.lastRemoteMutation, currentUserId]);
 
   // STRICTLY Collection Date ONLY (today's date) — NEVER show notifications for past/last days
   const todayIso = getLocalTodayDateStr();
@@ -514,6 +514,7 @@ export function App() {
     if (path.startsWith('/invoices')) return 'invoices';
     if (path.startsWith('/check-payment') || path.startsWith('/verify')) return 'check_payment';
     if (path.startsWith('/billing') || path.startsWith('/reports')) return 'billing';
+    if (path.startsWith('/tools')) return 'tools';
     if (path.startsWith('/settings')) return 'settings';
     return 'dues';
   };
@@ -527,6 +528,7 @@ export function App() {
     else if (tab === 'invoices') navigate('/invoices');
     else if (tab === 'check_payment') navigate('/check-payment');
     else if (tab === 'billing') navigate('/billing');
+    else if (tab === 'tools') navigate('/tools');
     else if (tab === 'settings') navigate('/settings');
   };
 
@@ -813,6 +815,9 @@ export function App() {
                       externalFilter={duesHook.filter}
                       onFilterChange={nextFilter => duesHook.setFilter(nextFilter)}
                       onDueEvent={evt => {
+                        if (evt.dueId) {
+                          markCollectionDueNotifiedToday(currentUserId, evt.dueId, todayIso);
+                        }
                         const amtText = `₹${evt.amount.toLocaleString('en-IN')}`;
                         if (evt.kind === 'payment_received') {
                           pushKhataNotification({
@@ -1141,6 +1146,30 @@ export function App() {
                   customers={customersHook.customers}
                   payments={paymentsHook.payments}
                   language={language}
+                  isPro={Boolean(currentUser.isPro)}
+                  merchantName={currentUser.businessName || currentUser.displayName}
+                  merchantPhone={currentUser.phoneNumber}
+                  onOpenProModal={() => setIsProModalOpen(true)}
+                />
+              }
+            />
+
+            {/* Business Tools Suite (Stock Book · Staff Book · Bulk Reminders · Recycle Bin) */}
+            <Route
+              path="/tools"
+              element={
+                <BusinessToolsScreen
+                  userId={currentUser.id}
+                  merchantName={currentUser.businessName || currentUser.displayName}
+                  customers={customersHook.customers}
+                  customerBalances={customersHook.customerBalances}
+                  dues={duesHook.dues}
+                  language={language}
+                  onDataRestored={() => {
+                    duesHook.refreshDues();
+                    customersHook.refreshCustomers();
+                    paymentsHook.refreshPayments();
+                  }}
                 />
               }
             />
@@ -1155,6 +1184,7 @@ export function App() {
                   onLanguageChange={handleLanguageChange}
                   onOpenAccountSwitcher={() => setIsAccountSwitcherOpen(true)}
                   onOpenBusinessCard={() => setIsBusinessCardOpen(true)}
+                  onOpenTools={() => navigate('/tools')}
                   onOpenProModal={() => setIsProModalOpen(true)}
                   onTriggerSync={auth.triggerCloudSync}
                   isSyncing={auth.isSyncing}
@@ -1233,7 +1263,8 @@ export function App() {
                   customers={customersHook.customers}
                   language={language}
                   onSubmit={formData => {
-                    duesHook.addDue(formData);
+                    const createdDue = duesHook.addDue(formData);
+                    markCollectionDueNotifiedToday(currentUserId, createdDue.id, todayIso);
                     duesHook.refreshDues();
                     customersHook.refreshCustomers();
                     navigate('/dues');
@@ -1435,7 +1466,8 @@ export function App() {
           language={language}
           onClose={() => setSelectedCustomerForDetail(null)}
           onAddDue={formData => {
-            duesHook.addDue(formData);
+            const createdDue = duesHook.addDue(formData);
+            markCollectionDueNotifiedToday(currentUserId, createdDue.id, todayIso);
             duesHook.refreshDues();
             customersHook.refreshCustomers();
             const amt = `₹${formData.amountInRupees.toLocaleString('en-IN')}`;
@@ -1581,6 +1613,7 @@ export function App() {
           language={language}
           onSubmit={formData => {
             const createdDue = duesHook.addDue(formData);
+            markCollectionDueNotifiedToday(currentUserId, createdDue.id, todayIso);
             setIsAddDueOpen(false);
             duesHook.refreshDues();
             customersHook.refreshCustomers();

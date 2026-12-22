@@ -34,9 +34,9 @@ export const TOUR_STEPS: TourStep[] = [
     targetId: 'tour-khatabook-cards',
     route: '/dues',
     badge: { 
-      gu: '📊 સ્ટેપ ૧ / ૫ • મુખ્ય ડેશબોર્ડ', 
-      hi: '📊 स्टेप १ / ५ • मुख्य डैशबोर्ड', 
-      en: '📊 Step 1 of 5 • Dashboard' 
+      gu: '📊 સ્ટેપ ૧ / ૪ • મુખ્ય ડેશબોર્ડ', 
+      hi: '📊 स्टेप १ / ४ • मुख्य डैशबोर्ड', 
+      en: '📊 Step 1 of 4 • Dashboard' 
     },
     title: { 
       gu: 'લેવાના અને આપવાના રૂપિયાની સમરી', 
@@ -61,9 +61,9 @@ export const TOUR_STEPS: TourStep[] = [
     targetId: 'tour-customers-section',
     route: '/customers',
     badge: { 
-      gu: '👥 સ્ટેપ ૨ / ૫ • પાર્ટી ખાતાવહી', 
-      hi: '👥 स्टेप २ / ५ • पार्टी खाता', 
-      en: '👥 Step 2 of 5 • Party Management' 
+      gu: '👥 સ્ટેપ ૨ / ૪ • પાર્ટી ખાતાવહી', 
+      hi: '👥 स्टेप २ / ४ • पार्टी खाता', 
+      en: '👥 Step 2 of 4 • Party Management' 
     },
     title: { 
       gu: 'ગ્રાહક અને વેપારી ખાતાવહી (Parties)', 
@@ -88,9 +88,9 @@ export const TOUR_STEPS: TourStep[] = [
     targetId: 'tour-dues-ledger',
     route: '/dues',
     badge: { 
-      gu: '✍️ સ્ટેપ ૩ / ૫ • દૈનિક ઉઘરાણી', 
-      hi: '✍️ स्टेप ३ / ५ • दैनिक वसूली', 
-      en: '✍️ Step 3 of 5 • Dues Ledger' 
+      gu: '✍️ સ્ટેપ ૩ / ૪ • દૈનિક ઉઘરાણી', 
+      hi: '✍️ स्टेप ३ / ४ • दैनिक वसूली', 
+      en: '✍️ Step 3 of 4 • Dues Ledger' 
     },
     title: { 
       gu: 'ઉધાર-જમા વ્યવહારની એન્ટ્રી (Dues Ledger)', 
@@ -115,9 +115,9 @@ export const TOUR_STEPS: TourStep[] = [
     targetId: 'tour-qr-fab',
     route: '/dues',
     badge: { 
-      gu: '📲 સ્ટેપ ૪ / ૫ • સ્માર્ટ UPI', 
-      hi: '📲 स्टेप ४ / ५ • स्मार्ट UPI', 
-      en: '📲 Step 4 of 5 • Smart UPI & QR' 
+      gu: '📲 સ્ટેપ ૪ / ૪ • સ્માર્ટ UPI', 
+      hi: '📲 स्टेप ४ / ४ • स्मार्ट UPI', 
+      en: '📲 Step 4 of 4 • Smart UPI & QR' 
     },
     title: { 
       gu: 'ડાયનેમિક UPI QR કોડ અને પેમેન્ટ સ્કેનર', 
@@ -136,33 +136,6 @@ export const TOUR_STEPS: TourStep[] = [
     },
     icon: QrCode,
     accentColor: 'from-purple-600 to-indigo-600',
-  },
-  {
-    id: 'cloud-sync',
-    targetId: 'tour-sync-badge',
-    route: '/dues',
-    badge: { 
-      gu: '⚡ સ્ટેપ ૫ / ૫ • લાઈવ સિંક', 
-      hi: '⚡ स्टेप ५ / ५ • लाइव सिंक', 
-      en: '⚡ Step 5 of 5 • Real-time Sync' 
-    },
-    title: { 
-      gu: 'બધા ડિવાઇસમાં લાઈવ સિંક (Google Cloud Sync)', 
-      hi: 'सभी डिवाइस में लाइव सिंक (Google Cloud Sync)', 
-      en: 'Multi-Device Real-Time Sync' 
-    },
-    description: {
-      gu: 'મોબાઈલ, ટેબલેટ કે કમ્પ્યુટર - બધી જગ્યાએ એક જ લાઈવ ડેટા.',
-      hi: 'मोबाइल, टैबलेट या कंप्यूटर - सभी जगह एक ही लाइव डेटा।',
-      en: 'Seamless real-time sync across mobile, tablet, and desktop.'
-    },
-    useCase: {
-      gu: '💡 ઉપયોગ: એક જ Google એકાઉન્ટથી તમારા ફોન અને દુકાનના PC બંનેમાં લોગિન કરો. એક ડિવાઇસમાંથી એન્ટ્રી કે ડિલીટ કરશો એટલે બીજા બધા ડિવાઇસમાં 0.1 સેકન્ડમાં લાઈવ દેખાશે.',
-      hi: '💡 उपयोग: एक ही Google खाते से फोन और दुकान के PC दोनों में लॉगिन करें। एक डिवाइस में एंट्री या डिलीट करने पर सभी डिवाइस में तुरंत लाइव दिखेगा।',
-      en: '💡 Use Case: Log in with the same Google account on all your devices. Any Create, Update, or Delete syncs across all screens in sub-50ms via WebSockets.'
-    },
-    icon: Zap,
-    accentColor: 'from-blue-600 to-cyan-600',
   },
 ];
 

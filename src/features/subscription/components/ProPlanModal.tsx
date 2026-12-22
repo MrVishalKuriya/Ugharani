@@ -62,9 +62,9 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
         type: 'success',
         message: loc(
           language,
-          'પ્રો પ્લાન અને ક્લાઉડ સિંક સંપૂર્ણપણે બંધ કરવામાં આવ્યું છે - ૧૦૦% ઓફલાઇન મોડ સુરક્ષિત છે.',
-          'प्रो प्लान और क्लाउड सिंक पूरी तरह बंद कर दिया गया है - १००% ऑफलाइन मोड सुरक्षित है।',
-          'Business Pro & Cloud Sync completely turned OFF. 100% offline local mode.'
+          'પ્રો પ્લાન બંધ કરવામાં આવ્યો છે.',
+          'प्रो प्लान बंद कर दिया गया है।',
+          'Business Pro plan deactivated.'
         ),
       });
     } catch (err: any) {
@@ -78,18 +78,6 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
   };
 
   const handleToggleSync = (val: boolean) => {
-    if (val && !isPro) {
-      setFeedback({
-        type: 'error',
-        message: loc(
-          language,
-          'ક્લાઉડ સિંક ચાલુ કરવા માટે માન્ય પ્રો એક્ટિવેશન કોડ દાખલ કરવો જરૂરી છે.',
-          'क्लाउड सिंक चालू करने के लिए मान्य प्रो एक्टिवेशन कोड दर्ज करना आवश्यक है।',
-          'A valid Pro activation code is required to enable Cloud Auto-Sync.'
-        ),
-      });
-      return;
-    }
     if (onToggleCloudSync) {
       onToggleCloudSync(val);
       setFeedback({
@@ -97,9 +85,9 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
         message: val
           ? loc(
               language,
-              'ક્લાઉડ સિંક સફળતાપૂર્વક ચાલુ થયું (Cloud Sync ON).',
-              'क्लाउड सिंक सफलतापूर्वक चालू हुआ (Cloud Sync ON)।',
-              'Cloud Auto-Sync turned ON.'
+              'મફત ક્લાઉડ સિંક સફળતાપૂર્વક ચાલુ થયું (Cloud Sync ON).',
+              'मुफ़्त क्लाउड सिंक सफलतापूर्वक चालू हुआ (Cloud Sync ON)।',
+              'Free Cloud Auto-Sync turned ON.'
             )
           : loc(
               language,
@@ -187,9 +175,9 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
           <p className="text-xs text-white/85 mt-2 max-w-md">
             {loc(
               language,
-              'એક જ જીમેઇલ લૉગિનથી મોબાઇલ, ટેબ્લેટ અને કોમ્પ્યુટર વચ્ચે ૧૦૦% રિયલ-ટાઇમ ક્લાઉડ સિંક મેળવો.',
-              'एक ही जीमेल लॉगिन से मोबाइल, टैबलेट और कंप्यूटर के बीच १००% रियल-टाइम क्लाउड सिंक पाएं।',
-              'Real-time multi-device cloud sync: access identical live data across all your phones, tablets, and PCs.'
+              'બિઝનેસ પ્રો સાથે એજિંગ એનાલિસિસ, વ્યાજ કેલ્ક્યુલેટર, Tally XML અને PDF ઓડિટ રિપોર્ટ મેળવો.',
+              'बिजनेस प्रो के साथ एजिंग विश्लेषण, ब्याज कैलकुलेटर, Tally XML और PDF ऑडिट रिपोर्ट पाएं।',
+              'Unlock aging analysis, interest calculator, Tally XML export, printable audit PDF & ad-free mode with Business Pro.'
             )}
           </p>
 
@@ -208,20 +196,6 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
               </span>
             </span>
 
-            {isPro && (
-              <button
-                onClick={onTriggerSync}
-                disabled={isSyncing}
-                className="inline-flex items-center gap-1 px-3 py-1 rounded-full text-xs font-semibold bg-white/20 hover:bg-white/30 text-white transition-colors"
-              >
-                <RefreshCw size={12} className={isSyncing ? 'animate-spin' : ''} />
-                <span>
-                  {isSyncing 
-                    ? loc(language, 'સિંક થઈ રહ્યું છે...', 'सिंक हो रहा है...', 'Syncing...') 
-                    : loc(language, 'હમણાં સિંક કરો', 'अभी सिंक करें', 'Sync All Devices')}
-                </span>
-              </button>
-            )}
           </div>
         </div>
 
@@ -243,40 +217,20 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
             </div>
           )}
 
-          {/* Multi-Device Feature Highlight Card */}
-          <div className="bg-gradient-to-br from-blue-50/70 to-indigo-50/40 rounded-2xl p-4 border border-blue-100">
-            <div className="flex items-center gap-2 mb-2">
-              <div className="p-1.5 rounded-xl bg-blue-600 text-white">
-                <Smartphone size={16} />
-              </div>
-              <h3 className="font-bold text-slate-900 text-sm">
-                {loc(language, 'મલ્ટી-ડિવાઇસ સિંક ફીચર (Multi-Device Sync)', 'मल्टी-डिवाइस सिंक फीचर', 'Multi-Device Sync Feature')}
-              </h3>
-            </div>
-            <p className="text-xs text-slate-600 leading-relaxed">
-              {loc(
-                language,
-                'હવે તમે ઓફિસના પીસી પર બિલ બનાવો કે મોબાઇલમાં ઉઘરાણી એન્ટ્રી કરો - એક જ જીમેઇલથી બંને ડિવાઇસમાં એક સરખો ડેટા લાઈવ જોવા મળશે.',
-                'अब आप ऑफिस के पीसी पर बिल बनाएं या मोबाइल में वसूली एंट्री करें - एक ही जीमेल से दोनों डिवाइस में एक जैसा डेटा लाइव दिखेगा।',
-                'Create invoices on your desktop PC or log dues on your mobile phone: identical data is updated live on every device logged into your Gmail.'
-              )}
-            </p>
-          </div>
-
           {/* Pro Benefits Checklist */}
           <div>
             <h4 className="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">
-              {loc(language, 'પ્રો પ્લાનમાં સમાવિષ્ટ તમામ સુવિધાઓ', 'प्रो प्लान में शामिल सभी सुविधाएं', 'Included in Pro Plan')}
+              {loc(language, 'બિઝનેસ પ્રોમાં મળતા એડવાન્સ ટૂલ્સ', 'बिजनेस प्रो के एडवांस टूल्स', 'Advanced Tools Unlocked with Pro')}
             </h4>
             <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5 text-xs text-slate-700">
               <div className="flex items-start gap-2 p-2.5 rounded-xl bg-slate-50 border border-slate-100">
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-slate-900">
-                    {loc(language, 'લાઇવ ક્લાઉડ સિંક', 'लाइव क्लाउड सिंक', 'Live Cloud Sync')}
+                    {loc(language, 'ઉધરાણી એજિંગ અને રિસ્ક એનાલિસિસ', 'बकाया एजिंग व रिस्क विश्लेषण', 'Due Aging & Risk Analysis')}
                   </span>
                   <p className="text-[11px] text-slate-500">
-                    {loc(language, 'બધા ડિવાઇસમાં એક સરખો ડેટા', 'सभी डिवाइस में एक जैसा डेटा', 'Same data across all devices')}
+                    {loc(language, '0–15, 16–30, 31–60 અને 60+ દિવસનું વિશ્લેષણ', '0–15, 16–30, 31–60 और 60+ दिनों का विश्लेषण', '0–15, 16–30, 31–60 & 60+ days buckets')}
                   </p>
                 </div>
               </div>
@@ -285,10 +239,10 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-slate-900">
-                    {loc(language, 'ઓટોમેટિક ડેટા બેકઅપ', 'ऑटोमैटिक डेटा बैकअप', 'Automated Cloud Backup')}
+                    {loc(language, 'વ્યાજ / લેટ-ફી કેલ્ક્યુલેટર', 'ब्याज / लेट-फी कैलकुलेटर', 'Interest & Late-Fee Calculator')}
                   </span>
                   <p className="text-[11px] text-slate-500">
-                    {loc(language, 'મોબાઇલ બદલાય તો પણ ડેટા સુરક્ષિત', 'मोबाइल बदलने पर भी डेटा सुरक्षित', 'Data safe when changing phones')}
+                    {loc(language, 'કસ્ટમ વ્યાજ દર અને WhatsApp નોટિસ', 'कस्टम ब्याज दर और WhatsApp नोटिस', 'Custom annual % rate + WhatsApp notice')}
                   </p>
                 </div>
               </div>
@@ -297,10 +251,10 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-slate-900">
-                    {loc(language, 'GST ઇન્વૉઇસિંગ', 'GST इनवॉइसिंग', 'GST Billing & Export')}
+                    {loc(language, 'Tally XML અને પ્રિન્ટ PDF ઓડિટ', 'Tally XML और प्रिंट PDF ऑडिट', 'Tally XML & Printable Audit PDF')}
                   </span>
                   <p className="text-[11px] text-slate-500">
-                    {loc(language, 'પ્રોફેશનલ PDF બિલિંગ', 'प्रोफेशनल PDF बिलिंग', 'Professional invoices & PDF')}
+                    {loc(language, 'એકાઉન્ટિંગ XML અને સ્વચ્છ સ્ટેટમેન્ટ પ્રિન્ટ', 'अकाउंटिंग XML व साफ स्टेटमेंट प्रिंट', 'One-click Tally XML & clean print view')}
                   </p>
                 </div>
               </div>
@@ -309,10 +263,10 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
                 <CheckCircle2 size={16} className="text-emerald-600 shrink-0 mt-0.5" />
                 <div>
                   <span className="font-semibold text-slate-900">
-                    {loc(language, 'અમર્યાદિત ગ્રાહકો', 'असीमित ग्राहक', 'Unlimited Customers')}
+                    {loc(language, '૧૦૦% એડ-ફ્રી અનુભવ', '१००% विज्ञापन-मुक्त अनुभव', 'Ad-Free Experience')}
                   </span>
                   <p className="text-[11px] text-slate-500">
-                    {loc(language, 'કોઈ એન્ટ્રી મર્યાદા નથી', 'कोई एंट्री सीमा नहीं', 'No restrictions on dues')}
+                    {loc(language, 'કોઈ જાહેરાત વગર ઝડપી કામકાજ', 'बिना विज्ञापन के तेज कामकाज', 'Zero banner ads across all screens')}
                   </p>
                 </div>
               </div>
@@ -331,9 +285,9 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
             <p className="text-xs text-slate-600 mb-3">
               {loc(
                 language,
-                'જો તમારી પાસે પ્રો એક્ટિવેશન કોડ હોય તો અહીં દાખલ કરી ક્લાઉડ સિંક ચાલુ કરો:',
-                'यदि आपके पास प्रो एक्टिवेशन कोड है तो यहाँ दर्ज करके क्लाउड सिंक चालू करें:',
-                'Enter your Pro redemption code below to unlock multi-device cloud sync:'
+                'એડવાન્સ બિઝનેસ રિપોર્ટ્સ, વ્યાજ કેલ્ક્યુલેટર, Tally XML અને એડ-ફ્રી અનુભવ માટે પ્રો કોડ દાખલ કરો:',
+                'एडवांस बिजनेस रिपोर्ट, ब्याज कैलकुलेटर, Tally XML और विज्ञापन-मुक्त अनुभव के लिए प्रो कोड दर्ज करें:',
+                'Enter your Pro activation code to unlock Aging Analysis, Interest Calculator, Tally XML & Ad-Free mode:'
               )}
             </p>
 
@@ -360,47 +314,6 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
             </form>
           </div>
 
-          {/* Cloud Auto-Sync Master Switch */}
-          <div className={`flex items-center justify-between p-3.5 rounded-2xl border text-xs transition-all ${
-            isCloudSyncEnabled 
-              ? 'bg-emerald-50/70 border-emerald-200' 
-              : 'bg-slate-50 border-slate-200'
-          }`}>
-            <div className="flex items-center gap-2.5">
-              <div className={`p-2 rounded-xl ${isCloudSyncEnabled ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-500'}`}>
-                <Cloud size={16} />
-              </div>
-              <div>
-                <span className="font-bold text-slate-800 block">
-                  {loc(language, 'ક્લાઉડ ઓટો-સિંક સ્વિચ (Cloud Auto-Sync)', 'क्लाउड ऑटो-सिंक स्विच', 'Cloud Auto-Sync Switch')}
-                </span>
-                <span className="text-[11px] text-slate-500">
-                  {isCloudSyncEnabled 
-                    ? loc(language, 'ચાલુ છે: બધા ડિવાઇસમાં ડેટા સિંક થશે', 'चालू है: सभी डिवाइस में डेटा सिंक होगा', 'ON: Live sync active')
-                    : loc(language, 'બંધ છે: ૧૦૦% ઓફલાઇન મોડ સક્રિય', 'बंद है: १००% ऑफ़लाइन मोड सक्रिय', 'OFF: 100% offline local mode')}
-                </span>
-              </div>
-            </div>
-
-            {onToggleCloudSync && (
-              <button
-                type="button"
-                onClick={() => handleToggleSync(!isCloudSyncEnabled)}
-                className={`relative inline-flex h-6 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none ${
-                  isCloudSyncEnabled ? 'bg-emerald-600' : 'bg-slate-300'
-                }`}
-                role="switch"
-                aria-checked={isCloudSyncEnabled}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow ring-0 transition duration-200 ease-in-out ${
-                    isCloudSyncEnabled ? 'translate-x-6' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            )}
-          </div>
-
           {/* Pro Active Status & Option to Deactivate */}
           {isPro && (
             <div className="flex items-center justify-between p-3.5 rounded-2xl bg-amber-50/70 border border-amber-200 text-xs">
@@ -425,18 +338,7 @@ export const ProPlanModal: React.FC<ProPlanModalProps> = ({
         </div>
 
         {/* Modal Footer */}
-        <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-between">
-          <div className="flex items-center gap-1.5 text-[11px] text-slate-500">
-            <Cloud size={14} className={isCloudSyncEnabled ? 'text-blue-500' : 'text-slate-400'} />
-            <span>
-              {!isCloudSyncEnabled
-                ? loc(language, 'ક્લાઉડ સિંક બંધ છે (Sync OFF)', 'क्लाउड सिंक बंद है (Sync OFF)', 'Cloud Sync: OFF (Offline Mode)')
-                : syncState.lastSyncedAt 
-                ? `${loc(language, 'છેલ્લું સિંક:', 'अंतिम सिंक:', 'Last Synced:')} ${syncState.lastSyncedAt.toLocaleTimeString()}`
-                : loc(language, 'ક્લાઉડ સિંક તૈયાર', 'क्लाउड सिंक तैयार', 'Cloud Sync Ready')}
-            </span>
-          </div>
-
+        <div className="p-4 bg-slate-50 border-t border-slate-100 flex items-center justify-end">
           <button
             onClick={onClose}
             className="px-5 py-2 rounded-xl bg-slate-200 hover:bg-slate-300 text-slate-700 font-bold text-xs transition-colors"

@@ -15,6 +15,53 @@ export interface GoogleJwtPayload {
   picture?: string;
   given_name?: string;
   family_name?: string;
+  phoneNumber?: string;
+}
+
+export const GOOGLE_PHONE_SCOPE = 'https://www.googleapis.com/auth/user.phonenumbers.read';
+
+/**
+ * Formats an Indian or international phone number cleanly.
+ */
+export function formatGooglePhoneNumber(raw?: string | null): string | undefined {
+  if (!raw || typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed) return undefined;
+  const digits = trimmed.replace(/\D/g, '');
+  if (digits.length === 10) {
+    return `+91 ${digits.slice(0, 5)} ${digits.slice(5)}`;
+  }
+  if (digits.length === 12 && digits.startsWith('91')) {
+    const d10 = digits.slice(2);
+    return `+91 ${d10.slice(0, 5)} ${d10.slice(5)}`;
+  }
+  return trimmed;
+}
+
+/**
+ * Fetches the user's phone number from Google People API using an OAuth access token.
+ * Requires the `https://www.googleapis.com/auth/user.phonenumbers.read` scope.
+ * Returns undefined silently if unavailable or not permitted.
+ */
+export async function fetchGooglePhoneNumber(accessToken: string): Promise<string | undefined> {
+  if (!accessToken) return undefined;
+  try {
+    const res = await fetch(
+      'https://people.googleapis.com/v1/people/me?personFields=phoneNumbers',
+      {
+        headers: { Authorization: `Bearer ${accessToken}` },
+      }
+    );
+    if (!res.ok) return undefined;
+    const data = await res.json();
+    const list: Array<{ value?: string; canonicalForm?: string; metadata?: { primary?: boolean } }> =
+      Array.isArray(data?.phoneNumbers) ? data.phoneNumbers : [];
+    if (list.length === 0) return undefined;
+    const primary = list.find(p => p?.metadata?.primary && (p.value || p.canonicalForm)) || list[0];
+    return formatGooglePhoneNumber(primary?.value || primary?.canonicalForm);
+  } catch {
+    return undefined;
+  }
 }
 
 /**
@@ -160,7 +207,7 @@ export async function requestGoogleOAuthDirect(): Promise<{
     if (google?.accounts?.oauth2?.initTokenClient) {
       const client = google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
-        scope: 'https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email',
+        scope: `https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email ${GOOGLE_PHONE_SCOPE}`,
         callback: async (tokenResponse: any) => {
           if (tokenResponse?.error) {
             return reject(new Error(tokenResponse.error_description || tokenResponse.error));
@@ -168,10 +215,13 @@ export async function requestGoogleOAuthDirect(): Promise<{
 
           if (tokenResponse?.access_token) {
             try {
-              // Fetch Google user profile directly from official Google endpoint
-              const userInfoRes = await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-                headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
-              });
+              // Fetch Google user profile & optional phone number in parallel
+              const [userInfoRes, googlePhone] = await Promise.all([
+                fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+                  headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
+                }),
+                fetchGooglePhoneNumber(tokenResponse.access_token),
+              ]);
 
               if (!userInfoRes.ok) {
                 throw new Error('Failed to fetch Google profile information');
@@ -186,6 +236,7 @@ export async function requestGoogleOAuthDirect(): Promise<{
                 given_name: userInfo.given_name,
                 family_name: userInfo.family_name,
                 email_verified: userInfo.email_verified,
+                phoneNumber: googlePhone || formatGooglePhoneNumber(userInfo.phone_number),
               };
 
               return resolve({
@@ -207,11 +258,12 @@ export async function requestGoogleOAuthDirect(): Promise<{
 
     // Option B: Direct Google OAuth 2.0 endpoint redirect
     const origin = window.location.origin;
+    const scopeParam = encodeURIComponent(`openid email profile ${GOOGLE_PHONE_SCOPE}`);
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
       GOOGLE_CLIENT_ID
     )}&redirect_uri=${encodeURIComponent(
       origin
-    )}&response_type=token&scope=openid%20email%20profile&prompt=select_account`;
+    )}&response_type=token&scope=${scopeParam}&prompt=select_account`;
 
     window.location.href = authUrl;
   });

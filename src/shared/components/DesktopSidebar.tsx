@@ -15,6 +15,7 @@ import {
   Search,
   BookOpen,
   Bell,
+  LayoutGrid,
 } from 'lucide-react';
 import { MainTabType } from './BottomTabBar';
 import { UserAccount } from '../types';
@@ -78,6 +79,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
     { id: 'invoices', icon: Receipt, labelGu: 'ઇન્વૉઇસ / બિલ', labelHi: 'बिलिंग / इनवॉइस', labelEn: 'Bills & Invoices' },
     { id: 'check_payment', icon: ShieldCheck, labelGu: 'ચકાસણી કેન્દ્ર', labelHi: 'सत्यापन केंद्र', labelEn: 'Verify Payments' },
     { id: 'billing', icon: BarChart3, labelGu: 'રિપોર્ટ અને સ્ટેટમેન્ટ', labelHi: 'रिपोर्ट एवं स्टेटमेंट', labelEn: 'Reports' },
+    { id: 'tools', icon: LayoutGrid, labelGu: 'બિઝનેસ ટૂલ્સ', labelHi: 'बिजनेस टूल्स', labelEn: 'Business Tools' },
     { id: 'settings', icon: Settings, labelGu: 'સેટિંગ્સ અને સુરક્ષા', labelHi: 'सेटिंग्स एवं सुरक्षा', labelEn: 'Settings' },
   ];
 
@@ -236,66 +238,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           </button>
         )}
       </nav>
-
-      {/* Cloud Sync Footer */}
-      <div className="p-2.5 border-t border-slate-100">
-        <div
-          onClick={isCollapsed && isPro && onTriggerSync ? onTriggerSync : undefined}
-          className={`border transition-colors ${
-            isCollapsed ? 'w-9 h-9 mx-auto rounded-xl flex items-center justify-center cursor-pointer' : 'p-2.5 rounded-xl'
-          } ${
-            !isCloudSyncEnabled
-              ? 'bg-slate-50 border-slate-200'
-              : isSyncing
-              ? 'bg-blue-50 border-blue-200'
-              : 'bg-emerald-50/70 border-emerald-200/80'
-          }`}
-        >
-          {isCollapsed ? (
-            <Cloud
-              className={`w-4 h-4 ${
-                !isCloudSyncEnabled
-                  ? 'text-slate-400'
-                  : isSyncing
-                  ? 'text-[#1155CC] animate-pulse'
-                  : 'text-emerald-600'
-              }`}
-            />
-          ) : (
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2 min-w-0">
-                <Cloud
-                  className={`w-4 h-4 shrink-0 ${
-                    !isCloudSyncEnabled
-                      ? 'text-slate-400'
-                      : isSyncing
-                      ? 'text-[#1155CC] animate-pulse'
-                      : 'text-emerald-600'
-                  }`}
-                />
-                <span className="text-[11px] font-semibold text-slate-700 truncate">
-                  {!isCloudSyncEnabled
-                    ? loc(language, 'સિંક બંધ', 'सिंक बंद', 'Sync: OFF')
-                    : isSyncing
-                    ? loc(language, 'સિંક ચાલુ છે...', 'सिंक हो रहा है...', 'Syncing...')
-                    : loc(language, 'ક્લાઉડ સુરક્ષિત', 'क्लाउड सुरक्षित', 'Cloud Synced')}
-                </span>
-              </div>
-              {isPro && onTriggerSync && (
-                <button
-                  type="button"
-                  onClick={onTriggerSync}
-                  disabled={isSyncing}
-                  title="Sync Now"
-                  className="p-1 hover:bg-white rounded text-slate-500 hover:text-[#1155CC] transition-colors"
-                >
-                  <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-[#1155CC]' : ''}`} />
-                </button>
-              )}
-            </div>
-          )}
-        </div>
-      </div>
 
       {/* Merchant Profile Footer */}
       <div className="p-2.5 border-t border-slate-100">

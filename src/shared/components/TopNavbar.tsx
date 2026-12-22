@@ -3,8 +3,6 @@ import { UserAccount } from '../types';
 import { SyncState } from '../lib/syncService';
 import {
   Crown,
-  Cloud,
-  RefreshCw,
   ChevronDown,
   LogOut,
   FileText,
@@ -16,6 +14,7 @@ import {
   Search,
   BookOpen,
   Bell,
+  LayoutGrid,
 } from 'lucide-react';
 import { loc } from '../utils/localeStrings';
 import { MainTabType } from './BottomTabBar';
@@ -64,6 +63,7 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
     invoices: { icon: Receipt, title: loc(language, 'ઇન્વૉઇસ / બિલ', 'बिलिंग / इनवॉइस', 'Bills & Invoices') },
     check_payment: { icon: ShieldCheck, title: loc(language, 'ચકાસણી કેન્દ્ર', 'सत्यापन केंद्र', 'Verify Payments') },
     billing: { icon: BarChart3, title: loc(language, 'રિપોર્ટ અને સ્ટેટમેન્ટ', 'रिपोर्ट एवं स्टेटमेंट', 'Reports') },
+    tools: { icon: LayoutGrid, title: loc(language, 'બિઝનેસ ટૂલ્સ', 'बिजनेस टूल्स', 'Business Tools') },
     settings: { icon: Settings, title: loc(language, 'સેટિંગ્સ અને સુરક્ષા', 'सेटिंग्स एवं सुरक्षा', 'Settings') },
   };
 
@@ -181,35 +181,6 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
               <Search className="w-4 h-4" />
             </button>
           )}
-
-          {/* Cloud Sync Button (Desktop) */}
-          <button
-            id="tour-sync-badge"
-            type="button"
-            onClick={onTriggerSync || onOpenProModal}
-            disabled={isSyncing}
-            className="hidden md:flex items-center gap-1.5 px-2.5 py-1.5 rounded-md bg-white/15 hover:bg-white/25 border border-white/20 text-white text-xs font-semibold transition-colors whitespace-nowrap"
-            title={
-              !isCloudSyncEnabled
-                ? loc(language, 'ક્લાઉડ સિંક બંધ છે', 'क्लाउड सिंक बंद है', 'Cloud Sync OFF')
-                : syncState?.lastUpdatedByDevice
-                ? `${loc(language, 'છેલ્લું અપડેટ:', 'अंतिम अपडेट:', 'Updated from:')} ${syncState.lastUpdatedByDevice}`
-                : loc(language, 'ક્લાઉડ સિંક', 'क्लाउड सिंक', 'Cloud Sync')
-            }
-          >
-            {isSyncing ? (
-              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-            ) : (
-              <Cloud className="w-3.5 h-3.5 text-blue-100" />
-            )}
-            <span>
-              {!isCloudSyncEnabled
-                ? loc(language, 'સિંક બંધ', 'सिंक बंद', 'Sync OFF')
-                : isSyncing
-                ? loc(language, 'સિંક...', 'सिंक...', 'Syncing...')
-                : loc(language, 'સિંક ચાલુ', 'सिंक चालू', 'Synced')}
-            </span>
-          </button>
 
           {/* Language Selector */}
           <div className="flex items-center bg-blue-800/60 rounded-md p-0.5 border border-white/15 shrink-0">
