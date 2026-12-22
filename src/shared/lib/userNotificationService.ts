@@ -116,6 +116,60 @@ export async function markAllRemoteNotificationsRead(
   }
 }
 
+export interface MatchedUserProfile {
+  phoneLast10: string;
+  displayName: string;
+  businessName?: string;
+  photoUrl?: string;
+}
+
+/**
+ * Fetches Ugharani profiles from Supabase that match any of the given phone numbers
+ * (by normalized last 10 digits) so Customer cards can show the other user's real
+ * Gmail profile photo and business name.
+ */
+export async function fetchProfilesByPhones(
+  phones: Array<string | undefined | null>
+): Promise<Map<string, MatchedUserProfile>> {
+  const result = new Map<string, MatchedUserProfile>();
+  if (!isSupabaseConfigured) return result;
+
+  const uniqueKeys = new Set<string>();
+  for (const p of phones) {
+    const key = normalizePhoneLast10(p);
+    if (key) uniqueKeys.add(key);
+  }
+  if (uniqueKeys.size === 0) return result;
+
+  try {
+    const { data, error } = await supabase
+      .from('profiles')
+      .select('phone_number, display_name, business_name, photo_url')
+      .not('phone_number', 'is', null)
+      .limit(500);
+
+    if (error || !data) {
+      if (error) console.warn('[UserProfiles] lookup notice:', error.message);
+      return result;
+    }
+
+    for (const row of data as any[]) {
+      const key = normalizePhoneLast10(row.phone_number);
+      if (key && uniqueKeys.has(key)) {
+        result.set(key, {
+          phoneLast10: key,
+          displayName: row.display_name || 'Ugharani User',
+          businessName: row.business_name || undefined,
+          photoUrl: row.photo_url || undefined,
+        });
+      }
+    }
+  } catch (err) {
+    console.warn('[UserProfiles] lookup exception:', err);
+  }
+  return result;
+}
+
 /**
  * Subscribes via Supabase Realtime to new notifications matching this user's phone number.
  */

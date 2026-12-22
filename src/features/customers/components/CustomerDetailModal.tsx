@@ -30,12 +30,14 @@ import { EditDueModal } from '../../dues/components/EditDueModal';
 import { formatPartyName, formatNotes, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { computePartyLedger } from '../../../shared/utils/ledgerCalculations';
 import { getLocalTodayDateStr } from '../../../shared/utils/notifications';
+import { MatchedUserProfile } from '../../../shared/lib/userNotificationService';
 
 interface CustomerDetailModalProps {
   customer: CustomerEntity;
   dues: DueEntity[];
   balance: number;
   merchant?: UserAccount;
+  matchedProfile?: MatchedUserProfile;
   language?: AppLanguage;
   onClose: () => void;
   onAddDue: (formData: DueFormData) => void;
@@ -65,6 +67,7 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   dues,
   balance,
   merchant,
+  matchedProfile,
   language = 'gu',
   onClose,
   onAddDue,
@@ -299,9 +302,25 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
               }}
               className="flex items-center gap-2.5 min-w-0 flex-1 text-left py-1 rounded-md hover:bg-white/10 px-1 transition-colors"
             >
-              <div className="w-9 h-9 rounded-md bg-white text-[#1155CC] font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
-                {initials}
-              </div>
+              {matchedProfile?.photoUrl ? (
+                <img
+                  src={matchedProfile.photoUrl}
+                  referrerPolicy="no-referrer"
+                  crossOrigin="anonymous"
+                  alt={matchedProfile.businessName || matchedProfile.displayName}
+                  onError={(e) => {
+                    const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      matchedProfile.displayName || displayName
+                    )}&background=ffffff&color=1155cc`;
+                    if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+                  }}
+                  className="w-9 h-9 rounded-full object-cover ring-2 ring-white/50 shrink-0 bg-white"
+                />
+              ) : (
+                <div className="w-9 h-9 rounded-md bg-white text-[#1155CC] font-extrabold text-xs flex items-center justify-center shrink-0 shadow-2xs">
+                  {initials}
+                </div>
+              )}
               <div className="min-w-0 flex-1">
                 <h2 className="font-bold text-[15px] leading-tight truncate text-white">
                   {displayName}

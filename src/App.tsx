@@ -40,9 +40,12 @@ import {
   saveSidebarCookie,
 } from './shared/utils/cookies';
 import {
+  MatchedUserProfile,
   RemoteUserNotification,
+  fetchProfilesByPhones,
   fetchUserNotifications,
   markAllRemoteNotificationsRead,
+  normalizePhoneLast10,
   sendUserNotification,
   subscribeUserNotifications,
 } from './shared/lib/userNotificationService';
@@ -371,6 +374,31 @@ export function App() {
       showFloatingToast(incoming);
     });
   }, [auth.currentUser?.phoneNumber, currentUserId, language, showFloatingToast]);
+
+  // Cache matched Ugharani Gmail profile photos by customer phone number
+  const [matchedProfilesMap, setMatchedProfilesMap] = useState<Map<string, MatchedUserProfile>>(
+    () => new Map()
+  );
+  const customerPhonesSignature = useMemo(() => {
+    const keys = customersHook.customers
+      .map(c => normalizePhoneLast10(c.whatsappNumber))
+      .filter(Boolean);
+    return Array.from(new Set(keys)).sort().join(',');
+  }, [customersHook.customers]);
+
+  useEffect(() => {
+    if (!customerPhonesSignature) return;
+    let cancelled = false;
+    const phones = customerPhonesSignature.split(',');
+    fetchProfilesByPhones(phones).then(map => {
+      if (!cancelled) {
+        setMatchedProfilesMap(map);
+      }
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [customerPhonesSignature]);
 
   // Keep database updates from other devices synced silently in the background (no popup/banner)
   useEffect(() => {
@@ -1185,6 +1213,7 @@ export function App() {
                                 balance={balance}
                                 language={language}
                                 variant="row"
+                                matchedProfile={matchedProfilesMap.get(normalizePhoneLast10(customer.whatsappNumber))}
                                 onClick={() => setSelectedCustomerForDetail(customer)}
                               />
                             );
@@ -1203,6 +1232,7 @@ export function App() {
                               balance={balance}
                               language={language}
                               variant="card"
+                              matchedProfile={matchedProfilesMap.get(normalizePhoneLast10(customer.whatsappNumber))}
                               onClick={() => setSelectedCustomerForDetail(customer)}
                             />
                           );
@@ -1563,6 +1593,9 @@ export function App() {
           dues={duesHook.allDues.filter(d => d.customerId === selectedCustomerForDetail.id)}
           balance={customersHook.customerBalances.get(selectedCustomerForDetail.id) || 0}
           merchant={currentUser}
+          matchedProfile={matchedProfilesMap.get(
+            normalizePhoneLast10(selectedCustomerForDetail.whatsappNumber)
+          )}
           language={language}
           onClose={() => setSelectedCustomerForDetail(null)}
           onAddDue={formData => {

@@ -3,12 +3,14 @@ import { CustomerEntity } from '../../../shared/types';
 import { Phone, MessageCircle, ChevronRight } from 'lucide-react';
 import { formatPartyName, formatNotes, AppLanguage } from '../../../shared/utils/localeStrings';
 import { CountUp } from '../../../shared/components/CountUp';
+import { MatchedUserProfile } from '../../../shared/lib/userNotificationService';
 
 interface CustomerCardProps {
   customer: CustomerEntity;
   balance: number;
   language?: AppLanguage;
   variant?: 'card' | 'row';
+  matchedProfile?: MatchedUserProfile;
   onClick: () => void;
 }
 
@@ -17,6 +19,7 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
   balance,
   language = 'gu',
   variant = 'card',
+  matchedProfile,
   onClick,
 }) => {
   const displayName = formatPartyName(customer.name, language);
@@ -134,17 +137,39 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
     >
       {/* Left: Crisp Avatar & Party Info */}
       <div className="flex items-center gap-3 min-w-0">
-        <div
-          className={`w-10 h-10 rounded-md flex items-center justify-center font-bold text-xs shrink-0 border ${
-            balance > 0
-              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
-              : balance < 0
-              ? 'bg-rose-50 text-rose-700 border-rose-200'
-              : 'bg-blue-50 text-[#1155CC] border-blue-200/80'
-          }`}
-        >
-          {initial}
-        </div>
+        {matchedProfile?.photoUrl ? (
+          <div className="relative w-10 h-10 shrink-0">
+            <img
+              src={matchedProfile.photoUrl}
+              referrerPolicy="no-referrer"
+              crossOrigin="anonymous"
+              alt={matchedProfile.businessName || matchedProfile.displayName}
+              onError={(e) => {
+                const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  matchedProfile.displayName || displayName
+                )}&background=1155cc&color=ffffff`;
+                if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+              }}
+              className="w-10 h-10 rounded-full object-cover border border-blue-200 bg-white"
+            />
+            <span
+              title={matchedProfile.businessName || matchedProfile.displayName}
+              className="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-[#1155CC] border-2 border-white"
+            />
+          </div>
+        ) : (
+          <div
+            className={`w-10 h-10 rounded-md flex items-center justify-center font-bold text-xs shrink-0 border ${
+              balance > 0
+                ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                : balance < 0
+                ? 'bg-rose-50 text-rose-700 border-rose-200'
+                : 'bg-blue-50 text-[#1155CC] border-blue-200/80'
+            }`}
+          >
+            {initial}
+          </div>
+        )}
         <div className="min-w-0">
           <div className="flex items-center gap-1.5 min-w-0">
             <h4 className="font-bold text-sm text-slate-900 truncate group-hover:text-[#1155CC] transition-colors">
