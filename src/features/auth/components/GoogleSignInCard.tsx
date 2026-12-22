@@ -189,7 +189,7 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
       </aside>
 
       {/* Right Full-Screen Open Auth Surface (Zero Cards / Zero Boxes) */}
-      <main className="relative flex flex-col justify-center px-6 py-10 sm:px-12 lg:px-16 xl:px-24 min-h-screen w-full">
+      <main className="relative flex flex-col justify-center px-6 py-6 sm:py-10 sm:px-12 lg:px-16 xl:px-24 min-h-screen w-full">
         {onClose && (
           <button
             type="button"
@@ -201,7 +201,7 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
           </button>
         )}
 
-        <div className="w-full max-w-md mx-auto space-y-8">
+        <div className="w-full max-w-md mx-auto space-y-5 sm:space-y-8">
           {/* Mobile Brand Header */}
           <div className="flex lg:hidden items-center gap-3">
             <div className="w-10 h-10 rounded-xl bg-[#1155CC] text-white font-black text-xl flex items-center justify-center">
@@ -372,7 +372,11 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
                   minLength={mode === 'signup' ? 6 : 1}
                   value={password}
                   onChange={e => setPassword(e.target.value)}
-                  placeholder={mode === 'signup' ? 'Min. 6 characters' : '••••••••'}
+                  placeholder={
+                    mode === 'signup'
+                      ? loc(language, 'ઓછામાં ઓછા 6 અક્ષર', 'कम से कम 6 अक्षर', 'Min. 6 characters')
+                      : '••••••••'
+                  }
                   autoComplete={mode === 'signin' ? 'current-password' : 'new-password'}
                   className="w-full h-11 pl-3.5 pr-10 rounded-lg border border-slate-300 bg-white text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-[#1155CC]/30 focus:border-[#1155CC] transition-all"
                 />
@@ -380,7 +384,11 @@ export const GoogleSignInCard: React.FC<GoogleSignInCardProps> = ({
                   type="button"
                   onClick={() => setShowPassword(prev => !prev)}
                   className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1"
-                  aria-label={showPassword ? 'Hide password' : 'Show password'}
+                  aria-label={
+                    showPassword
+                      ? loc(language, 'પાસવર્ડ છુપાવો', 'पासवर्ड छिपाएं', 'Hide password')
+                      : loc(language, 'પાસવર્ડ બતાવો', 'पासवर्ड दिखाएं', 'Show password')
+                  }
                 >
                   {showPassword ? <EyeOff size={16} /> : <Eye size={16} />}
                 </button>
