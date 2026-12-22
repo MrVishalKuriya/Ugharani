@@ -52,14 +52,18 @@ export async function fetchGooglePhoneNumber(accessToken: string): Promise<strin
         headers: { Authorization: `Bearer ${accessToken}` },
       }
     );
-    if (!res.ok) return undefined;
+    if (!res.ok) {
+      console.warn(`Google People API phoneNumbers fetch returned HTTP ${res.status}`);
+      return undefined;
+    }
     const data = await res.json();
     const list: Array<{ value?: string; canonicalForm?: string; metadata?: { primary?: boolean } }> =
       Array.isArray(data?.phoneNumbers) ? data.phoneNumbers : [];
     if (list.length === 0) return undefined;
     const primary = list.find(p => p?.metadata?.primary && (p.value || p.canonicalForm)) || list[0];
     return formatGooglePhoneNumber(primary?.value || primary?.canonicalForm);
-  } catch {
+  } catch (err) {
+    console.warn('Google People API phoneNumbers fetch error:', err);
     return undefined;
   }
 }
@@ -163,13 +167,7 @@ export function initGoogleIdentityServices(options: {
 
       // Display Google One-Tap floating prompt only when top-level & FedCM policy allows it
       if (options.autoPrompt !== false && canUseFedCmPrompt) {
-        google.accounts.id.prompt((notification: any) => {
-          if (notification.isNotDisplayed()) {
-            console.log('Google One-Tap is not displayed:', notification.getNotDisplayedReason());
-          } else if (notification.isSkippedMoment()) {
-            console.log('Google One-Tap skipped:', notification.getSkippedReason());
-          }
-        });
+        google.accounts.id.prompt(() => {});
       }
     } catch (err) {
       console.error('Google accounts.id.initialize error:', err);
@@ -208,6 +206,14 @@ export async function requestGoogleOAuthDirect(): Promise<{
       const client = google.accounts.oauth2.initTokenClient({
         client_id: GOOGLE_CLIENT_ID,
         scope: `https://www.googleapis.com/auth/userinfo.profile https://www.googleapis.com/auth/userinfo.email ${GOOGLE_PHONE_SCOPE}`,
+        include_granted_scopes: true,
+        error_callback: (err: any) => {
+          const msg =
+            err?.type === 'popup_closed'
+              ? 'Google લોગિન વિન્ડો બંધ થઈ ગઈ. કૃપા કરીને ફરી પ્રયાસ કરો.'
+              : err?.message || 'Google સાઇન-ઇન રદ થયું અથવા નિષ્ફળ ગયું.';
+          reject(new Error(msg));
+        },
         callback: async (tokenResponse: any) => {
           if (tokenResponse?.error) {
             return reject(new Error(tokenResponse.error_description || tokenResponse.error));
@@ -215,7 +221,7 @@ export async function requestGoogleOAuthDirect(): Promise<{
 
           if (tokenResponse?.access_token) {
             try {
-              // Fetch Google user profile & optional phone number in parallel
+              // Fetch Google user profile & linked phone number in parallel
               const [userInfoRes, googlePhone] = await Promise.all([
                 fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
                   headers: { Authorization: `Bearer ${tokenResponse.access_token}` },
@@ -252,18 +258,19 @@ export async function requestGoogleOAuthDirect(): Promise<{
         },
       });
 
-      client.requestAccessToken({ prompt: 'select_account' });
+      // Explicitly prompt account selection & consent so Google asks for phone number permission
+      client.requestAccessToken({ prompt: 'select_account consent' });
       return;
     }
 
-    // Option B: Direct Google OAuth 2.0 endpoint redirect
+    // Option B: Direct Google OAuth 2.0 endpoint redirect with explicit consent for phone scope
     const origin = window.location.origin;
     const scopeParam = encodeURIComponent(`openid email profile ${GOOGLE_PHONE_SCOPE}`);
     const authUrl = `https://accounts.google.com/o/oauth2/v2/auth?client_id=${encodeURIComponent(
       GOOGLE_CLIENT_ID
     )}&redirect_uri=${encodeURIComponent(
       origin
-    )}&response_type=token&scope=${scopeParam}&prompt=select_account`;
+    )}&response_type=token&scope=${scopeParam}&include_granted_scopes=true&prompt=select_account%20consent`;
 
     window.location.href = authUrl;
   });

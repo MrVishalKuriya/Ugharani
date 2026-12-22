@@ -28,13 +28,16 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
   const [type, setType] = useState<InvoiceType>('SALE');
   const [partyId, setPartyId] = useState(parties[0]?.id || '');
   const [invoiceNumber, setInvoiceNumber] = useState(`INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
-  const [invoiceDate, setInvoiceDate] = useState(new Date().toISOString().split('T')[0]);
+  const getLocalIso = (d: Date = new Date()) =>
+    `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+  const [invoiceDate, setInvoiceDate] = useState(() => getLocalIso());
   const [paymentTermsDays, setPaymentTermsDays] = useState(15);
   const [validationError, setValidationError] = useState<string | null>(null);
   const [dueDate, setDueDate] = useState(() => {
     const d = new Date();
     d.setDate(d.getDate() + 15);
-    return d.toISOString().split('T')[0];
+    return getLocalIso(d);
   });
   const [notes, setNotes] = useState('');
 
@@ -64,7 +67,7 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
       setType('SALE');
       setPartyId(parties[0]?.id || '');
       setInvoiceNumber(`INV-${new Date().getFullYear()}-${Math.floor(1000 + Math.random() * 9000)}`);
-      setInvoiceDate(new Date().toISOString().split('T')[0]);
+      setInvoiceDate(getLocalIso());
       setNotes('');
       setLineItems([
         {
@@ -79,14 +82,16 @@ export const CreateInvoiceModal: React.FC<CreateInvoiceModalProps> = ({
         },
       ]);
     }
-  }, [initialInvoice, isOpen, parties]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [initialInvoice, isOpen]);
 
   // Update due date when payment terms change
   const handleTermsChange = (days: number) => {
     setPaymentTermsDays(days);
-    const d = new Date(invoiceDate);
-    d.setDate(d.getDate() + days);
-    setDueDate(d.toISOString().split('T')[0]);
+    const base = invoiceDate ? new Date(`${invoiceDate}T00:00:00`) : new Date();
+    if (isNaN(base.getTime())) return;
+    base.setDate(base.getDate() + days);
+    setDueDate(getLocalIso(base));
   };
 
   // Close on Escape key

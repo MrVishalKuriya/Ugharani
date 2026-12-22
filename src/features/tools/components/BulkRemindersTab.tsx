@@ -27,7 +27,8 @@ export const BulkRemindersTab: React.FC<BulkRemindersTabProps> = ({
   const [sentIds, setSentIds] = useState<string[]>(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      return raw ? JSON.parse(raw) : [];
+      const parsed = raw ? JSON.parse(raw) : [];
+      return Array.isArray(parsed) ? parsed : [];
     } catch {
       return [];
     }
@@ -36,7 +37,8 @@ export const BulkRemindersTab: React.FC<BulkRemindersTabProps> = ({
   useEffect(() => {
     try {
       const raw = localStorage.getItem(storageKey);
-      setSentIds(raw ? JSON.parse(raw) : []);
+      const parsed = raw ? JSON.parse(raw) : [];
+      setSentIds(Array.isArray(parsed) ? parsed : []);
     } catch {
       setSentIds([]);
     }
@@ -82,7 +84,10 @@ export const BulkRemindersTab: React.FC<BulkRemindersTabProps> = ({
     const cleanPhone = (c.whatsappNumber || '').replace(/\D/g, '');
     const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
     const msg = buildMsg(formatPartyName(c.name, language), balance);
-    window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+    const targetUrl = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`
+      : `https://wa.me/?text=${encodeURIComponent(msg)}`;
+    window.open(targetUrl, '_blank', 'noopener,noreferrer');
     markSent(c.id);
   };
 

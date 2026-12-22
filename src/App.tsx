@@ -435,11 +435,8 @@ export function App() {
           <ShaderBackdrop interactive={true} />
           <div className="relative z-10">
             <GoogleSignInCard
-              onLoginWithCredential={auth.loginWithGoogleCredential}
               onLoginWithOAuth={auth.signInWithGoogleOAuth}
-              onLogin={(email, name) => auth.loginWithGoogle(email, name)}
-              onLoginWithPhone={(phone, name, business) => auth.loginWithPhone(phone, name, business)}
-              savedAccounts={auth.accounts}
+              language={language}
               isLoading={auth.isLoading}
               error={auth.authError}
               onClearError={auth.clearAuthError}
@@ -471,11 +468,8 @@ export function App() {
         {(isLoginModalOpen || Boolean(auth.authError)) && (
           <div className="fixed inset-0 z-50 overflow-y-auto">
             <GoogleSignInCard
-              onLoginWithCredential={auth.loginWithGoogleCredential}
               onLoginWithOAuth={auth.signInWithGoogleOAuth}
-              onLogin={(email, name) => auth.loginWithGoogle(email, name)}
-              onLoginWithPhone={(phone, name, business) => auth.loginWithPhone(phone, name, business)}
-              savedAccounts={auth.accounts}
+              language={language}
               isLoading={auth.isLoading}
               error={auth.authError}
               onClearError={auth.clearAuthError}

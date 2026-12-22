@@ -596,11 +596,11 @@ class LocalDatabase {
     const target = all.find(c => c.id === id);
     if (target && !skipCloudPush) {
       this.pushToRecycleBin({
-        id: `bin_cust_${id}_${Date.now()}`,
+        id: `bin_cust_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         userId: target.userId,
         kind: 'customer',
         deletedAt: new Date().toISOString(),
-        label: target.name,
+        label: target.name || 'Party',
         payload: target,
       });
     }
@@ -822,11 +822,11 @@ class LocalDatabase {
     const target = all.find(d => d.id === id);
     if (target && !skipCloudPush) {
       this.pushToRecycleBin({
-        id: `bin_due_${id}_${Date.now()}`,
+        id: `bin_due_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
         userId: target.userId,
         kind: 'due',
         deletedAt: new Date().toISOString(),
-        label: `${target.customerName} · ₹${target.amountInRupees.toLocaleString('en-IN')}`,
+        label: `${target.customerName || 'Party'} · ₹${(Number(target.amountInRupees) || 0).toLocaleString('en-IN')}`,
         payload: target,
       });
     }
@@ -868,11 +868,11 @@ class LocalDatabase {
   restoreRecycleBinItem(binId: string): boolean {
     const all = this.getAllRecycleBin();
     const target = all.find(item => item.id === binId);
-    if (!target) return false;
+    if (!target || !target.payload?.id) return false;
     if (target.kind === 'customer') {
-      this.saveCustomer(target.payload);
+      this.saveCustomer({ ...target.payload, userId: target.payload.userId || target.userId });
     } else if (target.kind === 'due') {
-      this.saveDue(target.payload);
+      this.saveDue({ ...target.payload, userId: target.payload.userId || target.userId });
     }
     this.saveAllRecycleBin(all.filter(item => item.id !== binId));
     return true;

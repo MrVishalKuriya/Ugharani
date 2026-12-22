@@ -89,15 +89,17 @@ export const RecycleBinTab: React.FC<RecycleBinTabProps> = ({ userId, language, 
                   <div className="min-w-0">
                     <span className="font-bold text-sm text-slate-900 block truncate">
                       {item.kind === 'customer'
-                        ? formatPartyName(item.payload.name, language)
-                        : `${formatPartyName(item.payload.customerName, language)} · ₹${item.payload.amountInRupees.toLocaleString('en-IN')}`}
+                        ? formatPartyName(item.payload?.name || '', language)
+                        : `${formatPartyName(item.payload?.customerName || '', language)} · ₹${(Number(item.payload?.amountInRupees) || 0).toLocaleString('en-IN')}`}
                     </span>
                     <span className="text-[11px] text-slate-500 block truncate">
                       {item.kind === 'customer'
                         ? loc(language, 'પાર્ટી', 'पार्टी', 'Party')
                         : loc(language, 'હિસાબ એન્ટ્રી', 'हिसाब एंट्री', 'Ledger Entry')}
                       {' · '}
-                      {new Date(item.deletedAt).toLocaleDateString()}
+                      {item.deletedAt && !isNaN(new Date(item.deletedAt).getTime())
+                        ? new Date(item.deletedAt).toLocaleDateString()
+                        : ''}
                     </span>
                   </div>
                 </div>

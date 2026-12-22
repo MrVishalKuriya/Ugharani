@@ -101,7 +101,13 @@ export function useCashbook(userId: string) {
 
   const stepDate = useCallback(
     (deltaDays: number) => {
-      const base = new Date(`${selectedDate}T00:00:00`);
+      const safeDate = selectedDate || getTodayIso();
+      const base = new Date(`${safeDate}T00:00:00`);
+      if (isNaN(base.getTime())) {
+        setSelectedDate(getTodayIso());
+        setDateRange('today');
+        return;
+      }
       base.setDate(base.getDate() + deltaDays);
       const y = base.getFullYear();
       const m = String(base.getMonth() + 1).padStart(2, '0');
@@ -122,6 +128,7 @@ export function useCashbook(userId: string) {
   }, []);
 
   const setCustomDate = useCallback((isoDate: string) => {
+    if (!isoDate) return;
     setSelectedDate(isoDate);
     if (isoDate === getTodayIso()) setDateRange('today');
     else if (isoDate === getYesterdayIso()) setDateRange('yesterday');

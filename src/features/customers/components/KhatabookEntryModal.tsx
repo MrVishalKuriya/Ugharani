@@ -6,6 +6,7 @@ import { ArrowLeft, Calendar, Check, FileText, Receipt, Calculator, Camera, X } 
 import { useToast } from '../../../shared/components/Toast';
 import { formatPartyName, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { evaluateAmountExpression } from '../../../shared/utils/safeMath';
+import { getLocalTodayDateStr } from '../../../shared/utils/notifications';
 
 interface KhatabookEntryModalProps {
   isOpen: boolean;
@@ -55,7 +56,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
   const [transactionType, setTransactionType] = useState<'GIVE' | 'GET'>(initialType);
   const [amount, setAmount] = useState<string>('');
   const [description, setDescription] = useState<string>('');
-  const [dueDate, setDueDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState<string>(() => getLocalTodayDateStr());
   const [billRef, setBillRef] = useState<string>('');
   const [paymentMode, setPaymentMode] = useState<'credit' | 'cash' | 'upi' | 'bank'>('credit');
   const [receiptImageUrl, setReceiptImageUrl] = useState<string | undefined>(undefined);
@@ -70,7 +71,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
     setBillRef('');
     setReceiptImageUrl(undefined);
     setIsCompressingPhoto(false);
-    setDueDate(new Date().toISOString().split('T')[0]);
+    setDueDate(getLocalTodayDateStr());
     setPaymentMode(initialType === 'GIVE' ? 'credit' : 'cash');
     setError(null);
   }, [initialType, isOpen]);
@@ -227,7 +228,7 @@ export const KhatabookEntryModal: React.FC<KhatabookEntryModalProps> = ({
       amountInRupees: Math.round(numAmount),
       transactionType,
       description: fullDesc,
-      dueDate: dueDate || new Date().toISOString().split('T')[0],
+      dueDate: dueDate || getLocalTodayDateStr(),
       receiptImageUrl,
     });
 

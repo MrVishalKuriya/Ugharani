@@ -30,7 +30,8 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
 
   const handleWhatsApp = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const cleanPhone = customer.whatsappNumber.replace(/\+/g, '').replace(/\s+/g, '');
+    const digits = (customer.whatsappNumber || '').replace(/\D/g, '');
+    const waPhone = digits.length === 10 ? `91${digits}` : digits;
     let message = '';
 
     if (language === 'gu') {
@@ -50,8 +51,10 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
           : `Hello ${displayName}, your ledger balance has been updated. Thank you!`;
     }
 
-    const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    const url = waPhone
+      ? `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(message)}`
+      : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Khatabook India Standard Color Semantics:

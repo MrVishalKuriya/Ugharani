@@ -349,14 +349,17 @@ export function useAuth() {
     const existingUsers = db.getUsers();
     const existing = existingUsers.find(a => a.email.toLowerCase() === email || a.id === deterministicId);
 
-    // Resolve phone from Supabase user metadata or Google People API when providerToken is present
-    let resolvedPhone =
-      existing?.phoneNumber ||
-      formatGooglePhoneNumber(user.phone) ||
-      formatGooglePhoneNumber(user.user_metadata?.phone_number) ||
-      formatGooglePhoneNumber(user.user_metadata?.phone);
-    if (!resolvedPhone && providerToken) {
+    // Prefer phone freshly returned by Google People API / metadata, then fall back to existing saved phone
+    let resolvedPhone: string | undefined;
+    if (providerToken) {
       resolvedPhone = await fetchGooglePhoneNumber(providerToken);
+    }
+    if (!resolvedPhone) {
+      resolvedPhone =
+        formatGooglePhoneNumber(user.phone) ||
+        formatGooglePhoneNumber(user.user_metadata?.phone_number) ||
+        formatGooglePhoneNumber(user.user_metadata?.phone) ||
+        existing?.phoneNumber;
     }
 
     // Auto-migrate local data from old ID to deterministic ID if needed
@@ -426,6 +429,8 @@ export function useAuth() {
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
         const accessToken = hashParams.get('access_token');
         if (accessToken) {
+          // Immediately remove token from URL bar for security
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
           Promise.all([
             fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
               headers: { Authorization: `Bearer ${accessToken}` },
@@ -529,7 +534,7 @@ export function useAuth() {
       const targetAccount: UserAccount = {
         id: deterministicId,
         email,
-        phoneNumber: existing?.phoneNumber || formatGooglePhoneNumber(payload.phoneNumber),
+        phoneNumber: formatGooglePhoneNumber(payload.phoneNumber) || existing?.phoneNumber,
         displayName,
         photoUrl,
         authProvider: 'GOOGLE',
@@ -571,8 +576,22 @@ export function useAuth() {
         return await loginWithGoogleCredential(payload);
       }
     } catch (directErr: any) {
+      const errMsg = String(directErr?.message || '');
+      const userDismissedOrDenied =
+        errMsg.includes('બંધ થઈ ગઈ') ||
+        errMsg.includes('access_denied') ||
+        errMsg.includes('popup_closed') ||
+        errMsg.includes('રદ');
+      if (userDismissedOrDenied) {
+        setAuthError(errMsg);
+        throw directErr;
+      }
+
       console.warn('Direct Google Token Client notice, checking Supabase fallback:', directErr);
       try {
+        if (!isSupabaseConfigured) {
+          throw directErr;
+        }
         const { data, error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {

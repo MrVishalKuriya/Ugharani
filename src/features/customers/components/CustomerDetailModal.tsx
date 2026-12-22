@@ -29,6 +29,7 @@ import { KhatabookStatementModal } from './KhatabookStatementModal';
 import { EditDueModal } from '../../dues/components/EditDueModal';
 import { formatPartyName, formatNotes, loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { computePartyLedger } from '../../../shared/utils/ledgerCalculations';
+import { getLocalTodayDateStr } from '../../../shared/utils/notifications';
 
 interface CustomerDetailModalProps {
   customer: CustomerEntity;
@@ -195,8 +196,11 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
 
   const handleSendWhatsAppReminder = (amount: number, dueRef?: string, dueDesc?: string) => {
     const message = constructWhatsAppMessage(amount, dueRef, dueDesc);
-    const url = `https://wa.me/${cleanPhone}?text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    const waPhone = cleanPhone.length === 10 ? `91${cleanPhone}` : cleanPhone;
+    const url = waPhone
+      ? `https://wa.me/${waPhone}?text=${encodeURIComponent(message)}`
+      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   const handleSendSmsReminder = () => {
@@ -219,17 +223,19 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
       amountInRupees: fallbackAmount,
       transactionType: 'GIVE',
       description: `${merchantName} Net Balance`,
-      dueDate: new Date().toISOString().split('T')[0],
+      dueDate: getLocalTodayDateStr(),
       status: 'pending',
       transactionRef: `BAL${Date.now().toString().slice(-6)}`,
-      createdAt: new Date().toISOString().split('T')[0],
+      createdAt: getLocalTodayDateStr(),
     };
     onOpenQr(syntheticDue);
   };
 
   const handleCopyMessage = (amount: number) => {
     const message = constructWhatsAppMessage(amount);
-    navigator.clipboard.writeText(message);
+    if (navigator?.clipboard?.writeText) {
+      navigator.clipboard.writeText(message).catch(() => {});
+    }
     setCopied(true);
     setTimeout(() => setCopied(false), 2000);
   };

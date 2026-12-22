@@ -16,7 +16,11 @@ function loadStock(userId: string): StockItem[] {
     const raw = localStorage.getItem(`${STORAGE_KEY_PREFIX}${userId || 'default'}`);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    if (!Array.isArray(parsed)) return [];
+    return parsed.filter(
+      (item: any): item is StockItem =>
+        Boolean(item) && typeof item.id === 'string' && typeof item.name === 'string'
+    );
   } catch {
     return [];
   }
@@ -110,13 +114,18 @@ export const StockBookTab: React.FC<StockBookTabProps> = ({ userId, language }) 
     persist(
       items.map(item =>
         item.id === id
-          ? { ...item, quantity: Math.max(0, item.quantity + delta), updatedAt: now }
+          ? {
+              ...item,
+              quantity: Math.max(0, Math.round((item.quantity + delta) * 100) / 100),
+              updatedAt: now,
+            }
           : item
       )
     );
   };
 
   const handleDelete = (id: string) => {
+    if (editingId === id) resetForm();
     persist(items.filter(item => item.id !== id));
   };
 

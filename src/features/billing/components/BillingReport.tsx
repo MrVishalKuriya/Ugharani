@@ -141,7 +141,8 @@ export const BillingReport: React.FC<BillingReportProps> = ({
     let csv = 'ID,Party Name,Phone,Type,Amount (INR),Due Date,Status,Ref\n';
     dues.forEach(d => {
       const safeName = (d.customerName || '').replace(/"/g, '""');
-      csv += `"${d.id}","${safeName}","${d.customerPhone}","${d.transactionType}",${d.amountInRupees},"${d.dueDate}","${d.status}","${d.transactionRef}"\n`;
+      const safeAmt = Number(d.amountInRupees) || 0;
+      csv += `"${d.id}","${safeName}","${d.customerPhone || ''}","${d.transactionType}",${safeAmt},"${d.dueDate || ''}","${d.status}","${d.transactionRef || ''}"\n`;
     });
 
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
@@ -183,7 +184,7 @@ export const BillingReport: React.FC<BillingReportProps> = ({
       .map(d => {
         const vchDate = toTallyDate(d.dueDate || d.createdAt || todayIso);
         const vchType = d.transactionType === 'GIVE' ? 'Sales' : 'Purchase';
-        const amt = d.amountInRupees.toFixed(2);
+        const amt = (Number(d.amountInRupees) || 0).toFixed(2);
         const party = escapeXml(d.customerName || 'Party');
         const narration = escapeXml(`${d.description || 'Khata entry'} | Ref: ${d.transactionRef} | Status: ${d.status}`);
         return `          <TALLYMESSAGE xmlns:UDF="TallyUDF">
@@ -211,7 +212,7 @@ export const BillingReport: React.FC<BillingReportProps> = ({
     const paymentNodes = payments
       .map(p => {
         const vchDate = toTallyDate(p.date || p.createdAt || todayIso);
-        const amt = p.amountRupees.toFixed(2);
+        const amt = (Number(p.amountRupees) || 0).toFixed(2);
         const party = escapeXml(p.customerName || 'Party');
         const isPaymentOut = p.type === 'PAYMENT';
         const vchType = isPaymentOut ? 'Payment' : 'Receipt';
@@ -296,9 +297,9 @@ ${paymentNodes}
         ? `नमस्ते ${partyName},\n${biz} की ओर से बकाया व ब्याज विवरण:\n• मूल राशि: ₹${row.principal.toLocaleString('en-IN')}\n• विलंब दिन: ${row.overdueDays} दिन\n• ब्याज (${annualRate}% वार्षिक): ₹${row.interest.toLocaleString('en-IN')}\n• कुल देय राशि: ₹${row.totalRecoverable.toLocaleString('en-IN')}\nकृपया शीघ्र भुगतान करें।`
         : `Hello ${partyName},\nPending balance & late-fee notice from ${biz}:\n• Principal: ₹${row.principal.toLocaleString('en-IN')}\n• Overdue: ${row.overdueDays} day(s)\n• Interest (${annualRate}% p.a.): ₹${row.interest.toLocaleString('en-IN')}\n• Total Recoverable: ₹${row.totalRecoverable.toLocaleString('en-IN')}\nPlease arrange payment at the earliest.`;
     if (waPhone) {
-      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank');
+      window.open(`https://wa.me/${waPhone}?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     } else {
-      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank');
+      window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank', 'noopener,noreferrer');
     }
   };
 

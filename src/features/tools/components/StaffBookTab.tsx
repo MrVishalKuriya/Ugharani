@@ -91,6 +91,7 @@ export const StaffBookTab: React.FC<StaffBookTabProps> = ({ userId, language }) 
   };
 
   const handleDeleteStaff = (id: string) => {
+    if (advanceTargetId === id) setAdvanceTargetId(null);
     const nextStaff = staff.filter(m => m.id !== id);
     const nextAtt = attendance.filter(a => a.staffId !== id);
     const nextAdv = advances.filter(a => a.staffId !== id);
@@ -125,7 +126,7 @@ export const StaffBookTab: React.FC<StaffBookTabProps> = ({ userId, language }) 
     const amt = Number(advanceAmt);
     if (!advanceTargetId || !amt || amt <= 0) return;
     const rec: StaffAdvanceRecord = {
-      id: `adv_${Date.now()}`,
+      id: `adv_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
       userId,
       staffId: advanceTargetId,
       amount: Math.round(amt),
@@ -141,27 +142,36 @@ export const StaffBookTab: React.FC<StaffBookTabProps> = ({ userId, language }) 
     setAdvanceNote('');
   };
 
+  const handleDeleteAdvance = (advId: string) => {
+    const next = advances.filter(a => a.id !== advId);
+    setAdvances(next);
+    saveJson(`${ADV_KEY}${userId}`, next);
+  };
+
   const summary = useMemo(() => {
     let totalMonthlyPayroll = 0;
     let totalEarnedMonth = 0;
     let totalAdvanceMonth = 0;
+    let totalNetPayable = 0;
 
     staff.forEach(m => {
       totalMonthlyPayroll += m.monthlySalary;
       const monthAtt = attendance.filter(a => a.staffId === m.id && a.date.startsWith(activeMonth));
       const effDays = monthAtt.reduce((s, a) => s + (a.status === 'P' ? 1 : a.status === 'H' ? 0.5 : 0), 0);
-      totalEarnedMonth += Math.round((m.monthlySalary / 30) * effDays);
+      const earned = Math.round((m.monthlySalary / 30) * effDays);
       const monthAdv = advances
         .filter(a => a.staffId === m.id && a.date.startsWith(activeMonth))
         .reduce((s, a) => s + a.amount, 0);
+      totalEarnedMonth += earned;
       totalAdvanceMonth += monthAdv;
+      totalNetPayable += Math.max(0, earned - monthAdv);
     });
 
     return {
       totalMonthlyPayroll,
       totalEarnedMonth,
       totalAdvanceMonth,
-      netPayable: Math.max(0, totalEarnedMonth - totalAdvanceMonth),
+      netPayable: totalNetPayable,
     };
   }, [staff, attendance, advances, activeMonth]);
 
@@ -207,7 +217,9 @@ export const StaffBookTab: React.FC<StaffBookTabProps> = ({ userId, language }) 
           <input
             type="date"
             value={selectedDate}
-            onChange={e => setSelectedDate(e.target.value)}
+            onChange={e => {
+              if (e.target.value) setSelectedDate(e.target.value);
+            }}
             className="text-xs font-bold text-slate-900 bg-transparent focus:outline-none tabular-nums"
           />
         </div>
@@ -389,35 +401,62 @@ export const StaffBookTab: React.FC<StaffBookTabProps> = ({ userId, language }) 
                     </div>
                   </div>
 
-                  {/* Quick Advance Entry Bar */}
+                  {/* Quick Advance Entry Bar + Monthly Advances List */}
                   {advanceTargetId === member.id && (
-                    <form
-                      onSubmit={handleAddAdvance}
-                      className="flex flex-wrap items-center gap-2 pt-2 border-t border-slate-100"
-                    >
-                      <input
-                        type="number"
-                        min={1}
-                        required
-                        value={advanceAmt}
-                        onChange={e => setAdvanceAmt(e.target.value)}
-                        placeholder="₹ Amount"
-                        className="w-28 px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
-                      />
-                      <input
-                        type="text"
-                        value={advanceNote}
-                        onChange={e => setAdvanceNote(e.target.value)}
-                        placeholder={loc(language, 'નોંધ (વૈકલ્પિક)', 'नोट (वैकल्पिक)', 'Note (optional)')}
-                        className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
-                      />
-                      <button
-                        type="submit"
-                        className="px-3 py-1.5 rounded-md bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-bold"
+                    <div className="pt-2 border-t border-slate-100 space-y-2">
+                      <form
+                        onSubmit={handleAddAdvance}
+                        className="flex flex-wrap items-center gap-2"
                       >
-                        {loc(language, 'ઉપાડ નોંધો', 'जोड़ें', 'Save')}
-                      </button>
-                    </form>
+                        <input
+                          type="number"
+                          min={1}
+                          required
+                          value={advanceAmt}
+                          onChange={e => setAdvanceAmt(e.target.value)}
+                          placeholder="₹ Amount"
+                          className="w-28 px-2.5 py-1.5 rounded-md border border-slate-300 text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                        />
+                        <input
+                          type="text"
+                          value={advanceNote}
+                          onChange={e => setAdvanceNote(e.target.value)}
+                          placeholder={loc(language, 'નોંધ (વૈકલ્પિક)', 'नोट (वैकल्पिक)', 'Note (optional)')}
+                          className="flex-1 min-w-[120px] px-2.5 py-1.5 rounded-md border border-slate-300 text-xs focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                        />
+                        <button
+                          type="submit"
+                          className="px-3 py-1.5 rounded-md bg-[#1155CC] hover:bg-blue-700 text-white text-xs font-bold"
+                        >
+                          {loc(language, 'ઉપાડ નોંધો', 'जोड़ें', 'Save')}
+                        </button>
+                      </form>
+
+                      {advances.filter(a => a.staffId === member.id && a.date.startsWith(activeMonth)).length > 0 && (
+                        <div className="space-y-1">
+                          {advances
+                            .filter(a => a.staffId === member.id && a.date.startsWith(activeMonth))
+                            .map(adv => (
+                              <div
+                                key={adv.id}
+                                className="flex items-center justify-between gap-2 px-2.5 py-1.5 rounded bg-slate-50 border border-slate-200/70 text-[11px]"
+                              >
+                                <span className="text-slate-700 truncate">
+                                  <strong className="tabular-nums">₹{adv.amount.toLocaleString('en-IN')}</strong> · {adv.date} · {adv.note}
+                                </span>
+                                <button
+                                  type="button"
+                                  onClick={() => handleDeleteAdvance(adv.id)}
+                                  className="text-slate-400 hover:text-rose-600 p-0.5 shrink-0"
+                                  title={loc(language, 'કાઢો', 'हटाएं', 'Delete advance')}
+                                >
+                                  <Trash2 className="w-3 h-3" />
+                                </button>
+                              </div>
+                            ))}
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               );
