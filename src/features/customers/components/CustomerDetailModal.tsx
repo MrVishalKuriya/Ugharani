@@ -95,7 +95,8 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
   const [previewReceiptUrl, setPreviewReceiptUrl] = useState<string | null>(null);
 
   const displayName = formatPartyName(customer.name, language);
-  const displayNotes = formatNotes(customer.notes, language);
+  const rawNotes = formatNotes(customer.notes, language);
+  const displayNotes = rawNotes && rawNotes.trim() !== '-' ? rawNotes.trim() : '';
   const initials = (displayName || customer.name || 'P').trim().slice(0, 2).toUpperCase();
   const cleanPhone = customer.whatsappNumber.replace(/[^0-9]/g, '');
   const merchantName = merchant?.businessName || merchant?.displayName || 'વેપારી ખાતાવહી';
@@ -451,9 +452,9 @@ export const CustomerDetailModal: React.FC<CustomerDetailModalProps> = ({
             </div>
 
             {/* Credit Limit Utilization Bar & Over-Limit Alert */}
-            {customer.creditLimit && customer.creditLimit > 0 && effectiveBalance > 0 && (
+            {(customer.creditLimit ?? 0) > 0 && effectiveBalance > 0 && (
               (() => {
-                const limit = customer.creditLimit;
+                const limit = customer.creditLimit ?? 0;
                 const pct = Math.min(100, Math.round((effectiveBalance / limit) * 100));
                 const isOver = effectiveBalance > limit;
                 const isHigh = !isOver && pct >= 80;

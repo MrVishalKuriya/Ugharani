@@ -20,7 +20,11 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
   onClick,
 }) => {
   const displayName = formatPartyName(customer.name, language);
-  const displayNotes = formatNotes(customer.notes, language);
+  const rawNotes = formatNotes(customer.notes, language);
+  const cleanNotes = rawNotes && rawNotes.trim() !== '-' ? rawNotes.trim() : '';
+  const rawPhone = (customer.whatsappNumber || '').trim();
+  const cleanPhoneDisplay = rawPhone && rawPhone !== '-' && !/^0+$/.test(rawPhone.replace(/\D/g, '')) ? rawPhone : '';
+  const subtitleParts = [cleanPhoneDisplay, cleanNotes].filter(Boolean);
   const initial = displayName.slice(0, 2).toUpperCase();
 
   const handleCall = (e: React.MouseEvent) => {
@@ -146,7 +150,7 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
             <h4 className="font-bold text-sm text-slate-900 truncate group-hover:text-[#1155CC] transition-colors">
               {displayName}
             </h4>
-            {customer.creditLimit && customer.creditLimit > 0 && balance > customer.creditLimit && (
+            {(customer.creditLimit ?? 0) > 0 && balance > (customer.creditLimit ?? 0) && (
               <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold whitespace-nowrap shrink-0">
                 {language === 'gu'
                   ? 'લિમિટ પાર'
@@ -156,10 +160,11 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-500 truncate tabular-nums">
-            {customer.whatsappNumber}
-            {displayNotes ? ` · ${displayNotes}` : ''}
-          </p>
+          {subtitleParts.length > 0 && (
+            <p className="text-xs text-slate-500 truncate tabular-nums mt-0.5">
+              {subtitleParts.join(' · ')}
+            </p>
+          )}
         </div>
       </div>
 
