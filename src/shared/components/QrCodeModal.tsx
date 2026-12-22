@@ -30,11 +30,9 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
 
   const resolvedVpa = (merchant.upiVpa || merchant.upiId || '').trim();
   const displayVpa = resolvedVpa || 'merchant@okaxis';
-  const emailHandle = (merchant.email || '').split('@')[0].replace(/[^a-zA-Z0-9]/g, '').toLowerCase();
   const isPlaceholderVpa =
     !resolvedVpa ||
-    resolvedVpa.toLowerCase() === 'merchant@okaxis' ||
-    (Boolean(emailHandle) && resolvedVpa.toLowerCase() === `${emailHandle}@okhdfcbank`);
+    resolvedVpa.toLowerCase() === 'merchant@okaxis';
 
   const upiPayload = buildUpiUri({
     payeeVpa: displayVpa,
@@ -50,8 +48,17 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
 
     try {
       const writer = new BrowserQRCodeSvgWriter();
-      const svgElement = writer.write(upiPayload, 260, 260);
-      svgElement.setAttribute('class', 'w-full h-full bg-white');
+      const qrSize = 260;
+      const svgElement = writer.write(upiPayload, qrSize, qrSize);
+      // Add explicit viewBox and remove fixed pixel width/height so the QR
+      // never clips and stays dead-center at any screen size.
+      const existingW = svgElement.getAttribute('width') || String(qrSize);
+      const existingH = svgElement.getAttribute('height') || String(qrSize);
+      svgElement.setAttribute('viewBox', `0 0 ${existingW} ${existingH}`);
+      svgElement.setAttribute('preserveAspectRatio', 'xMidYMid meet');
+      svgElement.removeAttribute('width');
+      svgElement.removeAttribute('height');
+      svgElement.setAttribute('class', 'w-full h-full block bg-white');
       svgElement.style.backgroundColor = '#ffffff';
       svgElement.setAttribute('shape-rendering', 'crispEdges');
       containerRef.current.innerHTML = '';
@@ -143,7 +150,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
           )}
 
           {/* QR Code Container with crisp white quiet zone for reliable scanning */}
-          <div className="p-4 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-64 h-64">
+          <div className="p-3 bg-white rounded-2xl border-2 border-slate-200 shadow-inner flex items-center justify-center w-60 h-60 sm:w-64 sm:h-64 shrink-0 overflow-hidden">
             <div ref={containerRef} className="w-full h-full flex items-center justify-center bg-white" />
           </div>
 
