@@ -10,6 +10,7 @@ import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
 import { BusinessCardModal } from './features/settings/components/BusinessCardModal';
 import { CashbookScreen } from './features/cashbook';
+import { useCashbook } from './features/cashbook/hooks/useCashbook';
 import { BusinessToolsScreen } from './features/tools';
 import {
   TopNavbar,
@@ -129,6 +130,7 @@ export function App() {
   const duesHook = useDues(currentUserId);
   const customersHook = useCustomers(currentUserId, duesHook.allDues);
   const paymentsHook = usePayments(currentUserId);
+  const cashbookHook = useCashbook(currentUserId);
 
   // Khatabook Notifications & Cross-User Real-Time Alerts State
   const [isNotificationsOpen, setIsNotificationsOpen] = useState(false);
@@ -276,6 +278,7 @@ export function App() {
       duesHook.refreshDues();
       customersHook.refreshCustomers();
       paymentsHook.refreshPayments();
+      cashbookHook.refreshCashbook();
     });
   }, [currentUserId, showFloatingToast]);
 
@@ -403,6 +406,7 @@ export function App() {
       duesHook.refreshDues();
       customersHook.refreshCustomers();
       paymentsHook.refreshPayments();
+      cashbookHook.refreshCashbook();
     }
   }, [auth.syncTick]);
 
@@ -746,6 +750,8 @@ export function App() {
                     language={language}
                     onViewDues={type => duesHook.setFilter(type)}
                     onOpenReports={() => navigate('/billing')}
+                    cashbookSummary={cashbookHook.summary}
+                    onOpenCashbook={() => navigate('/cashbook')}
                   />
 
                   {/* Authentic Khatabook Compact 4-Action Quick Strip */}
