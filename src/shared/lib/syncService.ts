@@ -275,6 +275,46 @@ export function getDeterministicUserId(email: string): string {
   return `usr_g_${cleanEmail}`;
 }
 
+// =========================================================================
+// STRICT DEMO & PHONE-ONLY ACCOUNT FILTERING (Single Source of Truth)
+// =========================================================================
+
+export const DEMO_USER_IDS = ['usr_demo_merchant', 'usr_client_new'] as const;
+export const DEMO_EMAILS = ['demo.merchant@ugharani.app'] as const;
+export const DEMO_RECORD_PREFIXES = ['cust_0', 'due_0', 'inv_0', 'pay_0', 'BILL-2026', 'INV-2026'] as const;
+
+export function isDemoOrPhoneUserId(userId?: string | null): boolean {
+  if (!userId) return false;
+  const id = String(userId).trim();
+  if ((DEMO_USER_IDS as readonly string[]).includes(id)) return true;
+  if (id.startsWith('usr_g_phone_')) return true;
+  return false;
+}
+
+export function isDemoOrPhoneEmail(email?: string | null): boolean {
+  if (!email) return false;
+  const clean = String(email).trim().toLowerCase();
+  if ((DEMO_EMAILS as readonly string[]).includes(clean)) return true;
+  if (clean.endsWith('@phone.ugharani.app')) return true;
+  return false;
+}
+
+export function isDemoRecordId(id?: string | null): boolean {
+  if (!id) return false;
+  const clean = String(id).trim();
+  return DEMO_RECORD_PREFIXES.some(prefix => clean.startsWith(prefix));
+}
+
+export function isDemoOrPhoneAccount(
+  account?: { id?: string | null; email?: string | null; authProvider?: string | null } | null
+): boolean {
+  if (!account) return false;
+  if (account.authProvider === 'DEMO' || account.authProvider === 'PHONE') return true;
+  if (isDemoOrPhoneUserId(account.id)) return true;
+  if (isDemoOrPhoneEmail(account.email)) return true;
+  return false;
+}
+
 export class CloudSyncService {
   private static instance: CloudSyncService;
   private listeners: ((state: SyncState) => void)[] = [];
@@ -513,7 +553,7 @@ export class CloudSyncService {
   }
 
   public async ensureProfileExists(userId: string): Promise<boolean> {
-    if (!userId || !isSupabaseConfigured) return false;
+    if (!userId || !isSupabaseConfigured || isDemoOrPhoneUserId(userId)) return false;
     if (this.ensuredProfiles.has(userId)) return true;
 
     let userAccount: UserAccount | undefined;
@@ -538,12 +578,12 @@ export class CloudSyncService {
       upi_vpa: userAccount?.upiVpa || userAccount?.upiId || 'merchant@upi',
       photo_url: userAccount?.photoUrl || null,
       is_pro: Boolean(userAccount?.isPro),
-      pro_plan_tier: userAccount?.planTier || (userAccount?.isPro ? 'PRO' : 'STARTER'),
+      pro_plan_tier: userAccount?.isPro ? 'PRO' : (userAccount?.planTier || 'STARTER'),
       updated_at: new Date().toISOString(),
     };
 
     try {
-      const { error } = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id', ignoreDuplicates: true });
+      const { error } = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
       if (!error) {
         this.ensuredProfiles.add(userId);
         if (userAccount?.phoneNumber) {
@@ -601,7 +641,7 @@ export class CloudSyncService {
   // =========================================================================
 
   public async syncProfile(user: UserAccount): Promise<Partial<UserAccount> | null> {
-    if (!user || !user.id || !isSupabaseConfigured) return null;
+    if (!user || !user.id || !isSupabaseConfigured || isDemoOrPhoneAccount(user)) return null;
     if (this.activeProfilePromise) return this.activeProfilePromise;
 
     this.activeProfilePromise = (async () => {
@@ -642,7 +682,7 @@ export class CloudSyncService {
         }
 
         const isPro = Boolean(user.isPro || existingProfile?.is_pro);
-        const planTier = user.planTier || existingProfile?.pro_plan_tier || (isPro ? 'PRO' : 'STARTER');
+        const planTier = isPro ? 'PRO' : (user.planTier || existingProfile?.pro_plan_tier || 'STARTER');
         const proCode = user.proCode || existingProfile?.pro_code_used;
         const proActivatedAt = user.proActivatedAt || existingProfile?.pro_activated_at;
         const resolvedPhone = user.phoneNumber || existingProfile?.phone_number || metaPhone || undefined;
@@ -674,17 +714,17 @@ export class CloudSyncService {
         if (this.profileHasPhoneColumn !== false && resolvedPhone) {
           const res = await supabase
             .from('profiles')
-            .upsert({ ...basePayload, phone_number: resolvedPhone }, { onConflict: 'id', ignoreDuplicates: true });
+            .upsert({ ...basePayload, phone_number: resolvedPhone }, { onConflict: 'id' });
           upsertError = res.error;
           if (upsertError && this.isMissingColumnError(upsertError, 'phone_number')) {
             this.profileHasPhoneColumn = false;
-            const retryRes = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id', ignoreDuplicates: true });
+            const retryRes = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
             upsertError = retryRes.error;
           } else if (!upsertError) {
             this.profileHasPhoneColumn = true;
           }
         } else {
-          const res = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id', ignoreDuplicates: true });
+          const res = await supabase.from('profiles').upsert(basePayload, { onConflict: 'id' });
           upsertError = res.error;
         }
 
@@ -723,7 +763,7 @@ export class CloudSyncService {
   // =========================================================================
 
   public async pullAllData(userId: string) {
-    if (!userId) return null;
+    if (!userId || isDemoOrPhoneUserId(userId)) return null;
     if (!this.checkCircuitBreaker()) return null;
 
     if (this.activePullPromise) return this.activePullPromise;
@@ -761,9 +801,15 @@ export class CloudSyncService {
           }
         }
 
-        const customers: CustomerEntity[] = (custRes.data || []).map(mapSupabaseCustomer);
-        const invoices: InvoiceEntity[] = (invRes.data || []).map(mapSupabaseInvoice);
-        const dues: DueEntity[] = (duesRes.data || []).map(mapSupabaseDue);
+        const customers: CustomerEntity[] = (custRes.data || [])
+          .filter((r: any) => !isDemoRecordId(r.id) && !isDemoOrPhoneUserId(r.user_id))
+          .map(mapSupabaseCustomer);
+        const invoices: InvoiceEntity[] = (invRes.data || [])
+          .filter((r: any) => !isDemoRecordId(r.id) && !isDemoOrPhoneUserId(r.user_id))
+          .map(mapSupabaseInvoice);
+        const dues: DueEntity[] = (duesRes.data || [])
+          .filter((r: any) => !isDemoRecordId(r.id) && !isDemoOrPhoneUserId(r.user_id))
+          .map(mapSupabaseDue);
 
         const rawPayments = payRes.data || [];
         const payments: PaymentRecordEntity[] = [];
@@ -1388,7 +1434,7 @@ export class CloudSyncService {
     payments: PaymentRecordEntity[],
     cashbook: CashbookEntry[] = []
   ) {
-    if (!userId) return false;
+    if (!userId || isDemoOrPhoneUserId(userId)) return false;
     if (!this.checkCircuitBreaker()) return false;
 
     if (this.activePushPromise) return this.activePushPromise;

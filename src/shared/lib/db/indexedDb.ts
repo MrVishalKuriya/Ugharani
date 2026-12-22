@@ -7,7 +7,14 @@ import {
   RecycleBinItem,
   UserAccount,
 } from '../../types';
-import { syncService, generateUuid } from '../syncService';
+import {
+  syncService,
+  generateUuid,
+  isDemoOrPhoneUserId,
+  isDemoOrPhoneEmail,
+  isDemoRecordId,
+  isDemoOrPhoneAccount,
+} from '../syncService';
 
 // All mock/demo data completely removed - Cloud database & real user input are single source of truth
 export const DEMO_ACCOUNTS: UserAccount[] = [];
@@ -47,18 +54,17 @@ const IDB_NAME = 'ugharani_idb_v2';
 const IDB_STORE = 'kv_store';
 const BROADCAST_CHANNEL_NAME = 'ugharani_db_sync_v1';
 
-// Auto-scrub any legacy demo records from localStorage on load
+// Auto-scrub any legacy demo or phone-only records from localStorage on load
 if (typeof window !== 'undefined' && window.localStorage) {
   try {
-    const demoUsers = ['usr_demo_merchant', 'usr_client_new'];
-    const demoPrefixes = ['cust_0', 'due_0', 'inv_0', 'pay_0', 'BILL-2026', 'INV-2026'];
-
-    const filterOutDemo = (items: any[]) => {
+    const filterOutDemoAndPhone = (items: any[]) => {
       if (!Array.isArray(items)) return [];
       return items.filter((item: any) => {
         if (!item) return false;
-        if (demoUsers.includes(item.userId) || demoUsers.includes(item.id)) return false;
-        if (demoPrefixes.some(p => String(item.id).startsWith(p))) return false;
+        if (isDemoOrPhoneAccount(item)) return false;
+        if (isDemoOrPhoneUserId(item.userId) || isDemoOrPhoneUserId(item.id)) return false;
+        if (isDemoOrPhoneEmail(item.email)) return false;
+        if (isDemoRecordId(item.id)) return false;
         return true;
       });
     };
@@ -68,6 +74,7 @@ if (typeof window !== 'undefined' && window.localStorage) {
       STORAGE_KEYS.dues,
       STORAGE_KEYS.invoices,
       STORAGE_KEYS.payments,
+      STORAGE_KEYS.cashbook,
       STORAGE_KEYS.users,
     ];
 
@@ -75,7 +82,7 @@ if (typeof window !== 'undefined' && window.localStorage) {
       const raw = localStorage.getItem(key);
       if (raw) {
         const parsed = JSON.parse(raw);
-        const cleaned = filterOutDemo(parsed);
+        const cleaned = filterOutDemoAndPhone(parsed);
         if (Array.isArray(parsed) && cleaned.length !== parsed.length) {
           localStorage.setItem(key, JSON.stringify(cleaned));
         }
@@ -83,11 +90,11 @@ if (typeof window !== 'undefined' && window.localStorage) {
     });
 
     const cur = localStorage.getItem('ugharani_current_user_id');
-    if (cur && demoUsers.includes(cur)) {
+    if (cur && isDemoOrPhoneUserId(cur)) {
       localStorage.removeItem('ugharani_current_user_id');
     }
   } catch (e) {
-    console.warn('Demo purge notice:', e);
+    console.warn('Demo/phone purge notice:', e);
   }
 }
 
@@ -480,7 +487,12 @@ class LocalDatabase {
     }
   }
 
-  migrateDemoOrGuestData(toUserId: string): { migratedCustomers: number; migratedDues: number } {
+  migrateDemoOrGuestData(_toUserId: string): { migratedCustomers: number; migratedDues: number } {
+    // Strictly keep demo and phone-only data isolated — never merge into real user accounts
+    return { migratedCustomers: 0, migratedDues: 0 };
+  }
+
+  _legacyMigrateDisabled(toUserId: string): { migratedCustomers: number; migratedDues: number } {
     if (!toUserId) return { migratedCustomers: 0, migratedDues: 0 };
     if (toUserId.startsWith('usr_g_')) {
       return { migratedCustomers: 0, migratedDues: 0 };

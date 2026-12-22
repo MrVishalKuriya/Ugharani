@@ -22,7 +22,6 @@ interface AccountSwitcherModalProps {
   language?: AppLanguage;
   onSwitch: (account: UserAccount) => void;
   onAddAccount: (email: string, name: string, business: string) => void;
-  onAddPhoneAccount?: (phoneNumber: string, name: string, business: string) => void;
   onUpdateProfile?: (updated: Partial<UserAccount>) => void;
   onLoginWithOAuth?: () => Promise<any>;
   onSignOut: () => void;
@@ -37,7 +36,6 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
   language = 'gu',
   onSwitch,
   onAddAccount,
-  onAddPhoneAccount,
   onUpdateProfile,
   onLoginWithOAuth,
   onSignOut,
@@ -46,8 +44,6 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
 }) => {
   const toast = useToast();
   const [showAddForm, setShowAddForm] = useState(false);
-  const [addMode, setAddMode] = useState<'phone' | 'email'>('phone');
-  const [newPhone, setNewPhone] = useState('');
   const [newEmail, setNewEmail] = useState('');
   const [newName, setNewName] = useState('');
   const [newBusiness, setNewBusiness] = useState('');
@@ -133,40 +129,6 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
   const handleAddSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     setFormError(null);
-
-    if (addMode === 'phone') {
-      const digits = newPhone.replace(/\D/g, '');
-      if (digits.length !== 10) {
-        const msg = loc(
-          language,
-          'કૃપા કરીને 10 અંકનો માન્ય મોબાઇલ નંબર લખો',
-          'कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें',
-          'Please enter a valid 10-digit phone number'
-        );
-        setFormError(msg);
-        toast.error(msg);
-        return;
-      }
-
-      if (onAddPhoneAccount) {
-        onAddPhoneAccount(digits, newName.trim(), newBusiness.trim());
-      } else {
-        onAddAccount(`${digits}@phone.ugharani.app`, newName.trim(), newBusiness.trim());
-      }
-      toast.success(
-        loc(
-          language,
-          `+91 ${digits} ખાતું ઉમેરાયું!`,
-          `+91 ${digits} खाता जोड़ा गया!`,
-          `Account +91 ${digits} added!`
-        )
-      );
-      setShowAddForm(false);
-      setNewPhone('');
-      setNewName('');
-      setNewBusiness('');
-      return;
-    }
 
     const emailTrimmed = newEmail.trim();
     if (!emailTrimmed || !emailTrimmed.includes('@') || !emailTrimmed.includes('.')) {
@@ -433,7 +395,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
             </div>
           </div>
 
-          {/* Add Another Account (Phone Number or Email) */}
+          {/* Add Another Account (Email / Google Only — Phone-only signup removed) */}
           <div>
             {!showAddForm ? (
               <button
@@ -442,7 +404,7 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                 className="w-full min-h-[42px] flex items-center justify-center gap-1.5 px-4 rounded-md border border-dashed border-slate-300 hover:border-[#1155CC] text-[#1155CC] text-xs font-bold transition-colors"
               >
                 <Plus size={15} />
-                <span>{loc(language, 'નવું વેપારી ખાતું ઉમેરો (ફોન નંબરથી)', 'नया खाता जोड़ें (फ़ोन नंबर से)', 'Add Merchant Account (Phone / Email)')}</span>
+                <span>{loc(language, 'નવું વેપારી ખાતું ઉમેરો (Email થી)', 'नया खाता जोड़ें (Email से)', 'Add Merchant Account (Email)')}</span>
               </button>
             ) : (
               <form
@@ -462,63 +424,19 @@ export const AccountSwitcherModal: React.FC<AccountSwitcherModalProps> = ({
                   </button>
                 </div>
 
-                <div className="grid grid-cols-2 gap-1 p-1 bg-slate-200/70 rounded-md">
-                  <button
-                    type="button"
-                    onClick={() => setAddMode('phone')}
-                    className={`py-1.5 rounded-md text-[11px] font-bold transition-colors ${
-                      addMode === 'phone' ? 'bg-white text-[#1155CC]' : 'text-slate-600'
-                    }`}
-                  >
-                    {loc(language, 'મોબાઇલ નંબર', 'मोबाइल नंबर', 'Mobile Number')}
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setAddMode('email')}
-                    className={`py-1.5 rounded-md text-[11px] font-bold transition-colors ${
-                      addMode === 'email' ? 'bg-white text-[#1155CC]' : 'text-slate-600'
-                    }`}
-                  >
-                    Email ID
-                  </button>
+                <div>
+                  <label className="text-[11px] font-bold text-slate-600 block mb-1">
+                    Email ID *
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    value={newEmail}
+                    onChange={e => setNewEmail(e.target.value)}
+                    placeholder="merchant@gmail.com"
+                    className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+                  />
                 </div>
-
-                {addMode === 'phone' ? (
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      {loc(language, 'મોબાઇલ નંબર *', 'मोबाइल नंबर *', 'Mobile Number *')}
-                    </label>
-                    <div className="flex items-stretch">
-                      <span className="px-2.5 bg-slate-100 border border-r-0 border-slate-300 rounded-l-md flex items-center text-xs font-bold text-slate-700">
-                        +91
-                      </span>
-                      <input
-                        type="tel"
-                        inputMode="numeric"
-                        required
-                        maxLength={10}
-                        value={newPhone}
-                        onChange={e => setNewPhone(e.target.value.replace(/\D/g, '').slice(0, 10))}
-                        placeholder="9876543210"
-                        className="flex-1 px-3 py-2 rounded-r-md border border-slate-300 bg-white text-xs font-bold tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
-                      />
-                    </div>
-                  </div>
-                ) : (
-                  <div>
-                    <label className="text-[11px] font-bold text-slate-600 block mb-1">
-                      Email ID *
-                    </label>
-                    <input
-                      type="email"
-                      required
-                      value={newEmail}
-                      onChange={e => setNewEmail(e.target.value)}
-                      placeholder="merchant@gmail.com"
-                      className="w-full px-3 py-2 rounded-md border border-slate-300 bg-white text-xs focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
-                    />
-                  </div>
-                )}
 
                 <div className="grid grid-cols-2 gap-2">
                   <div>

@@ -667,72 +667,8 @@ export function useAuth() {
   };
 
   /**
-   * Khatabook-style Mobile Phone Number Login (+91)
+   * Phone-only account creation has been permanently removed to prevent data leaks.
    */
-  const loginWithPhone = (
-    rawPhone: string,
-    displayName?: string,
-    businessName?: string
-  ): UserAccount => {
-    db.createLocalSnapshotBackup();
-
-    const digitsOnly = rawPhone.replace(/\D/g, '');
-    const digits10 = digitsOnly.length >= 10 ? digitsOnly.slice(-10) : digitsOnly;
-    const formattedPhone = `+91 ${digits10.slice(0, 5)} ${digits10.slice(5)}`.trim();
-    const deterministicId = getDeterministicUserId(`phone:${digits10}`);
-
-    const existingUsers = db.getUsers();
-    const existing = existingUsers.find(a => {
-      const aDigits = (a.phoneNumber || '').replace(/\D/g, '').slice(-10);
-      return (digits10.length === 10 && aDigits === digits10) || a.id === deterministicId;
-    });
-
-    if (existing && existing.id !== deterministicId && existing.authProvider === 'PHONE') {
-      db.migrateUserData(existing.id, deterministicId);
-    }
-    if (currentUser && currentUser.id !== (existing?.id || deterministicId)) {
-      db.migrateUserData(currentUser.id, existing?.id || deterministicId);
-    }
-    db.migrateDemoOrGuestData(existing?.id || deterministicId);
-
-    if (existing) {
-      const refreshed: UserAccount = {
-        ...existing,
-        phoneNumber: formattedPhone,
-        displayName: displayName?.trim() ? displayName.trim() : existing.displayName,
-        businessName: businessName?.trim() ? businessName.trim() : existing.businessName,
-      };
-      const updatedList = existingUsers.map(u => (u.id === refreshed.id ? refreshed : u));
-      setAccounts(updatedList);
-      db.saveUsers(updatedList);
-      setCurrentUser(refreshed);
-      performCloudHydration(refreshed);
-      return refreshed;
-    }
-
-    const cleanName = displayName?.trim() || `Merchant ${digits10.slice(-4)}`;
-    const cleanBusiness = businessName?.trim() || `${cleanName} Khata`;
-    const newAccount: UserAccount = {
-      id: deterministicId,
-      email: `${digits10}@phone.ugharani.app`,
-      phoneNumber: formattedPhone,
-      displayName: cleanName,
-      photoUrl: `https://ui-avatars.com/api/?name=${encodeURIComponent(cleanName)}&background=1155cc&color=fff`,
-      authProvider: 'PHONE',
-      businessName: cleanBusiness,
-      upiId: `${digits10}@upi`,
-      upiVpa: `${digits10}@upi`,
-      isPro: false,
-      planTier: 'STARTER',
-    };
-
-    const updated = [...existingUsers, newAccount];
-    setAccounts(updated);
-    db.saveUsers(updated);
-    setCurrentUser(newAccount);
-    performCloudHydration(newAccount);
-    return newAccount;
-  };
 
   /**
    * Live update for current user profile (phone number, name, business name, UPI ID) without page reload
@@ -939,6 +875,83 @@ export function useAuth() {
     setAuthError(null);
   };
 
+  /**
+   * Email & Password Sign-In (supports iPhone / Safari / all devices)
+   */
+  const signInWithEmail = async (email: string, password: string) => {
+    setIsLoading(true);
+    setAuthError(null);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      if (!cleanEmail || !password) {
+        throw new Error('Please enter both email and password.');
+      }
+      if (!isSupabaseConfigured) {
+        throw new Error('Cloud authentication is not configured.');
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: cleanEmail,
+        password,
+      });
+      if (error) throw error;
+      if (data.user) {
+        await syncSupabaseUser(data.user);
+      }
+      return data;
+    } catch (err: any) {
+      const msg = err?.message || 'Sign in failed. Please check your credentials.';
+      setAuthError(msg);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
+  /**
+   * Email & Password Sign-Up (supports iPhone / Safari / all devices)
+   */
+  const signUpWithEmail = async (email: string, password: string, fullName?: string) => {
+    setIsLoading(true);
+    setAuthError(null);
+    try {
+      const cleanEmail = email.trim().toLowerCase();
+      const cleanName = fullName?.trim() || cleanEmail.split('@')[0];
+      if (!cleanEmail || !password) {
+        throw new Error('Please enter both email and password.');
+      }
+      if (password.length < 6) {
+        throw new Error('Password must be at least 6 characters.');
+      }
+      if (!isSupabaseConfigured) {
+        throw new Error('Cloud authentication is not configured.');
+      }
+      const { data, error } = await supabase.auth.signUp({
+        email: cleanEmail,
+        password,
+        options: {
+          data: {
+            full_name: cleanName,
+            name: cleanName,
+          },
+        },
+      });
+      if (error) throw error;
+      if (data.session && data.user) {
+        await syncSupabaseUser(data.user);
+      }
+      return {
+        ...data,
+        needsEmailConfirmation: Boolean(data.user && !data.session),
+      };
+    } catch (err: any) {
+      const msg = err?.message || 'Sign up failed. Please try again.';
+      setAuthError(msg);
+      throw err;
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   return {
     currentUser,
     accounts,
@@ -958,9 +971,10 @@ export function useAuth() {
     switchAccount,
     removeAccount,
     signInWithGoogleOAuth,
+    signInWithEmail,
+    signUpWithEmail,
     loginWithGoogleCredential,
     loginWithGoogle,
-    loginWithPhone,
     updateCurrentUserProfile,
     signOut,
     triggerCloudSync,

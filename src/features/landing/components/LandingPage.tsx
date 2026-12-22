@@ -61,10 +61,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({
   const handleAction = () => {
     if (isLoggedIn && onOpenApp) {
       onOpenApp();
-    } else if (onLoginWithOAuth) {
-      onLoginWithOAuth();
     } else if (onOpenLoginModal) {
       onOpenLoginModal();
+    } else if (onOpenApp) {
+      onOpenApp();
+    } else if (onLoginWithOAuth) {
+      onLoginWithOAuth();
     }
   };
 
@@ -108,9 +110,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </a>
           </nav>
 
-          {/* Right Header Actions */}
+          {/* Right Header Actions (Language Switcher Only — Primary CTA is centered in Hero) */}
           <div className="flex items-center gap-2 sm:gap-3">
-            {/* Language Switcher Dropdown / Buttons */}
             <div className="flex items-center p-1 bg-white/70 backdrop-blur-sm rounded-xl border border-slate-200">
               {(['gu', 'hi', 'en'] as const).map(l => (
                 <button
@@ -126,221 +127,185 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               ))}
             </div>
-
-            {/* Primary Action Button with Magnetic micro-interaction */}
-            <MagneticButton
-              onClick={handleAction}
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-700 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition-all"
-            >
-              {isLoggedIn ? (
-                <>
-                  <span>{language === 'gu' ? 'એપ ખોલો' : 'Open App'}</span>
-                  <ArrowRight size={15} />
-                </>
-              ) : (
-                <>
-                  <svg className="w-4 h-4" viewBox="0 0 24 24">
-                    <path
-                      fill="#fff"
-                      d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"
-                    />
-                    <path
-                      fill="#fff"
-                      d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-                    />
-                    <path
-                      fill="#fff"
-                      d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.06H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.94l2.85-2.22.81-.63z"
-                    />
-                    <path
-                      fill="#fff"
-                      d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.06l3.66 2.84c.87-2.6 3.3-4.52 6.16-4.52z"
-                    />
-                  </svg>
-                  <span>{language === 'gu' ? 'Google સાઇન-ઇન' : 'Sign in with Google'}</span>
-                </>
-              )}
-            </MagneticButton>
           </div>
         </div>
       </header>
 
-      {/* 3. Hero Section */}
+      {/* 3. Hero Section (Centered Start the App CTA) */}
       <section className="relative overflow-hidden pt-12 pb-20 sm:pt-20 sm:pb-28">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
-            
-            {/* Left Content Column */}
-            <div className="lg:col-span-7 space-y-6 text-center lg:text-left">
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/90 backdrop-blur-xs border border-blue-200/80 text-blue-700 text-xs font-bold shadow-xs">
-                <Sparkles size={14} className="text-blue-600 animate-pulse" />
-                <span>
-                  {language === 'gu'
-                    ? 'વેપારીઓ માટે ૧૦૦% સુરક્ષિત ડિજિટલ ખાતાવહી'
-                    : '100% Safe Digital Ledger for Modern Merchants'}
-                </span>
-              </div>
-
-              <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.15]">
-                {language === 'gu' ? (
-                  <>
-                    તમારી ઉઘરાણી <span className="text-blue-600">ઝડપી</span> બનાવો, ખાતાવહી <span className="text-indigo-600">સુરક્ષિત</span> રાખો.
-                  </>
-                ) : language === 'hi' ? (
-                  <>
-                    अपनी उघराणी <span className="text-blue-600">तेज</span> बनाएं, बहीखाता <span className="text-indigo-600">सुरक्षित</span> रखें।
-                  </>
-                ) : (
-                  <>
-                    Accelerate Business <span className="text-blue-600">Collections</span> with Zero Commission UPI.
-                  </>
-                )}
-              </h1>
-
-              <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto lg:mx-0 leading-relaxed font-normal">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 space-y-14">
+          <div className="max-w-3xl mx-auto text-center space-y-6">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-blue-50/90 backdrop-blur-xs border border-blue-200/80 text-blue-700 text-xs font-bold shadow-xs">
+              <Sparkles size={14} className="text-blue-600 animate-pulse" />
+              <span>
                 {language === 'gu'
-                  ? 'ગ્રાહકો પાસેથી બાકી લેણાં સરળતાથી મેળવો, ૧-ક્લિકમાં WhatsApp પર ઓટોમેટિક UPI લિંક સાથે રિમાઇન્ડર મોકલો, ડાયનેમિક QR કોડથી પેમેન્ટ સ્વીકારો અને 100% સુરક્ષિત ઓફલાઇન ડેટા જાળવો.'
-                  : 'Track customer balances, send 1-click WhatsApp payment reminders with instant UPI links, accept zero-fee QR payments, and keep your business records completely offline-first and protected.'}
-              </p>
-
-              {/* CTAs */}
-              <div className="pt-2 flex flex-col sm:flex-row items-center justify-center lg:justify-start gap-3">
-                <MagneticButton
-                  onClick={handleAction}
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-3 px-7 py-3.5 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-bold text-sm shadow-xl shadow-blue-500/25 hover:shadow-blue-500/35 transition-all transform hover:-translate-y-0.5"
-                >
-                  <span>
-                    {isLoggedIn
-                      ? (language === 'gu' ? 'ખાતાવહી ડેશબોર્ડ પર જાઓ' : 'Open Dashboard')
-                      : (language === 'gu' ? 'Google સાથે મફત શરૂ કરો' : 'Start Free with Google')}
-                  </span>
-                  <ArrowRight size={17} />
-                </MagneticButton>
-
-                <a
-                  href="#features"
-                  className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-2xl bg-white/85 backdrop-blur-md border border-slate-300 hover:bg-slate-50 text-slate-700 font-bold text-sm shadow-xs transition-all"
-                >
-                  <span>{language === 'gu' ? 'બધા ફીચર્સ જુઓ' : 'Explore Features'}</span>
-                  <ChevronDown size={15} className="text-slate-400" />
-                </a>
-              </div>
-
-              {/* Trust Indicators */}
-              <div className="pt-4 flex flex-wrap items-center justify-center lg:justify-start gap-4 text-xs font-semibold text-slate-500">
-                <div className="flex items-center gap-1.5">
-                  <ShieldCheck size={16} className="text-emerald-600" />
-                  <span>NPCI UPI Compliant</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Lock size={15} className="text-blue-600" />
-                  <span>256-bit Local Storage</span>
-                </div>
-                <div className="flex items-center gap-1.5">
-                  <Globe size={15} className="text-indigo-600" />
-                  <span>ગુજરાતી • हिन्दी • English</span>
-                </div>
-              </div>
+                  ? 'વેપારીઓ માટે ૧૦૦% સુરક્ષિત ડિજિટલ ખાતાવહી'
+                  : language === 'hi'
+                  ? 'व्यापारियों के लिए 100% सुरक्षित डिजिटल बहीखाता'
+                  : '100% Safe Digital Ledger for Modern Merchants'}
+              </span>
             </div>
 
-            {/* Right Interactive Mockup Column with Spotlight & CountUp */}
-            <div className="lg:col-span-5 relative">
-              <SpotlightCard
-                variant="blue"
-                className="relative mx-auto max-w-sm rounded-3xl p-5 shadow-2xl border-slate-200/90 space-y-4"
+            <h1 className="text-3xl sm:text-5xl lg:text-6xl font-black text-slate-900 tracking-tight leading-[1.15]">
+              {language === 'gu' ? (
+                <>
+                  તમારી ઉઘરાણી <span className="text-blue-600">ઝડપી</span> બનાવો, ખાતાવહી <span className="text-indigo-600">સુરક્ષિત</span> રાખો.
+                </>
+              ) : language === 'hi' ? (
+                <>
+                  अपनी उघराणी <span className="text-blue-600">तेज</span> बनाएं, बहीखाता <span className="text-indigo-600">सुरक्षित</span> रखें।
+                </>
+              ) : (
+                <>
+                  Accelerate Business <span className="text-blue-600">Collections</span> with Zero Commission UPI.
+                </>
+              )}
+            </h1>
+
+            <p className="text-sm sm:text-base text-slate-600 max-w-2xl mx-auto leading-relaxed font-normal">
+              {language === 'gu'
+                ? 'ગ્રાહકો પાસેથી બાકી લેણાં સરળતાથી મેળવો, ૧-ક્લિકમાં WhatsApp પર ઓટોમેટિક UPI લિંક સાથે રિમાઇન્ડર મોકલો, ડાયનેમિક QR કોડથી પેમેન્ટ સ્વીકારો અને 100% સુરક્ષિત ઓફલાઇન ડેટા જાળવો.'
+                : language === 'hi'
+                ? 'ग्राहकों से बकाया राशि आसानी से वसूलें, 1-क्लिक में WhatsApp पर UPI लिंक के साथ रिमाइंडर भेजें, डायनेमिक QR कोड से भुगतान स्वीकारें और डेटा सुरक्षित रखें।'
+                : 'Track customer balances, send 1-click WhatsApp payment reminders with instant UPI links, accept zero-fee QR payments, and keep your business records completely offline-first and protected.'}
+            </p>
+
+            {/* Centered Primary CTA Button */}
+            <div className="pt-4 flex flex-col items-center justify-center gap-4">
+              <MagneticButton
+                onClick={handleAction}
+                className="inline-flex items-center justify-center gap-3 px-10 py-4 rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-700 hover:to-indigo-700 text-white font-extrabold text-base shadow-xl shadow-blue-500/30 hover:shadow-blue-500/40 transition-all transform hover:-translate-y-0.5"
               >
-                {/* Mock Card: Summary Header */}
-                <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3 shadow-md">
-                  <div className="flex items-center justify-between text-xs text-slate-300">
-                    <span className="font-semibold">શ્રી ગણેશ ટેક્સટાઇલ્સ (Demo)</span>
-                    <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
-                      Live Khata
-                    </span>
+                <span>
+                  {isLoggedIn
+                    ? (language === 'gu' ? 'એપ ખોલો (Open App)' : language === 'hi' ? 'ऐप खोलें (Open App)' : 'Open App')
+                    : (language === 'gu' ? 'Start the App (એપ શરૂ કરો)' : language === 'hi' ? 'Start the App (ऐप शुरू करें)' : 'Start the App')}
+                </span>
+                <ArrowRight size={19} />
+              </MagneticButton>
+
+              <a
+                href="#features"
+                className="inline-flex items-center justify-center gap-1.5 text-xs font-bold text-slate-500 hover:text-blue-600 transition-colors"
+              >
+                <span>{language === 'gu' ? 'બધા ફીચર્સ જુઓ' : language === 'hi' ? 'सभी फीचर्स देखें' : 'Explore Features'}</span>
+                <ChevronDown size={14} />
+              </a>
+            </div>
+
+            {/* Trust Indicators */}
+            <div className="pt-2 flex flex-wrap items-center justify-center gap-5 text-xs font-semibold text-slate-500">
+              <div className="flex items-center gap-1.5">
+                <ShieldCheck size={16} className="text-emerald-600" />
+                <span>NPCI UPI Compliant</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Lock size={15} className="text-blue-600" />
+                <span>256-bit Local Storage</span>
+              </div>
+              <div className="flex items-center gap-1.5">
+                <Globe size={15} className="text-indigo-600" />
+                <span>ગુજરાતી • हिन्दी • English</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Centered Interactive Mockup Preview */}
+          <div className="relative">
+            <SpotlightCard
+              variant="blue"
+              className="relative mx-auto max-w-sm rounded-3xl p-5 shadow-2xl border-slate-200/90 space-y-4"
+            >
+              {/* Mock Card: Summary Header */}
+              <div className="p-4 rounded-2xl bg-gradient-to-br from-slate-900 to-slate-800 text-white space-y-3 shadow-md">
+                <div className="flex items-center justify-between text-xs text-slate-300">
+                  <span className="font-semibold">શ્રી ગણેશ ટેક્સટાઇલ્સ (Demo)</span>
+                  <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-[10px] font-bold">
+                    Live Khata
+                  </span>
+                </div>
+                <div>
+                  <span className="text-[11px] text-slate-400 block uppercase font-medium">તમારે લેવાના (Receivables)</span>
+                  <div className="text-2xl font-black text-emerald-400">
+                    <CountUp value={34500} prefix="₹" />
+                  </div>
+                </div>
+                <div className="pt-1 flex items-center justify-between text-[11px] text-slate-300 border-t border-slate-700">
+                  <span>ગ્રાહકો: 14 પક્ષકારો</span>
+                  <span className="text-slate-400">
+                    આપવાના: <CountUp value={12000} prefix="₹" />
+                  </span>
+                </div>
+              </div>
+
+              {/* Mock Item 1: Live Transliteration Demo (Demo Customer 1) */}
+              <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200/80 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
+                    રાશ
                   </div>
                   <div>
-                    <span className="text-[11px] text-slate-400 block uppercase font-medium">તમારે લેવાના (Receivables)</span>
-                    <div className="text-2xl font-black text-emerald-400">
-                      <CountUp value={34500} prefix="₹" />
-                    </div>
-                  </div>
-                  <div className="pt-1 flex items-center justify-between text-[11px] text-slate-300 border-t border-slate-700">
-                    <span>ગ્રાહકો: 14 પક્ષકારો</span>
-                    <span className="text-slate-400">
-                      આપવાના: <CountUp value={12000} prefix="₹" />
-                    </span>
+                    <h4 className="font-bold text-sm text-slate-900">
+                      {language === 'gu' ? 'રાહુલ શર્મા (Rahul Sharma)' : language === 'hi' ? 'राहुल शर्मा (Rahul Sharma)' : 'Rahul Sharma'}
+                    </h4>
+                    <p className="text-[11px] text-slate-500">
+                      {language === 'gu' ? 'અમદાવાદ • +91 98765 43210' : 'Ahmedabad • +91 98765 43210'}
+                    </p>
                   </div>
                 </div>
-
-                {/* Mock Item 1: Live Transliteration Demo (Demo Customer 1) */}
-                <div className="p-3.5 rounded-2xl bg-white/70 border border-slate-200/80 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-blue-100 text-blue-700 font-bold flex items-center justify-center text-xs">
-                      રાશ
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-slate-900">
-                        {language === 'gu' ? 'રાહુલ શર્મા (Rahul Sharma)' : language === 'hi' ? 'राहुल शर्मा (Rahul Sharma)' : 'Rahul Sharma'}
-                      </h4>
-                      <p className="text-[11px] text-slate-500">
-                        {language === 'gu' ? 'અમદાવાદ • +91 98765 43210' : 'Ahmedabad • +91 98765 43210'}
-                      </p>
-                    </div>
+                <div className="text-right">
+                  <div className="font-bold text-sm text-rose-600 block leading-tight">
+                    <CountUp value={4500} prefix="₹" />
                   </div>
-                  <div className="text-right">
-                    <div className="font-bold text-sm text-rose-600 block leading-tight">
-                      <CountUp value={4500} prefix="₹" />
-                    </div>
-                    <span className="text-[9px] font-bold text-rose-500 uppercase tracking-tight">લેવાના (GET)</span>
+                  <span className="text-[9px] font-bold text-rose-500 uppercase tracking-tight">લેવાના (GET)</span>
+                </div>
+              </div>
+
+              {/* Mock Item 2: Demo Customer 2 */}
+              <div className="p-3 rounded-2xl bg-white/70 border border-slate-200/80 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
+                    પ્રપ
+                  </div>
+                  <div>
+                    <h4 className="font-bold text-xs text-slate-900">
+                      {language === 'gu' ? 'પ્રિયંક પટેલ (Priyank Patel)' : language === 'hi' ? 'प्रियंक पटेल (Priyank Patel)' : 'Priyank Patel'}
+                    </h4>
+                    <p className="text-[10px] text-slate-500">
+                      {language === 'gu' ? 'સુરત • +91 98250 12345' : 'Surat • +91 98250 12345'}
+                    </p>
                   </div>
                 </div>
-
-                {/* Mock Item 2: Demo Customer 2 */}
-                <div className="p-3 rounded-2xl bg-white/70 border border-slate-200/80 flex items-center justify-between">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-full bg-emerald-100 text-emerald-700 font-bold flex items-center justify-center text-xs">
-                      પ્રપ
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-xs text-slate-900">
-                        {language === 'gu' ? 'પ્રિયંક પટેલ (Priyank Patel)' : language === 'hi' ? 'प्रियंक पटेल (Priyank Patel)' : 'Priyank Patel'}
-                      </h4>
-                      <p className="text-[10px] text-slate-500">
-                        {language === 'gu' ? 'સુરત • +91 98250 12345' : 'Surat • +91 98250 12345'}
-                      </p>
-                    </div>
+                <div className="text-right">
+                  <div className="font-bold text-xs text-emerald-600 block leading-tight">
+                    <CountUp value={2100} prefix="₹" />
                   </div>
-                  <div className="text-right">
-                    <div className="font-bold text-xs text-emerald-600 block leading-tight">
-                      <CountUp value={2100} prefix="₹" />
-                    </div>
-                    <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-tight">આપવાના (GIVE)</span>
-                  </div>
+                  <span className="text-[9px] font-bold text-emerald-500 uppercase tracking-tight">આપવાના (GIVE)</span>
                 </div>
+              </div>
 
-                {/* Mock Item: WhatsApp Reminder Preview */}
-                <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950 space-y-2">
-                  <div className="flex items-center gap-1.5 font-bold text-emerald-800">
-                    <MessageCircle size={15} className="text-emerald-600" />
-                    <span>WhatsApp ૧-ક્લિક રીમાઇન્ડર</span>
-                  </div>
-                  <p className="text-[11px] text-emerald-900 leading-relaxed font-mono">
-                    {language === 'gu'
-                      ? 'નમસ્તે રાહુલ જી, બાકી રકમ ₹4,500 ની ચુકવણી માટે UPI લિંક: upi://pay?pa=demo.store@upi'
-                      : 'Hello Rahul, payment reminder for ₹4,500: upi://pay?pa=demo.store@upi'}
-                  </p>
-                  <div className="flex gap-2 pt-1">
-                    <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] inline-flex items-center gap-1 shadow-xs">
-                      <QrCode size={11} />
-                      <span>QR Payment</span>
-                    </span>
-                    <span className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[10px]">
-                      0% Commission
-                    </span>
-                  </div>
+              {/* Mock Item: WhatsApp Reminder Preview */}
+              <div className="p-3.5 rounded-2xl bg-emerald-50/80 border border-emerald-200 text-xs text-emerald-950 space-y-2">
+                <div className="flex items-center gap-1.5 font-bold text-emerald-800">
+                  <MessageCircle size={15} className="text-emerald-600" />
+                  <span>WhatsApp ૧-ક્લિક રીમાઇન્ડર</span>
                 </div>
-              </SpotlightCard>
-            </div>
-
+                <p className="text-[11px] text-emerald-900 leading-relaxed font-mono">
+                  {language === 'gu'
+                    ? 'નમસ્તે રાહુલ જી, બાકી રકમ ₹4,500 ની ચુકવણી માટે UPI લિંક: upi://pay?pa=demo.store@upi'
+                    : 'Hello Rahul, payment reminder for ₹4,500: upi://pay?pa=demo.store@upi'}
+                </p>
+                <div className="flex gap-2 pt-1">
+                  <span className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[10px] inline-flex items-center gap-1 shadow-xs">
+                    <QrCode size={11} />
+                    <span>QR Payment</span>
+                  </span>
+                  <span className="px-2.5 py-1 rounded-lg bg-white border border-emerald-300 text-emerald-800 font-bold text-[10px]">
+                    0% Commission
+                  </span>
+                </div>
+              </div>
+            </SpotlightCard>
           </div>
         </div>
       </section>
@@ -848,8 +813,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             >
               <span>
                 {isLoggedIn
-                  ? (language === 'gu' ? 'ખાતાવહીમાં પ્રવેશ કરો' : 'Open My Ledger')
-                  : (language === 'gu' ? 'Google થી તુરંત શરૂ કરો' : 'Get Started Free with Google')}
+                  ? (language === 'gu' ? 'એપ ખોલો' : language === 'hi' ? 'ऐप खोलें' : 'Open App')
+                  : (language === 'gu' ? 'Start the App (એપ શરૂ કરો)' : language === 'hi' ? 'Start the App (ऐप शुरू करें)' : 'Start the App')}
               </span>
               <ArrowRight size={17} />
             </MagneticButton>

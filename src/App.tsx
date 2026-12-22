@@ -436,6 +436,8 @@ export function App() {
           <div className="relative z-10">
             <GoogleSignInCard
               onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              onSignInWithEmail={auth.signInWithEmail}
+              onSignUpWithEmail={auth.signUpWithEmail}
               language={language}
               isLoading={auth.isLoading}
               error={auth.authError}
@@ -464,11 +466,13 @@ export function App() {
           />
         </div>
 
-        {/* Google Sign-In Modal Overlay */}
+        {/* Google Sign-In / Sign-Up Full-Screen View */}
         {(isLoginModalOpen || Boolean(auth.authError)) && (
-          <div className="fixed inset-0 z-50 overflow-y-auto">
+          <div className="fixed inset-0 z-50 overflow-y-auto bg-white">
             <GoogleSignInCard
               onLoginWithOAuth={auth.signInWithGoogleOAuth}
+              onSignInWithEmail={auth.signInWithEmail}
+              onSignUpWithEmail={auth.signUpWithEmail}
               language={language}
               isLoading={auth.isLoading}
               error={auth.authError}
@@ -1432,10 +1436,6 @@ export function App() {
         }}
         onAddAccount={(email, name, business) => {
           auth.loginWithGoogle(email, name, business);
-          setIsAccountSwitcherOpen(false);
-        }}
-        onAddPhoneAccount={(phone, name, business) => {
-          auth.loginWithPhone(phone, name, business);
           setIsAccountSwitcherOpen(false);
         }}
         onUpdateProfile={updated => {
