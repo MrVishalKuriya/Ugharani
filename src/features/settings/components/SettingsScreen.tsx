@@ -99,7 +99,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [brandPrimaryColor, setBrandPrimaryColor] = useState(currentUser.brandPrimaryColor || '#1155CC');
   const [invoicePrefix, setInvoicePrefix] = useState(currentUser.invoicePrefix || 'INV');
   const [invoiceFooterNote, setInvoiceFooterNote] = useState(currentUser.invoiceFooterNote || '');
+  const [profilePhotoUrl, setProfilePhotoUrl] = useState(currentUser.photoUrl || '');
   const [brandingSaved, setBrandingSaved] = useState(false);
+  const profilePhotoInputRef = useRef<HTMLInputElement | null>(null);
 
   React.useEffect(() => {
     const cleanDigits = (currentUser.phoneNumber || '').replace(/\D/g, '').slice(-10);
@@ -112,7 +114,39 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     setBrandPrimaryColor(currentUser.brandPrimaryColor || '#1155CC');
     setInvoicePrefix(currentUser.invoicePrefix || 'INV');
     setInvoiceFooterNote(currentUser.invoiceFooterNote || '');
+    setProfilePhotoUrl(currentUser.photoUrl || '');
   }, [currentUser]);
+
+  const handleProfilePhotoUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    const reader = new FileReader();
+    reader.onload = ev => {
+      const dataUrl = ev.target?.result;
+      if (typeof dataUrl !== 'string') return;
+      const img = new Image();
+      img.onload = () => {
+        // Resize cleanly to a 256x256 square JPEG so Supabase profile sync stays fast & tiny
+        const size = 256;
+        const canvas = document.createElement('canvas');
+        canvas.width = size;
+        canvas.height = size;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) return;
+        const minSide = Math.min(img.width, img.height);
+        const sx = (img.width - minSide) / 2;
+        const sy = (img.height - minSide) / 2;
+        ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+        const compressed = canvas.toDataURL('image/jpeg', 0.82);
+        setProfilePhotoUrl(compressed);
+        onUpdateMerchantProfile({ photoUrl: compressed });
+      };
+      img.src = dataUrl;
+    };
+    reader.readAsDataURL(file);
+  };
 
   const handleLogoFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -322,6 +356,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       businessName: businessName.trim() || currentUser.businessName,
       upiId: vpa.trim() || currentUser.upiId,
       upiVpa: vpa.trim() || currentUser.upiVpa || currentUser.upiId,
+      photoUrl: profilePhotoUrl || currentUser.photoUrl,
     });
     if (formattedPhone) {
       setPhoneSavedBanner(formattedPhone);
@@ -943,6 +978,49 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               {phoneError}
             </div>
           )}
+
+          {/* Profile Avatar Upload / Update */}
+          <div className="flex items-center gap-3.5 pb-2">
+            <img
+              src={
+                profilePhotoUrl ||
+                `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                  displayName || currentUser.displayName
+                )}&background=1155cc&color=ffffff`
+              }
+              referrerPolicy="no-referrer"
+              crossOrigin="anonymous"
+              alt={displayName || currentUser.displayName}
+              className="w-16 h-16 rounded-full object-cover border-2 border-blue-200 bg-white shrink-0"
+            />
+            <div className="space-y-1">
+              <input
+                ref={profilePhotoInputRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={handleProfilePhotoUpload}
+              />
+              <button
+                type="button"
+                onClick={() => profilePhotoInputRef.current?.click()}
+                className="px-3 py-1.5 rounded-md bg-blue-50 hover:bg-blue-100 border border-blue-200 text-[#1155CC] text-xs font-bold inline-flex items-center gap-1.5 transition-colors"
+              >
+                <Upload className="w-3.5 h-3.5" />
+                <span>
+                  {loc(language, 'પ્રોફાઇલ ફોટો બદલો', 'प्रोफ़ाइल फ़ोटो बदलें', 'Change Profile Photo')}
+                </span>
+              </button>
+              <p className="text-[11px] text-slate-400">
+                {loc(
+                  language,
+                  'આ ફોટો અન્ય યુઝર્સને પાર્ટી લિસ્ટ અને નોટિફિકેશનમાં દેખાશે.',
+                  'यह फ़ोटो अन्य यूज़र्स को पार्टी लिस्ट और नोटिफिकेशन में दिखेगी।',
+                  'Shown to other users in party lists & notifications.'
+                )}
+              </p>
+            </div>
+          </div>
 
           <div>
             <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wider mb-1">
