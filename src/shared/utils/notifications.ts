@@ -236,6 +236,79 @@ export function playNotificationChime(): void {
   }
 }
 
+const seenCrossUserEventIds = new Set<string>();
+const recentNotificationFingerprints = new Map<string, number>();
+
+function trimSet(set: Set<string>, maxSize = 250): void {
+  if (set.size <= maxSize) return;
+  const excess = set.size - maxSize;
+  let count = 0;
+  for (const val of set) {
+    set.delete(val);
+    count++;
+    if (count >= excess) break;
+  }
+}
+
+export function markEventIdSeen(eventId: string): void {
+  if (!eventId) return;
+  seenCrossUserEventIds.add(eventId);
+  trimSet(seenCrossUserEventIds);
+}
+
+/**
+ * Returns false if the exact eventId or same content fingerprint fired recently.
+ */
+export function shouldAllowNotification(
+  fingerprint: string,
+  eventId?: string,
+  windowMs = 4500
+): boolean {
+  if (eventId && seenCrossUserEventIds.has(eventId)) {
+    return false;
+  }
+
+  const now = Date.now();
+  // Prune stale fingerprints
+  for (const [key, ts] of recentNotificationFingerprints.entries()) {
+    if (now - ts > 15000) {
+      recentNotificationFingerprints.delete(key);
+    }
+  }
+
+  const normFp = fingerprint.trim().toLowerCase();
+  if (normFp) {
+    const lastTs = recentNotificationFingerprints.get(normFp);
+    if (lastTs && now - lastTs < windowMs) {
+      return false;
+    }
+    recentNotificationFingerprints.set(normFp, now);
+  }
+
+  if (eventId) {
+    markEventIdSeen(eventId);
+  }
+  return true;
+}
+
+export function markCollectionDueNotifiedToday(
+  userId: string,
+  dueId: string,
+  todayIso: string
+): void {
+  if (!userId || !dueId) return;
+  const key = `ugharani_collection_notified_${userId}_${todayIso}`;
+  try {
+    const raw = localStorage.getItem(key);
+    const seenIds: string[] = raw ? JSON.parse(raw) : [];
+    if (!seenIds.includes(dueId)) {
+      localStorage.setItem(key, JSON.stringify([...seenIds, dueId]));
+    }
+  } catch {
+    // Ignore storage quota errors
+  }
+}
+
 /**
  * Fires a real OS / browser notification if permission is granted.
  */
@@ -247,13 +320,15 @@ export function triggerOsNotification(title: string, body: string, tag?: string)
     return false;
   }
   try {
-    const notif = new Notification(title, {
+    const options: NotificationOptions & { renotify?: boolean } = {
       body,
       icon: '/favicon.svg',
       badge: '/favicon.svg',
-      tag: tag || `ugharani_${Date.now()}`,
+      tag: tag || `ugharani_${title.slice(0, 24)}`,
+      renotify: false,
       silent: false,
-    });
+    };
+    const notif = new Notification(title, options);
     notif.onclick = () => {
       window.focus();
       notif.close();
@@ -317,6 +392,8 @@ const CROSS_USER_STORAGE_KEY = 'ugharani_khata_last_event_v1';
  */
 export function broadcastCrossUserKhataEvent(event: CrossUserKhataEvent): void {
   if (typeof window === 'undefined') return;
+  // Mark as already seen in this tab so same-tab listeners never echo it back
+  markEventIdSeen(event.eventId);
   try {
     if ('BroadcastChannel' in window) {
       const ch = new BroadcastChannel(CROSS_USER_CHANNEL_NAME);
@@ -342,10 +419,9 @@ export function subscribeCrossUserKhataEvents(
 ): () => void {
   if (typeof window === 'undefined') return () => {};
 
-  const seenEventIds = new Set<string>();
   const dispatchOnce = (evt: CrossUserKhataEvent) => {
-    if (!evt || !evt.eventId || seenEventIds.has(evt.eventId)) return;
-    seenEventIds.add(evt.eventId);
+    if (!evt || !evt.eventId || seenCrossUserEventIds.has(evt.eventId)) return;
+    markEventIdSeen(evt.eventId);
     onEvent(evt);
   };
 

@@ -25,7 +25,8 @@ import {
   FileCheck,
   Phone,
   Pencil,
-  CreditCard
+  CreditCard,
+  LayoutGrid
 } from 'lucide-react';
 import { loc, AppLanguage } from '../../../shared/utils/localeStrings';
 import { SpotlightCard } from '../../../shared/components/SpotlightCard';
@@ -37,6 +38,7 @@ interface SettingsScreenProps {
   onLanguageChange: (lang: AppLanguage) => void;
   onOpenAccountSwitcher: () => void;
   onOpenBusinessCard?: () => void;
+  onOpenTools?: () => void;
   onOpenProModal?: () => void;
   onTriggerSync?: () => void;
   isSyncing?: boolean;
@@ -56,6 +58,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onLanguageChange,
   onOpenAccountSwitcher,
   onOpenBusinessCard,
+  onOpenTools,
   onOpenProModal,
   onTriggerSync,
   isSyncing = false,
@@ -269,7 +272,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                     ? 'bg-amber-100 text-amber-900 border border-amber-300' 
                     : 'bg-blue-100 text-blue-700'
                 }`}>
-                  {currentUser.isPro ? 'PRO ACCOUNT' : 'Google Sync'}
+                  {currentUser.isPro ? 'PRO ACCOUNT' : 'Google Account'}
                 </span>
               </div>
               <p className="text-xs text-slate-500 font-medium truncate mt-0.5">
@@ -455,104 +458,44 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         </div>
       )}
 
-      {/* Dedicated Cloud Auto-Sync Master Switch */}
-      <SpotlightCard
-        variant={isCloudSyncEnabled ? 'emerald' : 'default'}
-        className={`p-5 shadow-xs transition-all ${
-          isCloudSyncEnabled
-            ? 'border-emerald-200'
-            : 'border-slate-200'
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-          <div className="flex items-start sm:items-center gap-3">
-            <div className={`p-3 rounded-2xl shrink-0 transition-colors ${
-              isCloudSyncEnabled 
-                ? 'bg-emerald-600 text-white shadow-md' 
-                : 'bg-slate-200 text-slate-500'
-            }`}>
-              <Cloud className="w-6 h-6" />
+      {/* Business Tools Suite Shortcut (Stock · Staff · Bulk Reminders · Recycle Bin) */}
+      {onOpenTools && (
+        <div className="bg-white rounded-lg border border-slate-200 p-4 shadow-2xs flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="w-10 h-10 rounded-md bg-amber-50 border border-amber-200 text-amber-700 flex items-center justify-center shrink-0">
+              <LayoutGrid className="w-5 h-5" />
             </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <h4 className="font-bold text-slate-900 text-sm sm:text-base">
-                  {loc(language, 'ક્લાઉડ ઓટો-સિંક ફીચર (Cloud Auto-Sync)', 'क्लाउड ऑटो-सिंक फीचर (Cloud Auto-Sync)', 'Cloud Auto-Sync Feature')}
-                </h4>
-                <span className={`px-2 py-0.5 rounded-full text-[10px] font-black uppercase tracking-wider ${
-                  isCloudSyncEnabled
-                    ? 'bg-emerald-100 text-emerald-800 border border-emerald-300'
-                    : 'bg-slate-200 text-slate-700 border border-slate-300'
-                }`}>
-                  {isCloudSyncEnabled 
-                    ? loc(language, 'ચાલુ (ON)', 'चालू (ON)', 'ACTIVE (ON)') 
-                    : loc(language, 'બંધ (OFF)', 'बंद (OFF)', 'DISABLED (OFF)')}
-                </span>
-              </div>
-              <p className="text-xs text-slate-500 mt-1">
-                {isCloudSyncEnabled
-                  ? loc(
-                      language,
-                      'ઓન છે: મોબાઇલ, ટેબ્લેટ અને કોમ્પ્યુટર વચ્ચે રિયલ-ટાઇમ ક્લાઉડ સિંક ચાલુ છે.',
-                      'सक्रिय: मोबाइल, टैबलेट और कंप्यूटर के बीच लाइव क्लाउड सिंक चालू है।',
-                      'Enabled: Real-time background sync across all devices is active.'
-                    )
-                  : loc(
-                      language,
-                      'ઓફ છે: એપ્લિકેશન ૧૦૦% ઓફલાઇન મોડમાં છે. બધો જ ડેટા તમારા ડિવાઇસમાં સ્થાનિક રીતે સુરક્ષિત છે.',
-                      'निष्क्रिय: १००% ऑफलाइन मोड। सभी डेटा आपके डिवाइस में सुरक्षित है।',
-                      'Disabled: 100% offline local mode. All data is saved strictly on this device.'
-                    )}
+            <div className="min-w-0">
+              <h4 className="font-bold text-slate-900 text-sm">
+                {loc(
+                  language,
+                  'બિઝનેસ ટૂલ્સ (સ્ટોક · સ્ટાફ · રિમાઇન્ડર · બિન)',
+                  'बिजनेस टूल्स (स्टॉक · स्टाफ · रिमाइंडर · बिन)',
+                  'Business Tools (Stock · Staff · Reminders · Bin)'
+                )}
+              </h4>
+              <p className="text-xs text-slate-500 mt-0.5 truncate">
+                {loc(
+                  language,
+                  'સ્ટોક ઇન્વેન્ટરી, સ્ટાફ પગાર-હાજરી, બલ્ક ઉઘરાણી અને ડિલીટ રિકવરી',
+                  'स्टॉक इन्वेंटरी, स्टाफ वेतन-हाजिरी, बल्क रिमाइंडर और डेटा रिकवरी',
+                  'Inventory, staff payroll, morning reminder queue & recycle bin'
+                )}
               </p>
-
-              {/* Connected Device & Last Update Indicator */}
-              {isCloudSyncEnabled && (
-                <div className="mt-2.5 flex flex-wrap items-center gap-2 text-[11px]">
-                  <span className="px-2 py-0.5 rounded-md bg-slate-100 text-slate-700 font-medium border border-slate-200">
-                    💻 {loc(language, 'આ ડિવાઇસ:', 'यह डिवाइस:', 'This device:')} {syncState?.currentDeviceName || 'Current Client'}
-                  </span>
-                  {syncState?.lastUpdatedByDevice && (
-                    <span className="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-800 font-medium border border-emerald-200">
-                      ⚡ {loc(language, 'છેલ્લું અપડેટ:', 'अंतिम अपडेट:', 'Last update:')} {syncState.lastUpdatedByDevice}
-                    </span>
-                  )}
-                </div>
-              )}
             </div>
           </div>
 
-          {/* Interactive Switch Button */}
-          {onToggleCloudSync && (
-            <div className="flex items-center gap-3 self-end sm:self-auto">
-              <button
-                type="button"
-                onClick={() => {
-                  if (!isCloudSyncEnabled && !currentUser.isPro) {
-                    if (onOpenProModal) onOpenProModal();
-                    return;
-                  }
-                  onToggleCloudSync(!isCloudSyncEnabled);
-                }}
-                className={`relative inline-flex h-7 w-14 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors duration-200 ease-in-out focus:outline-none focus:ring-2 focus:ring-blue-500 focus:ring-offset-2 shadow-xs ${
-                  isCloudSyncEnabled ? 'bg-emerald-600' : 'bg-slate-300'
-                }`}
-                role="switch"
-                aria-checked={isCloudSyncEnabled}
-              >
-                <span
-                  className={`pointer-events-none inline-block h-6 w-6 transform rounded-full bg-white shadow-lg ring-0 transition duration-200 ease-in-out ${
-                    isCloudSyncEnabled ? 'translate-x-7' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-              <span className="text-xs font-bold text-slate-700 min-w-[32px]">
-                {isCloudSyncEnabled ? 'ON' : 'OFF'}
-              </span>
-            </div>
-          )}
+          <button
+            type="button"
+            onClick={onOpenTools}
+            className="min-h-[40px] px-4 rounded-md bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold whitespace-nowrap transition-colors shrink-0"
+          >
+            {loc(language, 'ટૂલ્સ ખોલો', 'टूल्स खोलें', 'Open Tools')}
+          </button>
         </div>
-      </SpotlightCard>
+      )}
 
-      {/* Business Pro & Multi-Device Cloud Sync Card */}
+      {/* Business Pro Card */}
       <SpotlightCard
         variant={currentUser.isPro ? 'default' : 'blue'}
         className={`p-5 shadow-xs transition-all ${
@@ -581,29 +524,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               </div>
               <p className="text-xs text-slate-500 mt-0.5">
                 {currentUser.isPro
-                  ? loc(language, 'પ્રો પ્લાન સક્રિય છે - અનલિમિટેડ ડેટા અને મલ્ટી-ડિવાઇસ ફીચર્સ', 'प्रो प्लान सक्रिय है - असीमित डेटा एवं मल्टी-डिवाइस फीचर्स', 'Pro plan active - unlimited parties and multi-device access')
-                  : loc(language, 'મલ્ટી-ડિવાઇસ સિંક અને પ્રીમિયમ સુવિધાઓ માટે પ્રો કોડ વાપરો', 'मल्टी-डिवाइस सिंक और प्रीमियम सुविधाओं के लिए प्रो कोड रिडीम करें', 'Redeem code to enable live multi-device sync')}
+                  ? loc(
+                      language,
+                      'પ્રો સક્રિય: ઉધરાણી એજિંગ એનાલિસિસ, વ્યાજ કેલ્ક્યુલેટર, Tally XML, PDF ઓડિટ અને એડ-ફ્રી અનુભવ',
+                      'प्रो सक्रिय: बकाया एजिंग विश्लेषण, ब्याज कैलकुलेटर, Tally XML, प्रिंट ऑडिट PDF और विज्ञापन-मुक्त अनुभव',
+                      'Pro active: Aging & risk analysis, interest calculator, Tally XML export, audit PDF & ad-free'
+                    )
+                  : loc(
+                      language,
+                      'એજિંગ એનાલિસિસ, વ્યાજ કેલ્ક્યુલેટર, Tally XML અને PDF ઓડિટ માટે પ્રો વાપરો.',
+                      'एजिंग विश्लेषण, ब्याज कैलकुलेटर, Tally XML और PDF ऑडिट के लिए प्रो अनलॉक करें।',
+                      'Unlock aging analysis, interest calculator, Tally XML & PDF audit reports.'
+                    )}
               </p>
             </div>
           </div>
 
           <div className="flex items-center gap-2 self-end sm:self-auto">
-            {onTriggerSync && isCloudSyncEnabled && (
-              <button
-                type="button"
-                onClick={onTriggerSync}
-                disabled={isSyncing}
-                className="px-3 py-2 rounded-xl border border-slate-200 hover:bg-slate-50 text-slate-700 text-xs font-semibold transition-colors flex items-center gap-1.5 active:scale-95"
-                title={loc(language, 'ક્લાઉડ સિંક કરો', 'क्लाउड सिंक करें', 'Sync Now')}
-              >
-                <RefreshCw className={`w-3.5 h-3.5 ${isSyncing ? 'animate-spin text-blue-600' : 'text-slate-500'}`} />
-                <span className="hidden sm:inline">
-                  {isSyncing 
-                    ? loc(language, 'સિંક...', 'सिंक...', 'Syncing...') 
-                    : loc(language, 'સિંક', 'सिंक', 'Sync')}
-                </span>
-              </button>
-            )}
 
             {onOpenProModal && (
               <MagneticButton

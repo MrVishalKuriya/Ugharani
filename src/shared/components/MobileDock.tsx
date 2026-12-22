@@ -48,6 +48,7 @@ export const MobileDock: React.FC<MobileDockProps> = ({
     activeTab === 'invoices' ||
     activeTab === 'billing' ||
     activeTab === 'check_payment' ||
+    activeTab === 'tools' ||
     activeTab === 'settings';
 
   const handleSelectTab = (tab: MainTabType) => {
@@ -115,6 +116,18 @@ export const MobileDock: React.FC<MobileDockProps> = ({
       label: loc(language, 'ચુકવણી ચકાસણી', 'पेमेंट सत्यापन', 'Verify UPI Payments'),
       subtitle: loc(language, 'UTR અને ચુકવણી ઇતિહાસ', 'UTR और भुगतान इतिहास', 'Check received UPI refs'),
       tone: 'bg-indigo-50 text-indigo-700',
+    },
+    {
+      id: 'tools',
+      icon: LayoutGrid,
+      label: loc(language, 'બિઝનેસ ટૂલ્સ (Stock · Staff)', 'बिजनेस टूल्स (स्टॉक · स्टाफ)', 'Business Tools Suite'),
+      subtitle: loc(
+        language,
+        'સ્ટોક બુક, સ્ટાફ હાજરી, બલ્ક રિમાઇન્ડર અને બિન',
+        'स्टॉक बुक, स्टाफ हाजिरी, बल्क रिमाइंडर व रीसायकल बिन',
+        'Stock, staff payroll, bulk reminders & recycle bin'
+      ),
+      tone: 'bg-amber-50 text-amber-700',
     },
     {
       id: 'settings',

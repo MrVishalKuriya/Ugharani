@@ -3,6 +3,7 @@ import { DueEntity, DueFilter, DueFormData } from '../types';
 import { db } from '../../../shared/lib/db/indexedDb';
 import { generateUuid } from '../../../shared/lib/syncService';
 import { computePortfolioLedger } from '../../../shared/utils/ledgerCalculations';
+import { getLocalTodayDateStr } from '../../../shared/utils/notifications';
 
 export function useDues(userId: string) {
   const [dues, setDues] = useState<DueEntity[]>(() => (userId ? db.getDues(userId) : []));
@@ -29,7 +30,7 @@ export function useDues(userId: string) {
 
   const addDue = useCallback(
     (formData: DueFormData): DueEntity => {
-      const today = new Date().toISOString().split('T')[0];
+      const today = getLocalTodayDateStr();
       const isOverdue = formData.dueDate && formData.dueDate < today;
 
       let resolvedCustomerId = formData.customerId;
@@ -78,6 +79,7 @@ export function useDues(userId: string) {
         dueDate: formData.dueDate || today,
         status: isOverdue ? 'overdue' : 'pending',
         transactionRef: 'UGHR' + Date.now().toString().slice(-8),
+        receiptImageUrl: formData.receiptImageUrl,
         createdAt: today,
       };
 
@@ -112,9 +114,9 @@ export function useDues(userId: string) {
         verificationStatus: 'VERIFIED_RECEIVED',
         bankReferenceNumber:
           utrNumber || Math.floor(100000000000 + Math.random() * 900000000000).toString(),
-        date: new Date().toISOString().split('T')[0],
+        date: getLocalTodayDateStr(),
         notes: `Settled due: ${target.description || 'Ledger entry'}`,
-        createdAt: new Date().toISOString().split('T')[0],
+        createdAt: getLocalTodayDateStr(),
       });
     },
     [userId]

@@ -30,7 +30,8 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
 
   const handleWhatsApp = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const cleanPhone = customer.whatsappNumber.replace(/\+/g, '').replace(/\s+/g, '');
+    const digits = (customer.whatsappNumber || '').replace(/\D/g, '');
+    const waPhone = digits.length === 10 ? `91${digits}` : digits;
     let message = '';
 
     if (language === 'gu') {
@@ -50,8 +51,10 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
           : `Hello ${displayName}, your ledger balance has been updated. Thank you!`;
     }
 
-    const url = `https://api.whatsapp.com/send?phone=${cleanPhone}&text=${encodeURIComponent(message)}`;
-    window.open(url, '_blank');
+    const url = waPhone
+      ? `https://api.whatsapp.com/send?phone=${waPhone}&text=${encodeURIComponent(message)}`
+      : `https://api.whatsapp.com/send?text=${encodeURIComponent(message)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // Khatabook India Standard Color Semantics:
@@ -139,9 +142,20 @@ export const CustomerCard: React.FC<CustomerCardProps> = ({
           {initial}
         </div>
         <div className="min-w-0">
-          <h4 className="font-bold text-sm text-slate-900 truncate group-hover:text-[#1155CC] transition-colors">
-            {displayName}
-          </h4>
+          <div className="flex items-center gap-1.5 min-w-0">
+            <h4 className="font-bold text-sm text-slate-900 truncate group-hover:text-[#1155CC] transition-colors">
+              {displayName}
+            </h4>
+            {customer.creditLimit && customer.creditLimit > 0 && balance > customer.creditLimit && (
+              <span className="px-1.5 py-0.5 rounded bg-rose-50 border border-rose-200 text-rose-700 text-[10px] font-bold whitespace-nowrap shrink-0">
+                {language === 'gu'
+                  ? 'લિમિટ પાર'
+                  : language === 'hi'
+                  ? 'सीमा पार'
+                  : 'Over Limit'}
+              </span>
+            )}
+          </div>
           <p className="text-xs text-slate-500 truncate tabular-nums">
             {customer.whatsappNumber}
             {displayNotes ? ` · ${displayNotes}` : ''}

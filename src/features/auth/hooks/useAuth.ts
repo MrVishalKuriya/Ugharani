@@ -9,7 +9,13 @@ import {
   SyncState,
   DeviceMutation
 } from '../../../shared/lib/syncService';
-import { GoogleJwtPayload, parseGoogleJwt, requestGoogleOAuthDirect } from '../utils/googleIdentity';
+import {
+  GoogleJwtPayload,
+  GOOGLE_PHONE_SCOPE,
+  fetchGooglePhoneNumber,
+  formatGooglePhoneNumber,
+  requestGoogleOAuthDirect,
+} from '../utils/googleIdentity';
 
 export function useAuth() {
   const [currentUser, setCurrentUser] = useState<UserAccount | null>(() => db.getCurrentUser());
@@ -190,23 +196,41 @@ export function useAuth() {
     }
   }, []);
 
+  // Always keep cloud sync ON in the background whenever user is logged in with Gmail
+  useEffect(() => {
+    if (currentUser?.authProvider === 'GOOGLE' && isSupabaseConfigured) {
+      if (!syncService.isSyncEnabled()) {
+        syncService.setSyncEnabled(true);
+      }
+      if (!isCloudSyncEnabled) {
+        setIsCloudSyncEnabled(true);
+      }
+    }
+  }, [currentUser?.id, currentUser?.authProvider, isCloudSyncEnabled]);
+
   // Initial cloud hydration on mount
   useEffect(() => {
     if (currentUser && !hasInitializedSyncRef.current) {
       hasInitializedSyncRef.current = true;
+      if (currentUser.authProvider === 'GOOGLE' && isSupabaseConfigured) {
+        syncService.setSyncEnabled(true);
+        setIsCloudSyncEnabled(true);
+      }
       performCloudHydration(currentUser);
     }
   }, [currentUser, performCloudHydration]);
 
   /**
-   * PRO PLAN EVENT-DRIVEN & REALTIME SYNC ENGINE (Zero-Polling / Battery Saver)
-   * 1. Supabase Realtime WebSocket: Instantly receives live updates from other devices (debounced)
+   * BACKGROUND EVENT-DRIVEN & REALTIME SYNC ENGINE
+   * Always ON silently for Gmail users:
+   * 1. Supabase Realtime WebSocket: Instantly receives live updates from other devices
    * 2. Online Event: Auto-reconnects and flushes offline queue when device gets internet
-   * 3. Smart Tab Focus: Only checks if more than 5 minutes have elapsed since last sync
-   * 4. Manual Refresh: User can always tap ( ⟳ ) in navbar for full on-demand sync
+   * 3. Smart Tab Focus: Refetches fresh data when returning to tab
+   * 4. Periodic background refetch while tab is visible
    */
   useEffect(() => {
-    if (!currentUser || !isCloudSyncEnabled) return;
+    const effectiveSyncOn = isCloudSyncEnabled || currentUser?.authProvider === 'GOOGLE';
+    if (!currentUser || !effectiveSyncOn) return;
 
     let lastSyncTime = Date.now();
     let realtimeDebounceTimer: ReturnType<typeof setTimeout> | null = null;
@@ -305,7 +329,7 @@ export function useAuth() {
     };
   }, [currentUser, isCloudSyncEnabled, performCloudHydration]);
 
-  const syncSupabaseUser = useCallback(async (user: any) => {
+  const syncSupabaseUser = useCallback(async (user: any, providerToken?: string | null) => {
     const email = (user.email || '').toLowerCase().trim();
     if (!email) return;
 
@@ -325,6 +349,19 @@ export function useAuth() {
     const existingUsers = db.getUsers();
     const existing = existingUsers.find(a => a.email.toLowerCase() === email || a.id === deterministicId);
 
+    // Prefer phone freshly returned by Google People API / metadata, then fall back to existing saved phone
+    let resolvedPhone: string | undefined;
+    if (providerToken) {
+      resolvedPhone = await fetchGooglePhoneNumber(providerToken);
+    }
+    if (!resolvedPhone) {
+      resolvedPhone =
+        formatGooglePhoneNumber(user.phone) ||
+        formatGooglePhoneNumber(user.user_metadata?.phone_number) ||
+        formatGooglePhoneNumber(user.user_metadata?.phone) ||
+        existing?.phoneNumber;
+    }
+
     // Auto-migrate local data from old ID to deterministic ID if needed
     if (existing && existing.id !== deterministicId) {
       db.migrateUserData(existing.id, deterministicId);
@@ -333,7 +370,7 @@ export function useAuth() {
     const updatedAccount: UserAccount = {
       id: deterministicId,
       email,
-      phoneNumber: existing?.phoneNumber,
+      phoneNumber: resolvedPhone,
       displayName,
       photoUrl,
       authProvider: 'GOOGLE',
@@ -366,7 +403,7 @@ export function useAuth() {
           return;
         }
         if (session?.user) {
-          syncSupabaseUser(session.user);
+          syncSupabaseUser(session.user, session.provider_token);
         }
       });
 
@@ -374,7 +411,7 @@ export function useAuth() {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event, session) => {
         if (event === 'SIGNED_IN' && session?.user) {
-          syncSupabaseUser(session.user);
+          syncSupabaseUser(session.user, session.provider_token);
         } else if (event === 'SIGNED_OUT') {
           setCurrentUser(null);
           db.setCurrentUser(null);
@@ -392,11 +429,15 @@ export function useAuth() {
         const hashParams = new URLSearchParams(window.location.hash.substring(1));
         const accessToken = hashParams.get('access_token');
         if (accessToken) {
-          fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
-            headers: { Authorization: `Bearer ${accessToken}` },
-          })
-            .then(res => res.json())
-            .then(userInfo => {
+          // Immediately remove token from URL bar for security
+          window.history.replaceState(null, '', window.location.pathname + window.location.search);
+          Promise.all([
+            fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
+              headers: { Authorization: `Bearer ${accessToken}` },
+            }).then(res => res.json()),
+            fetchGooglePhoneNumber(accessToken),
+          ])
+            .then(([userInfo, googlePhone]) => {
               if (userInfo && userInfo.email) {
                 const payload: GoogleJwtPayload = {
                   sub: userInfo.sub,
@@ -406,6 +447,7 @@ export function useAuth() {
                   given_name: userInfo.given_name,
                   family_name: userInfo.family_name,
                   email_verified: userInfo.email_verified,
+                  phoneNumber: googlePhone || formatGooglePhoneNumber(userInfo.phone_number),
                 };
                 loginWithGoogleCredential(payload);
               }
@@ -492,7 +534,7 @@ export function useAuth() {
       const targetAccount: UserAccount = {
         id: deterministicId,
         email,
-        phoneNumber: existing?.phoneNumber,
+        phoneNumber: formatGooglePhoneNumber(payload.phoneNumber) || existing?.phoneNumber,
         displayName,
         photoUrl,
         authProvider: 'GOOGLE',
@@ -534,12 +576,27 @@ export function useAuth() {
         return await loginWithGoogleCredential(payload);
       }
     } catch (directErr: any) {
+      const errMsg = String(directErr?.message || '');
+      const userDismissedOrDenied =
+        errMsg.includes('બંધ થઈ ગઈ') ||
+        errMsg.includes('access_denied') ||
+        errMsg.includes('popup_closed') ||
+        errMsg.includes('રદ');
+      if (userDismissedOrDenied) {
+        setAuthError(errMsg);
+        throw directErr;
+      }
+
       console.warn('Direct Google Token Client notice, checking Supabase fallback:', directErr);
       try {
+        if (!isSupabaseConfigured) {
+          throw directErr;
+        }
         const { data, error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {
             redirectTo: window.location.origin,
+            scopes: GOOGLE_PHONE_SCOPE,
             queryParams: {
               access_type: 'offline',
               prompt: 'consent',
@@ -835,14 +892,16 @@ export function useAuth() {
 
   /**
    * Explicit toggle for Cloud Auto-Sync
-   * Requires Pro plan to turn ON
+   * Always stays ON in the background for Gmail-authenticated users.
    */
   const toggleCloudSync = async (forceVal?: boolean) => {
-    const newVal = forceVal !== undefined ? forceVal : !syncService.isSyncEnabled();
-    // Without valid Pro membership, Cloud Auto-Sync CANNOT be turned ON!
-    if (newVal && !currentUser?.isPro) {
-      return false;
+    if (currentUser?.authProvider === 'GOOGLE' && isSupabaseConfigured) {
+      syncService.setSyncEnabled(true);
+      setIsCloudSyncEnabled(true);
+      await performCloudHydration(currentUser);
+      return true;
     }
+    const newVal = forceVal !== undefined ? forceVal : !syncService.isSyncEnabled();
     syncService.setSyncEnabled(newVal);
     setIsCloudSyncEnabled(newVal);
     if (newVal && currentUser) {
@@ -852,16 +911,14 @@ export function useAuth() {
   };
 
   /**
-   * Deactivate Pro Plan (Turns off Pro and Cloud Sync)
-   * Note: Turning ON Pro REQUIRES entering the valid Pro code VIS045231 via activateProPlan
+   * Deactivate Pro Plan (Cloud Sync remains FREE and untouched)
+   * Note: Turning ON Pro REQUIRES entering the valid Pro code via activateProPlan
    */
   const toggleProPlan = async () => {
     if (!currentUser) return;
-    // Disallow turning ON Pro without the valid secret code!
     if (!currentUser.isPro) {
       return;
     }
-    // Deactivate Pro:
     const updated: UserAccount = {
       ...currentUser,
       isPro: false,
@@ -875,9 +932,7 @@ export function useAuth() {
     db.saveUsers(updatedAccounts);
     db.setCurrentUser(updated);
 
-    // Completely turn off cloud sync and stop all requests
-    syncService.setSyncEnabled(false);
-    setIsCloudSyncEnabled(false);
+    await syncService.syncProfile(updated).catch(() => {});
   };
 
   const clearAuthError = () => {

@@ -27,7 +27,10 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
   const [amount, setAmount] = useState<string>('');
   const [transactionType, setTransactionType] = useState<'GIVE' | 'GET'>('GIVE');
   const [description, setDescription] = useState('');
-  const [dueDate, setDueDate] = useState<string>(() => new Date().toISOString().split('T')[0]);
+  const [dueDate, setDueDate] = useState<string>(() => {
+    const now = new Date();
+    return `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+  });
 
   useEffect(() => {
     const trimmed = customName.trim();
@@ -70,12 +73,15 @@ export const AddDueModal: React.FC<AddDueModalProps> = ({
   const handleQuickAddDays = (days: number) => {
     const d = new Date();
     d.setDate(d.getDate() + days);
-    setDueDate(d.toISOString().split('T')[0]);
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    setDueDate(`${y}-${m}-${day}`);
   };
 
   const handleQuickAmount = (val: number) => {
     const current = parseFloat(amount) || 0;
-    setAmount((current + val).toString());
+    setAmount((Math.round((current + val) * 100) / 100).toString());
   };
 
   const handleSubmit = (e: React.FormEvent) => {

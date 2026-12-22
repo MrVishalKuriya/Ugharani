@@ -23,6 +23,7 @@ interface DuesLedgerProps {
     customerName: string;
     amount: number;
     transactionType?: 'GIVE' | 'GET';
+    dueId?: string;
   }) => void;
 }
 
@@ -177,6 +178,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
             customerName: party?.name || formData.customerName || createdDue.customerName || 'Party',
             amount: formData.amountInRupees,
             transactionType: formData.transactionType,
+            dueId: createdDue.id,
           });
         }}
         customers={customers}

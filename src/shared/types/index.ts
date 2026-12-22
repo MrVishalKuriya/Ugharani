@@ -94,6 +94,7 @@ export interface DueEntity {
   status: DueStatus;
   transactionRef: string;
   invoiceId?: string;
+  receiptImageUrl?: string;
   createdAt: string;
 }
 
@@ -187,3 +188,64 @@ export interface CashbookEntry {
   createdAt: string;
 }
 
+export interface StockItem {
+  id: string;
+  userId: string;
+  name: string;
+  unit: string; // pcs, kg, meter, box, packet, liter
+  salePrice: number;
+  purchasePrice: number;
+  quantity: number;
+  lowStockThreshold: number;
+  sku?: string;
+  updatedAt: string;
+}
+
+export type StaffAttendanceStatus = 'P' | 'A' | 'H'; // Present, Absent, Half-day
+
+export interface StaffMember {
+  id: string;
+  userId: string;
+  name: string;
+  phone: string;
+  role: string;
+  monthlySalary: number;
+  joinedDate: string;
+  createdAt: string;
+}
+
+export interface StaffAttendanceRecord {
+  id: string;
+  userId: string;
+  staffId: string;
+  date: string; // YYYY-MM-DD
+  status: StaffAttendanceStatus;
+}
+
+export interface StaffAdvanceRecord {
+  id: string;
+  userId: string;
+  staffId: string;
+  amount: number;
+  date: string; // YYYY-MM-DD
+  note: string;
+  createdAt: string;
+}
+
+export type RecycleBinItem =
+  | {
+      id: string;
+      userId: string;
+      kind: 'customer';
+      deletedAt: string;
+      label: string;
+      payload: CustomerEntity;
+    }
+  | {
+      id: string;
+      userId: string;
+      kind: 'due';
+      deletedAt: string;
+      label: string;
+      payload: DueEntity;
+    };

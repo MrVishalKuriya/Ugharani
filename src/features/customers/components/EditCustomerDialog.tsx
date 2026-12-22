@@ -27,6 +27,9 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
   const [notes, setNotes] = useState(customer.notes || '');
   const [gstin, setGstin] = useState(customer.gstin || '');
   const [address, setAddress] = useState(customer.address || '');
+  const [creditLimit, setCreditLimit] = useState<string>(
+    customer.creditLimit && customer.creditLimit > 0 ? String(customer.creditLimit) : ''
+  );
   const [validationErr, setValidationErr] = useState<string | null>(null);
   const [googleSuggestedName, setGoogleSuggestedName] = useState('');
 
@@ -62,6 +65,9 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
     setNotes(customer.notes || '');
     setGstin(customer.gstin || '');
     setAddress(customer.address || '');
+    setCreditLimit(
+      customer.creditLimit && customer.creditLimit > 0 ? String(customer.creditLimit) : ''
+    );
   }, [customer]);
 
   useEffect(() => {
@@ -103,6 +109,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
       return;
     }
 
+    const parsedLimit = Number(creditLimit);
     const updatedCustomer: CustomerEntity = {
       ...customer,
       name: cleanName,
@@ -111,6 +118,7 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
       notes: notes.trim(),
       gstin: gstin.trim().toUpperCase() || undefined,
       address: address.trim() || undefined,
+      creditLimit: !isNaN(parsedLimit) && parsedLimit > 0 ? Math.round(parsedLimit) : undefined,
     };
 
     onUpdate(updatedCustomer);
@@ -251,6 +259,34 @@ export const EditCustomerDialog: React.FC<EditCustomerDialogProps> = ({
                 placeholder={loc(language, 'સુરત, ગુજરાત', 'सूरत, गुजरात', 'Surat, Gujarat')}
                 className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
               />
+            </div>
+
+            <div>
+              <label className="text-xs font-bold text-slate-700 block mb-1">
+                {loc(
+                  language,
+                  'ક્રેડિટ લિમિટ ₹ (વૈકલ્પિક એલર્ટ)',
+                  'क्रेडिट लिमिट ₹ (उधार सीमा अलर्ट)',
+                  'Credit Limit ₹ (Over-Limit Alert)'
+                )}
+              </label>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                value={creditLimit}
+                onChange={e => setCreditLimit(e.target.value)}
+                placeholder={loc(language, 'દા.ત. 25000', 'उदा. 25000', 'e.g. 25000')}
+                className="w-full px-3 py-2.5 rounded-md border border-slate-300 text-sm tabular-nums focus:outline-none focus:ring-2 focus:ring-[#1155CC]"
+              />
+              <p className="text-[11px] text-slate-500 mt-1">
+                {loc(
+                  language,
+                  'આ રકમ કરતાં વધુ ઉધાર થાય ત્યારે એલર્ટ બતાવશે.',
+                  'इस राशि से अधिक उधार होने पर चेतावनी दिखेगी।',
+                  'Shows a warning when party receivable exceeds this limit.'
+                )}
+              </p>
             </div>
 
             <div>

@@ -4,6 +4,7 @@ import {
   DueEntity,
   InvoiceEntity,
   PaymentRecordEntity,
+  RecycleBinItem,
   UserAccount,
 } from '../../types';
 import { syncService, generateUuid } from '../syncService';
@@ -593,6 +594,16 @@ class LocalDatabase {
   deleteCustomer(id: string, skipCloudPush = false): void {
     const all = this.getStorage<CustomerEntity[]>(STORAGE_KEYS.customers, []);
     const target = all.find(c => c.id === id);
+    if (target && !skipCloudPush) {
+      this.pushToRecycleBin({
+        id: `bin_cust_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: target.userId,
+        kind: 'customer',
+        deletedAt: new Date().toISOString(),
+        label: target.name || 'Party',
+        payload: target,
+      });
+    }
     this.setStorage(STORAGE_KEYS.customers, all.filter(c => c.id !== id));
     if (!skipCloudPush) {
       syncService.deleteCustomer(id, target?.userId);
@@ -809,10 +820,72 @@ class LocalDatabase {
   deleteDue(id: string, skipCloudPush = false): void {
     const all = this.getStorage<DueEntity[]>(STORAGE_KEYS.dues, []);
     const target = all.find(d => d.id === id);
+    if (target && !skipCloudPush) {
+      this.pushToRecycleBin({
+        id: `bin_due_${id}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+        userId: target.userId,
+        kind: 'due',
+        deletedAt: new Date().toISOString(),
+        label: `${target.customerName || 'Party'} · ₹${(Number(target.amountInRupees) || 0).toLocaleString('en-IN')}`,
+        payload: target,
+      });
+    }
     this.setStorage(STORAGE_KEYS.dues, all.filter(d => d.id !== id));
     if (!skipCloudPush) {
       syncService.deleteDue(id, target?.userId);
     }
+  }
+
+  private getAllRecycleBin(): RecycleBinItem[] {
+    try {
+      const raw = localStorage.getItem('ugharani_recycle_bin_v1');
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed) ? parsed : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private saveAllRecycleBin(items: RecycleBinItem[]): void {
+    try {
+      localStorage.setItem('ugharani_recycle_bin_v1', JSON.stringify(items.slice(0, 60)));
+    } catch {
+      // Ignore storage quota errors
+    }
+  }
+
+  private pushToRecycleBin(item: RecycleBinItem): void {
+    const all = this.getAllRecycleBin();
+    this.saveAllRecycleBin([item, ...all]);
+  }
+
+  getRecycleBin(userId: string): RecycleBinItem[] {
+    if (!userId) return [];
+    return this.getAllRecycleBin().filter(item => item.userId === userId);
+  }
+
+  restoreRecycleBinItem(binId: string): boolean {
+    const all = this.getAllRecycleBin();
+    const target = all.find(item => item.id === binId);
+    if (!target || !target.payload?.id) return false;
+    if (target.kind === 'customer') {
+      this.saveCustomer({ ...target.payload, userId: target.payload.userId || target.userId });
+    } else if (target.kind === 'due') {
+      this.saveDue({ ...target.payload, userId: target.payload.userId || target.userId });
+    }
+    this.saveAllRecycleBin(all.filter(item => item.id !== binId));
+    return true;
+  }
+
+  permanentlyDeleteRecycleBinItem(binId: string): void {
+    const all = this.getAllRecycleBin();
+    this.saveAllRecycleBin(all.filter(item => item.id !== binId));
+  }
+
+  emptyRecycleBin(userId: string): void {
+    const all = this.getAllRecycleBin();
+    this.saveAllRecycleBin(all.filter(item => item.userId !== userId));
   }
 
   setDues(userId: string, incoming: DueEntity[]): void {

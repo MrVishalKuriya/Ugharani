@@ -16,6 +16,7 @@ export type MainTabType =
   | 'invoices'
   | 'check_payment'
   | 'billing'
+  | 'tools'
   | 'settings';
 
 interface BottomTabBarProps {
