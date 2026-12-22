@@ -141,7 +141,31 @@ export async function fetchProfilesByPhones(
   }
   if (uniqueKeys.size === 0) return result;
 
+  const phoneKeys = Array.from(uniqueKeys);
+
   try {
+    // Primary path: secure SECURITY DEFINER RPC (bypasses strict per-user RLS on
+    // public.profiles while returning ONLY display_name, business_name & photo_url)
+    const { data: rpcData, error: rpcError } = await supabase.rpc('lookup_profiles_by_phones', {
+      phone_keys: phoneKeys,
+    });
+
+    if (!rpcError && Array.isArray(rpcData)) {
+      for (const row of rpcData as any[]) {
+        const key = normalizePhoneLast10(row.phone_last10);
+        if (key) {
+          result.set(key, {
+            phoneLast10: key,
+            displayName: row.display_name || 'Ugharani User',
+            businessName: row.business_name || undefined,
+            photoUrl: row.photo_url || undefined,
+          });
+        }
+      }
+      return result;
+    }
+
+    // Fallback path (only works if profiles RLS is permissive / RPC not yet run)
     const { data, error } = await supabase
       .from('profiles')
       .select('phone_number, display_name, business_name, photo_url')
