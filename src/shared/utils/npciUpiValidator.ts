@@ -124,3 +124,61 @@ export function validateAndParseUpiString(
     };
   }
 }
+
+/**
+ * Extracts a clean `upi://pay?...` URI while preserving all original NPCI
+ * parameters (including `sign`, `mode`, `orgid`, etc.) so GPay / PhonePe /
+ * Paytm / BHIM accept merchant QRs without signature errors.
+ */
+export function extractRawUpiUri(rawInput: string): string | null {
+  if (!rawInput) return null;
+  const trimmed = rawInput.trim();
+  const idx = trimmed.toLowerCase().indexOf('upi://pay');
+  if (idx === -1) return null;
+  return trimmed.slice(idx);
+}
+
+/**
+ * Builds direct deep links for the system UPI chooser and popular Indian apps.
+ */
+export function buildUpiAppLinks(rawUpiUri: string, customAmount?: number) {
+  const baseUri = extractRawUpiUri(rawUpiUri);
+  if (!baseUri) return null;
+
+  let query = baseUri.includes('?') ? baseUri.split('?').slice(1).join('?') : '';
+  if (customAmount && customAmount > 0 && !/(^|&)am=/.test(query)) {
+    query = query ? `${query}&am=${customAmount.toFixed(2)}` : `am=${customAmount.toFixed(2)}`;
+  }
+
+  const finalGenericUri = query ? `upi://pay?${query}` : 'upi://pay';
+  return {
+    any: finalGenericUri,
+    gpay: query ? `tez://upi/pay?${query}` : 'tez://upi/pay',
+    phonepe: query ? `phonepe://pay?${query}` : 'phonepe://pay',
+    paytm: query ? `paytmmp://pay?${query}` : 'paytmmp://pay',
+    bhim: query ? `bhim://upi/pay?${query}` : 'bhim://upi/pay',
+  };
+}
+
+/**
+ * Launches whichever UPI payment app the user has set (or opens the OS app chooser).
+ */
+export function launchUpiPaymentApp(upiUri: string): boolean {
+  if (typeof window === 'undefined' || !upiUri) return false;
+  try {
+    const link = document.createElement('a');
+    link.href = upiUri;
+    link.style.display = 'none';
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    return true;
+  } catch {
+    try {
+      window.location.href = upiUri;
+      return true;
+    } catch {
+      return false;
+    }
+  }
+}

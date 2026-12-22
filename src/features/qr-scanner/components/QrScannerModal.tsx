@@ -2,7 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { BrowserMultiFormatReader } from '@zxing/library';
 import { X, Camera, Image, RefreshCw, AlertCircle, Zap, ShieldCheck } from 'lucide-react';
-import { validateAndParseUpiString } from '../../../shared/utils/npciUpiValidator';
+import { validateAndParseUpiString, extractRawUpiUri, launchUpiPaymentApp } from '../../../shared/utils/npciUpiValidator';
 import { UpiValidationResult } from '../../../shared/types';
 import { loc } from '../../../shared/utils/localeStrings';
 
@@ -48,12 +48,20 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
     }
   };
 
-  const handleDecodedText = (text: string) => {
+  const handleDecodedText = (text: string, autoOpenApp = true) => {
     if (isProcessingRef.current) return;
     isProcessingRef.current = true;
     stopCamera();
 
     const validation = validateAndParseUpiString(text);
+    // Directly open the user's preferred UPI payment app (system chooser / default app)
+    // while keeping original NPCI parameters intact (e.g. `sign`, `mode`, `orgid`).
+    if (autoOpenApp && validation.isValid) {
+      const upiUri = extractRawUpiUri(validation.rawQrString);
+      if (upiUri) {
+        launchUpiPaymentApp(upiUri);
+      }
+    }
     onScanSuccess(validation);
   };
 
@@ -312,7 +320,8 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               type="button"
               onClick={() => {
                 handleDecodedText(
-                  'upi://pay?pa=shreeganesh@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401'
+                  'upi://pay?pa=shreeganesh@okhdfcbank&pn=Bhavesh%20Patel&am=5000.00&cu=INR&tn=Ugharani%20Saree%20Payment&tr=UGHR20260401',
+                  false
                 );
               }}
               className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition-colors flex items-center justify-center gap-1.5 shadow-sm"
@@ -332,7 +341,14 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
 
           <div className="text-[11px] text-slate-400 flex items-center justify-center gap-1">
             <ShieldCheck className="w-3.5 h-3.5 text-emerald-400" />
-            <span>NPCI Validated · 100% Real-time Verification</span>
+            <span>
+              {loc(
+                language,
+                'સ્કેન થતાં જ તમારી UPI પેમેન્ટ એપ સીધી ખુલશે',
+                'स्कैन होते ही आपका UPI पेमेंट ऐप सीधे खुलेगा',
+                'Opens your UPI payment app automatically on scan'
+              )}
+            </span>
           </div>
         </div>
       </div>

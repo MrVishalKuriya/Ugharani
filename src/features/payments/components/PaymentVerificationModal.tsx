@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
 import confetti from 'canvas-confetti';
 import { CustomerEntity, DueEntity, UpiValidationResult } from '../../../shared/types';
-import { X, ShieldCheck, CheckCircle2, AlertTriangle, Building, User, IndianRupee, FileText, ArrowRight } from 'lucide-react';
+import { X, ShieldCheck, CheckCircle2, AlertTriangle, ExternalLink, Smartphone, ArrowRight } from 'lucide-react';
 import { loc } from '../../../shared/utils/localeStrings';
+import { buildUpiAppLinks, launchUpiPaymentApp } from '../../../shared/utils/npciUpiValidator';
 
 interface PaymentVerificationModalProps {
   isOpen: boolean;
@@ -51,6 +52,10 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
 
   const selectedCustomer = customers.find(c => c.id === matchedPartyId);
   const pendingDuesForParty = dues.filter(d => d.customerId === matchedPartyId && d.status !== 'paid');
+  const parsedAmountForLink = parseFloat(amountInput) || initialAmount || undefined;
+  const upiAppLinks = validationResult?.isValid
+    ? buildUpiAppLinks(validationResult.rawQrString, parsedAmountForLink)
+    : null;
 
   const handleConfirm = () => {
     const numAmount = parseFloat(amountInput) || initialAmount || 0;
@@ -197,6 +202,63 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
               </div>
             </div>
           </div>
+
+          {/* Direct UPI App Launcher (Fallback + Choose Any App) */}
+          {upiAppLinks && (
+            <div className="p-3.5 rounded-2xl bg-blue-50/70 border border-blue-200 space-y-2.5">
+              <button
+                type="button"
+                onClick={() => launchUpiPaymentApp(upiAppLinks.any)}
+                className="w-full py-3 px-4 rounded-xl bg-[#1155CC] hover:bg-[#0E46AA] text-white font-bold text-sm shadow-sm transition-colors flex items-center justify-center gap-2"
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>
+                  {loc(
+                    language,
+                    'પેમેન્ટ એપ ખોલો (GPay / PhonePe / Paytm)',
+                    'पेमेंट ऐप खोलें (GPay / PhonePe / Paytm)',
+                    'Open Payment App (GPay / PhonePe / Paytm)'
+                  )}
+                </span>
+                <ExternalLink className="w-4 h-4 opacity-90" />
+              </button>
+
+              <div className="text-[10px] font-semibold text-blue-700/80 text-center uppercase tracking-wider">
+                {loc(language, 'અથવા સીધી એપ પસંદ કરો', 'या सीधे ऐप चुनें', 'Or choose app directly')}
+              </div>
+
+              <div className="grid grid-cols-4 gap-2">
+                <a
+                  href={upiAppLinks.gpay}
+                  className="py-2 rounded-xl bg-white hover:bg-blue-50/50 hover:border-blue-400 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#4285F4]" />
+                  <span>GPay</span>
+                </a>
+                <a
+                  href={upiAppLinks.phonepe}
+                  className="py-2 rounded-xl bg-white hover:bg-purple-50/50 hover:border-purple-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#5F259F]" />
+                  <span>PhonePe</span>
+                </a>
+                <a
+                  href={upiAppLinks.paytm}
+                  className="py-2 rounded-xl bg-white hover:bg-sky-50/50 hover:border-sky-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#00BAF2]" />
+                  <span>Paytm</span>
+                </a>
+                <a
+                  href={upiAppLinks.bhim}
+                  className="py-2 rounded-xl bg-white hover:bg-orange-50/50 hover:border-orange-300 active:scale-[0.98] border border-blue-200/80 text-slate-800 text-[11px] font-bold flex items-center justify-center gap-1.5 shadow-2xs transition-all"
+                >
+                  <span className="w-2 h-2 rounded-full bg-[#F97316]" />
+                  <span>BHIM</span>
+                </a>
+              </div>
+            </div>
+          )}
 
           {/* Party Match Selector */}
           <div>

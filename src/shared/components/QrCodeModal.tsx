@@ -1,8 +1,8 @@
 import React, { useEffect, useRef, useState } from 'react';
 import { BrowserQRCodeSvgWriter } from '@zxing/library';
-import { X, Copy, Check, MessageCircle, Download, ShieldCheck, IndianRupee } from 'lucide-react';
+import { X, Copy, Check, MessageCircle, ShieldCheck, Smartphone, ExternalLink } from 'lucide-react';
 import { DueEntity, UserAccount } from '../types';
-import { buildUpiUri } from '../utils/npciUpiValidator';
+import { buildUpiUri, buildUpiAppLinks, launchUpiPaymentApp } from '../utils/npciUpiValidator';
 import { loc } from '../utils/localeStrings';
 
 interface QrCodeModalProps {
@@ -33,6 +33,7 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
     transactionNote: note,
     transactionRef: due ? due.transactionRef : 'UGHR' + Date.now().toString().slice(-6),
   });
+  const upiAppLinks = buildUpiAppLinks(upiPayload, amount > 0 ? amount : undefined);
 
   useEffect(() => {
     if (!isOpen || !containerRef.current) return;
@@ -135,8 +136,60 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
             )}
           </div>
 
+          {/* Direct UPI App Pay CTA (GPay / PhonePe / Paytm / BHIM / Any) */}
+          {upiAppLinks && (
+            <div className="w-full mt-4 space-y-2">
+              <button
+                type="button"
+                onClick={() => launchUpiPaymentApp(upiAppLinks.any)}
+                className="w-full py-2.5 px-3 rounded-xl bg-[#1155CC] hover:bg-[#0E46AA] text-white text-xs font-bold flex items-center justify-center gap-2 shadow-sm transition-colors"
+              >
+                <Smartphone className="w-4 h-4" />
+                <span>
+                  {loc(
+                    language,
+                    'UPI એપમાં પેમેન્ટ કરો',
+                    'UPI ऐप में पेमेंट करें',
+                    'Pay in UPI App'
+                  )}
+                </span>
+                <ExternalLink className="w-3.5 h-3.5 opacity-90" />
+              </button>
+              <div className="grid grid-cols-4 gap-1.5">
+                <a
+                  href={upiAppLinks.gpay}
+                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-blue-50/60 hover:border-blue-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#4285F4]" />
+                  <span>GPay</span>
+                </a>
+                <a
+                  href={upiAppLinks.phonepe}
+                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-purple-50/60 hover:border-purple-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#5F259F]" />
+                  <span>PhonePe</span>
+                </a>
+                <a
+                  href={upiAppLinks.paytm}
+                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-sky-50/60 hover:border-sky-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#00BAF2]" />
+                  <span>Paytm</span>
+                </a>
+                <a
+                  href={upiAppLinks.bhim}
+                  className="py-1.5 rounded-lg bg-slate-50 hover:bg-orange-50/60 hover:border-orange-300 active:scale-[0.98] border border-slate-200 text-slate-700 text-[10px] font-bold flex items-center justify-center gap-1 transition-all"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#F97316]" />
+                  <span>BHIM</span>
+                </a>
+              </div>
+            </div>
+          )}
+
           {/* Action buttons */}
-          <div className="w-full grid grid-cols-2 gap-2 mt-5">
+          <div className="w-full grid grid-cols-2 gap-2 mt-3">
             <button
               onClick={handleCopy}
               className="py-2.5 px-3 rounded-xl border border-slate-300 hover:bg-slate-50 text-slate-700 text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors"
