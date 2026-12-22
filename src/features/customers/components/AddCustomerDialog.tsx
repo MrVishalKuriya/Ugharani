@@ -7,6 +7,11 @@ import {
   normalizeIndianPhone,
   pickNativePhoneContacts,
 } from '../../../shared/utils/contactImporter';
+import {
+  MatchedUserProfile,
+  fetchProfilesByPhones,
+  normalizePhoneLast10,
+} from '../../../shared/lib/userNotificationService';
 
 import { PartyType } from '../../../shared/types';
 
@@ -36,6 +41,31 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
   const [googleSuggestedName, setGoogleSuggestedName] = useState('');
   const [pickerNotice, setPickerNotice] = useState<string | null>(null);
   const [isPicking, setIsPicking] = useState(false);
+  const [matchedProfile, setMatchedProfile] = useState<MatchedUserProfile | null>(null);
+
+  // Auto-lookup Ugharani profile when user types a 10-digit mobile number
+  useEffect(() => {
+    const key = normalizePhoneLast10(phone);
+    if (!key) {
+      setMatchedProfile(null);
+      return;
+    }
+    let cancelled = false;
+    const timer = setTimeout(() => {
+      fetchProfilesByPhones([key]).then(map => {
+        if (cancelled) return;
+        const found = map.get(key) || null;
+        setMatchedProfile(found);
+        if (found) {
+          setName(prev => (prev.trim() ? prev : found.displayName || found.businessName || ''));
+        }
+      });
+    }, 350);
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [phone]);
 
   // Live Google Transliteration / Translation suggestion
   useEffect(() => {
@@ -214,6 +244,43 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
               </button>
             )}
           </div>
+
+          {/* Matched Ugharani Profile Preview (auto-fetched by phone number) */}
+          {matchedProfile && (
+            <div className="p-2.5 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <img
+                  src={
+                    matchedProfile.photoUrl ||
+                    `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                      matchedProfile.displayName
+                    )}&background=1155cc&color=ffffff`
+                  }
+                  referrerPolicy="no-referrer"
+                  crossOrigin="anonymous"
+                  alt={matchedProfile.displayName}
+                  className="w-9 h-9 rounded-full object-cover border border-blue-200 shrink-0 bg-white"
+                />
+                <div className="min-w-0">
+                  <p className="text-xs font-extrabold text-slate-900 truncate flex items-center gap-1">
+                    <CheckCircle2 className="w-3.5 h-3.5 text-[#1155CC] shrink-0" />
+                    <span className="truncate">{matchedProfile.displayName}</span>
+                  </p>
+                  <p className="text-[11px] text-blue-700 truncate">
+                    {matchedProfile.businessName ||
+                      loc(language, 'ઉઘરાણી રજીસ્ટર્ડ યુઝર', 'उघराणी रजिस्टर्ड यूज़र', 'Registered Ugharani user')}
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setName(matchedProfile.displayName || matchedProfile.businessName || '')}
+                className="px-2 py-1 rounded bg-white hover:bg-blue-100 border border-blue-200 text-[#1155CC] text-[10px] font-bold shrink-0"
+              >
+                {loc(language, 'નામ વાપરો', 'नाम लें', 'Use Name')}
+              </button>
+            </div>
+          )}
 
           {pickerNotice && (
             <div className="px-3 py-2 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs flex items-center gap-1.5">

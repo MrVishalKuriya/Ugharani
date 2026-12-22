@@ -272,10 +272,6 @@ ${paymentNodes}
   };
 
   const handlePrintAudit = () => {
-    if (!isPro) {
-      onOpenProModal?.();
-      return;
-    }
     window.print();
   };
 
@@ -304,7 +300,7 @@ ${paymentNodes}
   };
 
   return (
-    <div className="space-y-3.5 animate-fadeIn">
+    <div className="print-report-root space-y-3.5 animate-fadeIn">
       {/* Print-only Audit Statement Header */}
       <div className="hidden print:block border-b-2 border-slate-900 pb-3 mb-4">
         <div className="flex items-start justify-between">
@@ -320,7 +316,7 @@ ${paymentNodes}
             <p className="font-bold text-slate-900">
               {loc(language, 'નાણાકીય ઓડિટ અહેવાલ', 'वित्तीय ऑडिट रिपोर्ट', 'Financial Audit Report')}
             </p>
-            <p>{todayIso}</p>
+            <p className="font-mono mt-0.5">{todayIso}</p>
           </div>
         </div>
       </div>
