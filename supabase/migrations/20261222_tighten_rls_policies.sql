@@ -24,6 +24,7 @@ $$;
 
 -- 1. profiles: user can only access their own profile row
 DROP POLICY IF EXISTS "Allow user profile access" ON public.profiles;
+DROP POLICY IF EXISTS "Users manage own profile" ON public.profiles;
 CREATE POLICY "Users manage own profile"
   ON public.profiles
   FOR ALL
@@ -33,6 +34,7 @@ CREATE POLICY "Users manage own profile"
 
 -- 2. customers
 DROP POLICY IF EXISTS "Allow customers access" ON public.customers;
+DROP POLICY IF EXISTS "Users manage own customers" ON public.customers;
 CREATE POLICY "Users manage own customers"
   ON public.customers
   FOR ALL
@@ -42,6 +44,7 @@ CREATE POLICY "Users manage own customers"
 
 -- 3. invoices
 DROP POLICY IF EXISTS "Allow invoices access" ON public.invoices;
+DROP POLICY IF EXISTS "Users manage own invoices" ON public.invoices;
 CREATE POLICY "Users manage own invoices"
   ON public.invoices
   FOR ALL
@@ -51,6 +54,7 @@ CREATE POLICY "Users manage own invoices"
 
 -- 4. dues
 DROP POLICY IF EXISTS "Allow dues access" ON public.dues;
+DROP POLICY IF EXISTS "Users manage own dues" ON public.dues;
 CREATE POLICY "Users manage own dues"
   ON public.dues
   FOR ALL
@@ -60,6 +64,7 @@ CREATE POLICY "Users manage own dues"
 
 -- 5. payments
 DROP POLICY IF EXISTS "Allow payments access" ON public.payments;
+DROP POLICY IF EXISTS "Users manage own payments" ON public.payments;
 CREATE POLICY "Users manage own payments"
   ON public.payments
   FOR ALL
@@ -69,6 +74,7 @@ CREATE POLICY "Users manage own payments"
 
 -- 6. cashbook
 DROP POLICY IF EXISTS "Allow cashbook access" ON public.cashbook;
+DROP POLICY IF EXISTS "Users manage own cashbook" ON public.cashbook;
 CREATE POLICY "Users manage own cashbook"
   ON public.cashbook
   FOR ALL
@@ -78,6 +84,7 @@ CREATE POLICY "Users manage own cashbook"
 
 -- 7. backups
 DROP POLICY IF EXISTS "Allow backups access" ON public.backups;
+DROP POLICY IF EXISTS "Users manage own backups" ON public.backups;
 CREATE POLICY "Users manage own backups"
   ON public.backups
   FOR ALL
@@ -87,6 +94,7 @@ CREATE POLICY "Users manage own backups"
 
 -- 8. analytics_daily
 DROP POLICY IF EXISTS "Allow analytics_daily access" ON public.analytics_daily;
+DROP POLICY IF EXISTS "Users manage own analytics_daily" ON public.analytics_daily;
 CREATE POLICY "Users manage own analytics_daily"
   ON public.analytics_daily
   FOR ALL

@@ -569,51 +569,39 @@ export function useAuth() {
   };
 
   /**
-   * Initiates Google OAuth login
+   * Initiates Google OAuth login via Supabase Auth first so every user
+   * receives a real authenticated JWT session required by strict RLS policies.
    */
   const signInWithGoogleOAuth = async () => {
     setIsLoading(true);
     setAuthError(null);
     try {
-      const { payload } = await requestGoogleOAuthDirect();
-      if (payload && payload.email) {
-        return await loginWithGoogleCredential(payload);
-      }
-    } catch (directErr: any) {
-      const errMsg = String(directErr?.message || '');
-      const userDismissedOrDenied =
-        errMsg.includes('બંધ થઈ ગઈ') ||
-        errMsg.includes('access_denied') ||
-        errMsg.includes('popup_closed') ||
-        errMsg.includes('રદ');
-      if (userDismissedOrDenied) {
-        setAuthError(errMsg);
-        throw directErr;
-      }
-
-      console.warn('Direct Google Token Client notice, checking Supabase fallback:', directErr);
-      try {
-        if (!isSupabaseConfigured) {
-          throw directErr;
-        }
+      if (isSupabaseConfigured) {
         const { data, error } = await supabase.auth.signInWithOAuth({
           provider: 'google',
           options: {
             redirectTo: window.location.origin,
-            scopes: GOOGLE_PHONE_SCOPE,
+            scopes: GOOGLE_PHONE_SCOPE || undefined,
             queryParams: {
               access_type: 'offline',
               prompt: 'consent',
             },
           },
         });
-        if (error) throw error;
-        return data;
-      } catch (supaErr: any) {
-        const msg = directErr.message || supaErr.message || 'Google સાઇન-ઇન નિષ્ફળ ગયું.';
-        setAuthError(msg);
-        throw directErr;
+        if (!error) {
+          return data;
+        }
+        console.warn('Supabase Google OAuth notice, trying direct fallback:', error.message);
       }
+
+      const { payload } = await requestGoogleOAuthDirect();
+      if (payload && payload.email) {
+        return await loginWithGoogleCredential(payload);
+      }
+    } catch (err: any) {
+      const msg = String(err?.message || 'Google સાઇન-ઇન નિષ્ફળ ગયું.');
+      setAuthError(msg);
+      throw err;
     } finally {
       setIsLoading(false);
     }
