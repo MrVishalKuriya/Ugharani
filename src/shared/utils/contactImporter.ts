@@ -249,7 +249,15 @@ export async function pickNativePhoneContacts(
 
     rawList.forEach((item, index) => {
       const name = (item.name?.[0] || '').trim();
-      const tel = (item.tel?.[0] || '').trim();
+      const telList = Array.isArray(item.tel) ? item.tel : [];
+      // On Android Chrome Contact Picker, tel[0] can be empty/blank while a later
+      // entry holds the real mobile number — always prefer the first valid number.
+      const tel = (
+        telList.find(t => (t || '').replace(/\D/g, '').length >= 10) ||
+        telList.find(t => (t || '').replace(/\D/g, '').length >= 7) ||
+        telList.find(t => (t || '').trim().length > 0) ||
+        ''
+      ).trim();
       const formattedPhone = normalizeIndianPhone(tel);
       const displayName = name || formattedPhone;
 

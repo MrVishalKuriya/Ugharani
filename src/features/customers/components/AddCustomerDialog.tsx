@@ -88,12 +88,19 @@ export const AddCustomerDialog: React.FC<AddCustomerDialogProps> = ({
       setName(picked.name || '');
       setPhone(picked.phone || '');
       setPickerNotice(
-        loc(
-          language,
-          'કોન્ટેક્ટ વિગતો ભરાઈ ગઈ છે — સેવ કરો પર ક્લિક કરો.',
-          'कॉन्टैक्ट विवरण भर दिया गया है — सहेजें पर क्लिक करें।',
-          'Contact filled — tap Save Party.'
-        )
+        picked.phone
+          ? loc(
+              language,
+              'કોન્ટેક્ટ વિગતો ભરાઈ ગઈ છે — સેવ કરો પર ક્લિક કરો.',
+              'कॉन्टैक्ट विवरण भर दिया गया है — सहेजें पर क्लिक करें।',
+              'Contact filled — tap Save Party.'
+            )
+          : loc(
+              language,
+              'આ કોન્ટેક્ટમાં ફોન નંબર મળ્યો નથી — કૃપા કરીને નંબર જાતે લખો.',
+              'इस कॉन्टैक्ट में फ़ोन नंबर नहीं मिला — कृपया नंबर दर्ज करें।',
+              'No phone number found in this contact — please enter it manually.'
+            )
       );
       return;
     }
