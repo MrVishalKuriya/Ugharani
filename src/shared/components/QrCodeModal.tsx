@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { BrowserQRCodeSvgWriter } from '@zxing/library';
 import { X, Copy, Check, MessageCircle, ShieldCheck, Smartphone, ExternalLink, AlertTriangle } from 'lucide-react';
 import { DueEntity, UserAccount } from '../types';
@@ -88,12 +89,12 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
     window.open(`https://wa.me/${cleanPhone}?text=${text}`, '_blank');
   };
 
-  return (
+  const modalContent = (
     <div
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
+      className="fixed inset-0 z-[90] flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm animate-fadeIn"
     >
       <div className="bg-white rounded-3xl shadow-2xl border border-slate-200 w-full max-w-sm overflow-hidden flex flex-col text-center">
         {/* Top Header */}
@@ -246,4 +247,6 @@ export const QrCodeModal: React.FC<QrCodeModalProps> = ({
       </div>
     </div>
   );
+
+  return typeof document !== 'undefined' ? createPortal(modalContent, document.body) : modalContent;
 };

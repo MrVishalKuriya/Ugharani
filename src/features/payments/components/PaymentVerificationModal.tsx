@@ -108,7 +108,7 @@ export const PaymentVerificationModal: React.FC<PaymentVerificationModalProps> =
       onClick={e => {
         if (e.target === e.currentTarget) onClose();
       }}
-      className="fixed inset-0 z-50 bg-white flex flex-col"
+      className="fixed inset-0 z-[90] bg-white flex flex-col"
     >
       <div className="bg-white w-full h-[100dvh] overflow-hidden flex flex-col">
         {/* Header */}
