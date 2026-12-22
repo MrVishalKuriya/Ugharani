@@ -105,10 +105,27 @@ export const TopNavbar: React.FC<TopNavbarProps> = ({
   return (
     <header className="sticky top-0 z-20 bg-[#1155CC] text-white border-b border-blue-700/80 shadow-xs">
       <div className="max-w-7xl mx-auto px-2.5 sm:px-6 lg:px-8 h-14 sm:h-16 flex items-center justify-between gap-1.5 sm:gap-3">
-        {/* Left: Brand Logo + Business / App Name */}
+        {/* Left: Brand Logo (+ compact PRO badge below on mobile) + Business / App Name */}
         <div className="flex items-center gap-2 sm:gap-2.5 min-w-0 flex-1">
-          <div className="shrink-0 bg-white rounded-lg p-1 shadow-2xs">
-            <BrandLogo size={24} />
+          <div className="shrink-0 flex flex-col items-center gap-0.5">
+            <div className="bg-white rounded-lg p-0.5 sm:p-1 shadow-2xs">
+              <BrandLogo size={22} />
+            </div>
+            {onOpenProModal && (
+              <button
+                type="button"
+                onClick={onOpenProModal}
+                className={`inline-flex sm:hidden items-center gap-0.5 px-1.5 py-[1px] rounded text-[8px] font-black uppercase tracking-wider leading-tight transition-colors ${
+                  isPro
+                    ? 'bg-amber-400 text-slate-950'
+                    : 'bg-white/20 text-white border border-white/25'
+                }`}
+                title={loc(language, 'પ્લાન વિગતો', 'प्लान विवरण', 'Business Plan')}
+              >
+                <Crown size={8} className={isPro ? 'text-amber-950' : 'text-amber-300'} />
+                <span>{isPro ? 'PRO' : 'PLAN'}</span>
+              </button>
+            )}
           </div>
           <div className="min-w-0">
             <div className="flex items-center gap-1.5">
