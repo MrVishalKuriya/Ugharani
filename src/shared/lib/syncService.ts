@@ -652,6 +652,11 @@ export class CloudSyncService {
           return null;
         }
 
+        const { data: sessionData } = await supabase.auth.getSession();
+        if (!sessionData?.session) {
+          return null;
+        }
+
         const [profRes, metaRes] = await Promise.all([
           supabase.from('profiles').select('*').eq('id', user.id).maybeSingle(),
           supabase
@@ -801,6 +806,7 @@ export class CloudSyncService {
             status: 'ERROR',
             error: authMsg,
           });
+          return null;
         }
 
         const queries: Promise<any>[] = [

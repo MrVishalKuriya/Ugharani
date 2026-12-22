@@ -401,6 +401,21 @@ export function useAuth() {
     let unsubscribeSupabase = () => {};
 
     if (isSupabaseConfigured) {
+      // Surface any OAuth error returned in URL query/hash
+      if (typeof window !== 'undefined') {
+        const searchParams = new URLSearchParams(window.location.search);
+        const hashParams = new URLSearchParams(window.location.hash.replace(/^#/, ''));
+        const oauthErr =
+          searchParams.get('error_description') ||
+          hashParams.get('error_description') ||
+          searchParams.get('error') ||
+          hashParams.get('error');
+        if (oauthErr) {
+          setAuthError(`Google Sign-In error: ${decodeURIComponent(oauthErr)}`);
+          window.history.replaceState(null, '', window.location.pathname);
+        }
+      }
+
       supabase.auth.getSession().then(({ data: { session }, error }) => {
         if (error) {
           console.warn('Supabase getSession notice:', error.message);
@@ -408,12 +423,28 @@ export function useAuth() {
         }
         if (session?.user) {
           syncSupabaseUser(session.user, session.provider_token);
+        } else {
+          const cached = db.getCurrentUser();
+          const hasOAuthParams =
+            typeof window !== 'undefined' &&
+            (window.location.hash.includes('access_token=') ||
+              window.location.search.includes('code='));
+          if (cached && cached.authProvider === 'GOOGLE' && !hasOAuthParams) {
+            console.warn(
+              '[Ugharani Auth] Cached Google user has no active Supabase JWT session — prompting fresh sign-in.'
+            );
+            setAuthError('Session expired for secure cloud sync. Please Sign Out and Sign In with Google again.');
+          }
         }
       });
 
       const {
         data: { subscription },
       } = supabase.auth.onAuthStateChange((event, session) => {
+        console.info('[Ugharani Auth] Event:', event, {
+          hasSession: Boolean(session),
+          email: session?.user?.email || null,
+        });
         if (
           (event === 'SIGNED_IN' || event === 'TOKEN_REFRESHED' || event === 'INITIAL_SESSION') &&
           session?.user
@@ -599,10 +630,10 @@ export function useAuth() {
             },
           },
         });
-        if (!error) {
-          return data;
+        if (error) {
+          throw error;
         }
-        console.warn('Supabase Google OAuth notice, trying direct fallback:', error.message);
+        return data;
       }
 
       const { payload } = await requestGoogleOAuthDirect();
