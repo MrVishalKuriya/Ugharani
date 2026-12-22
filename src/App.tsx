@@ -6,6 +6,7 @@ import { useDues, DuesLedger, AddDueModal } from './features/dues';
 import { usePayments, CheckPaymentHub, PaymentVerificationModal } from './features/payments';
 import { QrScannerModal } from './features/qr-scanner';
 import { KhatabookSummaryCards, BillingReport } from './features/billing';
+import { AdvancedAnalyticsCard } from './features/billing/components/AdvancedAnalyticsCard';
 import { InvoiceList, CreateInvoiceModal } from './features/invoices';
 import { SettingsScreen } from './features/settings';
 import { BusinessCardModal } from './features/settings/components/BusinessCardModal';
@@ -752,6 +753,15 @@ export function App() {
                     onOpenReports={() => navigate('/billing')}
                     cashbookSummary={cashbookHook.summary}
                     onOpenCashbook={() => navigate('/cashbook')}
+                  />
+
+                  <AdvancedAnalyticsCard
+                    isPro={Boolean(currentUser.isPro)}
+                    youWillGet={customersHook.summary.totalYouWillGet}
+                    youWillGive={customersHook.summary.totalYouWillGive}
+                    cashbookEntries={cashbookHook.allEntries}
+                    language={language}
+                    onUnlockPro={() => setIsProModalOpen(true)}
                   />
 
                   {/* Authentic Khatabook Compact 4-Action Quick Strip */}

@@ -1,6 +1,6 @@
 import React, { useState, useRef } from 'react';
 import { UserAccount } from '../../../shared/types';
-import { SyncState } from '../../../shared/lib/syncService';
+import { SyncState, syncService, BackupRecord } from '../../../shared/lib/syncService';
 import { db } from '../../../shared/lib/db/indexedDb';
 import { 
   Building2, 
@@ -175,6 +175,71 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       ),
     });
     setTimeout(() => setPinNotice(null), 3500);
+  };
+
+  // PRO Cloud Backup History & 1-Click Snapshot
+  const [backups, setBackups] = useState<BackupRecord[]>([]);
+  const [isLoadingBackups, setIsLoadingBackups] = useState(false);
+  const [isCreatingSnapshot, setIsCreatingSnapshot] = useState(false);
+
+  const loadBackupHistory = async () => {
+    if (!currentUser?.id) return;
+    setIsLoadingBackups(true);
+    try {
+      const list = await syncService.listBackups(currentUser.id);
+      setBackups(list);
+    } finally {
+      setIsLoadingBackups(false);
+    }
+  };
+
+  React.useEffect(() => {
+    loadBackupHistory();
+  }, [currentUser.id]);
+
+  const handleCreateSnapshot = async () => {
+    if (!currentUser?.id || isCreatingSnapshot) return;
+    setIsCreatingSnapshot(true);
+    try {
+      const jsonStr = db.exportFullDatabaseJson();
+      const sizeBytes = new Blob([jsonStr]).size;
+      const recordCounts = {
+        customers: db.getCustomers(currentUser.id).length,
+        dues: db.getDues(currentUser.id).length,
+        invoices: db.getInvoices(currentUser.id).length,
+        payments: db.getPayments(currentUser.id).length,
+        cashbook: db.getCashbookEntries(currentUser.id).length,
+      };
+      const res = await syncService.createBackupSnapshot(currentUser.id, 'MANUAL', sizeBytes, recordCounts);
+      if (res.success && res.backup) {
+        setBackups(prev => [res.backup!, ...prev]);
+        setBackupMessage({
+          tone: 'success',
+          text: loc(
+            language,
+            'સ્નેપશોટ સફળતાપૂર્વક Supabase માં સેવ થઈ ગયો!',
+            'स्नैपशॉट सफलतापूर्वक Supabase में सेव हो गया!',
+            'Snapshot saved to Supabase backup history!'
+          ),
+        });
+      } else {
+        setBackupMessage({
+          tone: 'error',
+          text: res.error || 'Snapshot failed.',
+        });
+      }
+      setTimeout(() => setBackupMessage(null), 4000);
+    } finally {
+      setIsCreatingSnapshot(false);
+    }
+  };
+
+  const handleDeleteBackup = async (id: string) => {
+    if (!currentUser?.id) return;
+    const res = await syncService.deleteBackup(id, currentUser.id);
+    if (res.success) {
+      setBackups(prev => prev.filter(b => b.id !== id));
+    }
   };
 
   const handleExportBackup = () => {
@@ -1140,7 +1205,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </div>
         )}
 
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-2.5">
+          {currentUser.isPro && (
+            <button
+              type="button"
+              disabled={isCreatingSnapshot}
+              onClick={handleCreateSnapshot}
+              className="inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-[#1155CC] hover:bg-blue-700 disabled:opacity-60 text-white text-xs font-bold transition-all shadow-xs"
+            >
+              <RefreshCw size={14} className={isCreatingSnapshot ? 'animate-spin' : ''} />
+              <span>
+                {isCreatingSnapshot
+                  ? loc(language, 'સ્નેપશોટ લેવાઈ રહ્યો છે...', 'स्नैपशॉट लिया जा रहा है...', 'Saving Snapshot...')
+                  : loc(language, '1-ક્લિક સ્નેપશોટ લો', '1-क्लिक स्नैपशॉट लें', 'Take 1-Click Snapshot')}
+              </span>
+            </button>
+          )}
+
           <MagneticButton
             type="button"
             onClick={handleExportBackup}
@@ -1158,6 +1239,78 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <Upload size={13} />
             <span>{loc(language, 'રિસ્ટોર કરો', 'रिस्टोर करें', 'Restore Backup')}</span>
           </button>
+        </div>
+
+        {/* Cloud Backup History Table */}
+        <div className="pt-3 border-t border-slate-100 space-y-2.5">
+          <div className="flex items-center justify-between">
+            <h5 className="text-xs font-bold text-slate-700 flex items-center gap-1.5">
+              <Cloud size={14} className="text-[#1155CC]" />
+              <span>{loc(language, 'બેકઅપ હિસ્ટ્રી (Cloud Snapshots)', 'बैकअप हिस्ट्री (Cloud Snapshots)', 'Backup History')}</span>
+            </h5>
+            <button
+              type="button"
+              onClick={loadBackupHistory}
+              className="text-[11px] font-semibold text-[#1155CC] hover:underline inline-flex items-center gap-1"
+            >
+              <RefreshCw size={11} className={isLoadingBackups ? 'animate-spin' : ''} />
+              <span>{loc(language, 'રિફ્રેશ', 'रिफ्रेश', 'Refresh')}</span>
+            </button>
+          </div>
+
+          {backups.length === 0 ? (
+            <p className="text-xs text-slate-400 bg-slate-50 border border-slate-100 rounded-lg p-3 text-center">
+              {isLoadingBackups
+                ? loc(language, 'હિસ્ટ્રી લોડ થઈ રહી છે...', 'हिस्ट्री लोड हो रही है...', 'Loading backup history...')
+                : loc(language, 'હજુ કોઈ ક્લાઉડ સ્નેપશોટ નથી. ઉપરના બટનથી પહેલો સ્નેપશોટ લો.', 'अभी कोई क्लाउड स्नैपशॉट नहीं है। ऊपर के बटन से पहला स्नैपशॉट लें।', 'No cloud snapshots yet. Click Take 1-Click Snapshot above.')}
+            </p>
+          ) : (
+            <div className="overflow-x-auto rounded-lg border border-slate-200">
+              <table className="w-full text-left text-xs">
+                <thead className="bg-slate-50 text-slate-500 uppercase text-[10px] tracking-wider">
+                  <tr>
+                    <th className="px-3 py-2 font-bold">{loc(language, 'તારીખ', 'तारीख', 'Date')}</th>
+                    <th className="px-3 py-2 font-bold">{loc(language, 'પ્રકાર', 'प्रकार', 'Type')}</th>
+                    <th className="px-3 py-2 font-bold">{loc(language, 'સાઇઝ', 'साइज़', 'Size')}</th>
+                    <th className="px-3 py-2 font-bold">{loc(language, 'રેકોર્ડ્સ', 'रिकॉर्ड्स', 'Records')}</th>
+                    <th className="px-3 py-2 font-bold text-right">{loc(language, 'ક્રિયા', 'क्रिया', 'Action')}</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-slate-100 bg-white">
+                  {backups.map(b => {
+                    const totalRecs = Object.values(b.recordCounts || {}).reduce((s, n) => s + (Number(n) || 0), 0);
+                    const kb = (b.sizeBytes / 1024).toFixed(1);
+                    const dt = new Date(b.createdAt);
+                    const dateLabel = isNaN(dt.getTime())
+                      ? b.createdAt
+                      : dt.toLocaleString('en-IN', { day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit' });
+                    return (
+                      <tr key={b.id} className="hover:bg-slate-50/70">
+                        <td className="px-3 py-2 font-medium text-slate-800 whitespace-nowrap">{dateLabel}</td>
+                        <td className="px-3 py-2">
+                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-blue-50 text-blue-700">
+                            {b.backupType}
+                          </span>
+                        </td>
+                        <td className="px-3 py-2 font-mono text-slate-600 whitespace-nowrap">{kb} KB</td>
+                        <td className="px-3 py-2 font-mono text-slate-600 whitespace-nowrap">{totalRecs}</td>
+                        <td className="px-3 py-2 text-right">
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteBackup(b.id)}
+                            className="p-1 text-slate-400 hover:text-rose-600 rounded transition-colors"
+                            title="Delete snapshot"
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
         </div>
       </SpotlightCard>
 

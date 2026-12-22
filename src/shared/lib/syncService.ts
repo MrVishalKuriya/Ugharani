@@ -1722,6 +1722,114 @@ export class CloudSyncService {
       return () => {};
     }
   }
+
+  // =========================================================================
+  // PRO BACKUP HISTORY & 1-CLICK SNAPSHOT (public.backups)
+  // =========================================================================
+
+  public async listBackups(userId: string): Promise<BackupRecord[]> {
+    if (!userId || !isSupabaseConfigured || isDemoOrPhoneUserId(userId)) return [];
+    try {
+      const { data, error } = await supabase
+        .from('backups')
+        .select('*')
+        .eq('user_id', userId)
+        .order('created_at', { ascending: false })
+        .limit(50);
+
+      if (error || !Array.isArray(data)) return [];
+      return data.map((row: any) => ({
+        id: row.id,
+        userId: row.user_id,
+        backupType: row.backup_type || 'MANUAL',
+        snapshotPath: row.snapshot_path || '',
+        sizeBytes: Number(row.size_bytes) || 0,
+        recordCounts: row.record_counts || {},
+        createdAt: row.created_at,
+      }));
+    } catch {
+      return [];
+    }
+  }
+
+  public async createBackupSnapshot(
+    userId: string,
+    backupType: 'MANUAL' | 'AUTO_DAILY' | 'EXPORT' = 'MANUAL',
+    sizeBytes: number = 0,
+    recordCounts: Record<string, number> = {}
+  ): Promise<{ success: boolean; backup?: BackupRecord; error?: string }> {
+    if (!userId || !isSupabaseConfigured || isDemoOrPhoneUserId(userId)) {
+      return { success: false, error: 'Cloud backup requires a signed-in Google/Email account.' };
+    }
+
+    try {
+      await this.ensureProfileExists(userId);
+      const id = `bkp_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`;
+      const dateStr = new Date().toISOString().split('T')[0];
+      const snapshotPath = `snapshots/${userId}/${dateStr}_${id}.json`;
+
+      const payload = {
+        id,
+        user_id: userId,
+        backup_type: backupType,
+        snapshot_path: snapshotPath,
+        size_bytes: Math.max(0, Math.round(sizeBytes)),
+        record_counts: recordCounts,
+        created_at: new Date().toISOString(),
+      };
+
+      const { data, error } = await supabase
+        .from('backups')
+        .insert(payload)
+        .select('*')
+        .single();
+
+      if (error) {
+        console.error('Supabase backup snapshot error:', error.message);
+        return { success: false, error: error.message };
+      }
+
+      return {
+        success: true,
+        backup: {
+          id: data.id,
+          userId: data.user_id,
+          backupType: data.backup_type || backupType,
+          snapshotPath: data.snapshot_path || snapshotPath,
+          sizeBytes: Number(data.size_bytes) || sizeBytes,
+          recordCounts: data.record_counts || recordCounts,
+          createdAt: data.created_at,
+        },
+      };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Backup snapshot failed.' };
+    }
+  }
+
+  public async deleteBackup(id: string, userId: string): Promise<{ success: boolean; error?: string }> {
+    if (!id || !userId || !isSupabaseConfigured) return { success: false, error: 'Offline' };
+    try {
+      const { error } = await supabase
+        .from('backups')
+        .delete()
+        .eq('id', id)
+        .eq('user_id', userId);
+      if (error) return { success: false, error: error.message };
+      return { success: true };
+    } catch (e: any) {
+      return { success: false, error: e?.message || 'Delete failed.' };
+    }
+  }
+}
+
+export interface BackupRecord {
+  id: string;
+  userId: string;
+  backupType: 'MANUAL' | 'AUTO_DAILY' | 'EXPORT';
+  snapshotPath: string;
+  sizeBytes: number;
+  recordCounts: Record<string, number>;
+  createdAt: string;
 }
 
 export const syncService = CloudSyncService.getInstance();
