@@ -17,6 +17,9 @@ export interface KhataNotificationItem {
   customerName?: string;
   customerPhone?: string;
   dueId?: string;
+  senderPhotoUrl?: string;
+  senderBusinessName?: string;
+  senderPhone?: string;
   createdAt: string; // ISO string
   read: boolean;
 }

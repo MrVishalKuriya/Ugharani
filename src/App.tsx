@@ -40,6 +40,13 @@ import {
   saveSidebarCookie,
 } from './shared/utils/cookies';
 import {
+  RemoteUserNotification,
+  fetchUserNotifications,
+  markAllRemoteNotificationsRead,
+  sendUserNotification,
+  subscribeUserNotifications,
+} from './shared/lib/userNotificationService';
+import {
   getPhoneCompareKey,
   isNativeContactPickerSupported,
   loadCachedPhonebook,
@@ -231,6 +238,24 @@ export function App() {
           customerName: payload.customerName,
           createdAt: nowIso,
         });
+
+        // Also persist & push via Supabase Realtime for cross-device / cross-user delivery
+        if (payload.customerPhone && (payload.type === 'entry_added' || payload.type === 'payment_received')) {
+          const entryType: 'GIVE' | 'GET' | 'PAYMENT' =
+            payload.type === 'payment_received'
+              ? 'PAYMENT'
+              : payload.title.includes('લીધા') || payload.title.includes('Got')
+              ? 'GET'
+              : 'GIVE';
+          sendUserNotification({
+            id: item.id,
+            sender: auth.currentUser,
+            recipientPhone: payload.customerPhone,
+            entryType,
+            amount: payload.amount || 0,
+            description: payload.message,
+          }).catch(() => {});
+        }
       }
     },
     [currentUserId, showFloatingToast, auth.currentUser]
@@ -282,6 +307,70 @@ export function App() {
       cashbookHook.refreshCashbook();
     });
   }, [currentUserId, showFloatingToast]);
+
+  // Listen to Supabase Realtime cross-user notifications addressed to my phone number
+  useEffect(() => {
+    const myPhone = auth.currentUser?.phoneNumber;
+    if (!currentUserId || !myPhone) return;
+
+    const mapRemoteRow = (row: RemoteUserNotification): KhataNotificationItem => {
+      const senderLabel = row.sender_business_name || row.sender_name;
+      const amtStr = `₹${Number(row.amount || 0).toLocaleString('en-IN')}`;
+      const typeLabel =
+        row.entry_type === 'PAYMENT'
+          ? loc(language, `${amtStr} જમા`, `${amtStr} जमा`, `${amtStr} payment`)
+          : row.entry_type === 'GET'
+          ? loc(language, `${amtStr} લીધા`, `${amtStr} लिए`, `${amtStr} received`)
+          : loc(language, `${amtStr} આપ્યા`, `${amtStr} दिए`, `${amtStr} gave`);
+      return {
+        id: row.id,
+        type: row.entry_type === 'PAYMENT' ? 'payment_received' : 'entry_added',
+        title: `${senderLabel} · ${typeLabel}`,
+        message: row.description || loc(language, 'નવી ખાતાવહી એન્ટ્રી', 'नई खाताबही एंट्री', 'New ledger entry'),
+        amount: Number(row.amount || 0),
+        customerName: senderLabel,
+        customerPhone: row.sender_phone || undefined,
+        senderPhotoUrl: row.sender_photo_url || undefined,
+        senderBusinessName: senderLabel,
+        senderPhone: row.sender_phone || undefined,
+        createdAt: row.created_at,
+        read: Boolean(row.is_read),
+      };
+    };
+
+    // Load recent missed notifications
+    fetchUserNotifications(myPhone).then(rows => {
+      if (!rows.length) return;
+      const mapped = rows.map(mapRemoteRow);
+      setNotifications(prev => {
+        const existingIds = new Set(prev.map(n => n.id));
+        const fresh = mapped.filter(m => !existingIds.has(m.id));
+        if (!fresh.length) return prev;
+        const next = [...fresh, ...prev]
+          .sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+          .slice(0, 60);
+        saveNotifications(currentUserId, next);
+        return next;
+      });
+    });
+
+    // Real-time subscription for instant notifications
+    return subscribeUserNotifications(myPhone, currentUserId, row => {
+      const incoming = mapRemoteRow(row);
+      setNotifications(prev => {
+        if (prev.some(n => n.id === incoming.id)) return prev;
+        const next = [incoming, ...prev].slice(0, 60);
+        saveNotifications(currentUserId, next);
+        return next;
+      });
+      const activeSettings = notifSettingsRef.current;
+      if (activeSettings.soundEnabled) playNotificationChime();
+      if (activeSettings.browserEnabled) {
+        triggerOsNotification(incoming.title, incoming.message, `remote_${row.id}`);
+      }
+      showFloatingToast(incoming);
+    });
+  }, [auth.currentUser?.phoneNumber, currentUserId, language, showFloatingToast]);
 
   // Keep database updates from other devices synced silently in the background (no popup/banner)
   useEffect(() => {
@@ -1781,6 +1870,7 @@ export function App() {
             saveNotifications(currentUser.id, next);
             return next;
           });
+          markAllRemoteNotificationsRead(auth.currentUser?.phoneNumber).catch(() => {});
         }}
         onClearAll={() => {
           setNotifications([]);

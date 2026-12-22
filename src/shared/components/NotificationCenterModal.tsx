@@ -344,9 +344,25 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                     item.read ? 'border-slate-200' : 'border-blue-300 bg-blue-50/25'
                   }`}
                 >
-                  <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
-                    {getActivityIcon(item.type)}
-                  </div>
+                  {item.senderPhotoUrl ? (
+                    <img
+                      src={item.senderPhotoUrl}
+                      referrerPolicy="no-referrer"
+                      crossOrigin="anonymous"
+                      alt={item.senderBusinessName || item.title}
+                      onError={(e) => {
+                        const fallback = `https://ui-avatars.com/api/?name=${encodeURIComponent(
+                          item.senderBusinessName || item.title
+                        )}&background=1155cc&color=ffffff`;
+                        if (e.currentTarget.src !== fallback) e.currentTarget.src = fallback;
+                      }}
+                      className="w-9 h-9 rounded-full object-cover border border-slate-200 shrink-0 mt-0.5 bg-white"
+                    />
+                  ) : (
+                    <div className="w-8 h-8 rounded-md bg-slate-100 flex items-center justify-center shrink-0 mt-0.5">
+                      {getActivityIcon(item.type)}
+                    </div>
+                  )}
                   <div className="min-w-0 flex-1">
                     <div className="flex items-start justify-between gap-2">
                       <h5 className="font-bold text-xs sm:text-sm text-slate-900 leading-snug">
@@ -359,6 +375,12 @@ export const NotificationCenterModal: React.FC<NotificationCenterModalProps> = (
                     <p className="text-xs text-slate-600 mt-0.5 leading-relaxed">
                       {item.message}
                     </p>
+                    {item.senderPhone && (
+                      <p className="text-[10px] text-slate-400 font-medium mt-1 tabular-nums">
+                        {item.senderBusinessName ? `${item.senderBusinessName} · ` : ''}
+                        {item.senderPhone}
+                      </p>
+                    )}
                   </div>
                 </div>
               ))}
