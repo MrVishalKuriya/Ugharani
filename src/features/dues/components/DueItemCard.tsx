@@ -200,7 +200,13 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>
-                {language === 'gu'
+                {!isGive
+                  ? language === 'gu'
+                    ? 'ચૂકવ્યું'
+                    : language === 'hi'
+                    ? 'चुकाया'
+                    : 'Paid'
+                  : language === 'gu'
                   ? 'ચુકવાઈ ગયું'
                   : language === 'hi'
                   ? 'पूर्ण करें'

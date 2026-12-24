@@ -21,6 +21,7 @@ interface DuesLedgerProps {
   onDueEvent?: (event: {
     kind: 'entry_added' | 'payment_received';
     customerName: string;
+    customerPhone?: string;
     amount: number;
     transactionType?: 'GIVE' | 'GET';
     dueId?: string;
@@ -153,6 +154,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
                 onDueEvent?.({
                   kind: 'payment_received',
                   customerName: due.customerName,
+                  customerPhone: due.customerPhone,
                   amount: due.amountInRupees,
                   transactionType: due.transactionType,
                 });
@@ -176,6 +178,7 @@ export const DuesLedger: React.FC<DuesLedgerProps> = ({
           onDueEvent?.({
             kind: 'entry_added',
             customerName: party?.name || formData.customerName || createdDue.customerName || 'Party',
+            customerPhone: party?.whatsappNumber || formData.customerPhone || createdDue.customerPhone,
             amount: formData.amountInRupees,
             transactionType: formData.transactionType,
             dueId: createdDue.id,

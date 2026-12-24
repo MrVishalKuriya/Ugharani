@@ -383,9 +383,27 @@ export function App() {
 
       // Mirror opposite side of the double-entry ledger:
       // Sender GIVE (તમે આપ્યા -> લેવાના)  => Receiver GET (તમે લીધા -> આપવાના RED!)
-      // Sender GET/PAYMENT (તમે લીધા/જમા) => Receiver GIVE (તમે આપ્યા -> લેવાના/ચુકતે GREEN!)
+      // Sender PAYMENT (ચૂકવ્યું) => Remove matching pending "આપવાની" row & add settled "આપી દીધા" row
       const mirroredType: 'GIVE' | 'GET' = row.entry_type === 'GIVE' ? 'GET' : 'GIVE';
       const dateIso = (row.created_at || new Date().toISOString()).slice(0, 10);
+
+      if (row.entry_type === 'PAYMENT') {
+        const paymentAmount = Number(row.amount);
+        const pendingMatches = existingDues.filter(d => {
+          if (d.status === 'paid') return false;
+          const sameCustomer =
+            d.customerId === matchedCustomer!.id ||
+            (Boolean(senderPhoneKey) && normalizePhoneLast10(d.customerPhone) === senderPhoneKey);
+          return sameCustomer && Math.abs(Number(d.amountInRupees) - paymentAmount) < 0.01;
+        });
+
+        // Prefer removing the pending 'GET' (આપવાના) row first
+        const targetToRemove =
+          pendingMatches.find(d => d.transactionType === 'GET') || pendingMatches[0];
+        if (targetToRemove) {
+          db.deleteDue(targetToRemove.id);
+        }
+      }
 
       db.saveDue(
         {
@@ -397,10 +415,27 @@ export function App() {
           amountInRupees: Number(row.amount),
           transactionType: mirroredType,
           description:
-            row.description ||
-            (mirroredType === 'GET'
-              ? loc(language, `${senderDisplayName} તરફથી લીધા`, `${senderDisplayName} से लिए`, `Received from ${senderDisplayName}`)
-              : loc(language, `${senderDisplayName} ને આપ્યા`, `${senderDisplayName} को दिए`, `Paid to ${senderDisplayName}`)),
+            row.entry_type === 'PAYMENT'
+              ? loc(
+                  language,
+                  `${senderDisplayName} ને આપી દીધા (ચુકતે)`,
+                  `${senderDisplayName} को दे दिए (पूर्ण)`,
+                  `Paid to ${senderDisplayName} (Settled)`
+                )
+              : row.description ||
+                (mirroredType === 'GET'
+                  ? loc(
+                      language,
+                      `${senderDisplayName} તરફથી લીધા`,
+                      `${senderDisplayName} से लिए`,
+                      `Received from ${senderDisplayName}`
+                    )
+                  : loc(
+                      language,
+                      `${senderDisplayName} ને આપ્યા`,
+                      `${senderDisplayName} को दिए`,
+                      `Paid to ${senderDisplayName}`
+                    )),
           dueDate: dateIso,
           status: row.entry_type === 'PAYMENT' ? 'paid' : 'pending',
           transactionRef: `SYNC_${row.id.slice(-8)}`,
@@ -1027,6 +1062,7 @@ export function App() {
                         if (evt.kind === 'payment_received') {
                           pushKhataNotification({
                             type: 'payment_received',
+                            entryDirection: 'PAYMENT',
                             title: loc(
                               language,
                               `ચુકવણી મળી: ${amtText}`,
@@ -1041,6 +1077,7 @@ export function App() {
                             ),
                             amount: evt.amount,
                             customerName: evt.customerName,
+                            customerPhone: evt.customerPhone,
                           });
                         } else {
                           const dir =
@@ -1049,10 +1086,12 @@ export function App() {
                               : loc(language, 'મળ્યા (આપવાના)', 'मिले (देना है)', 'You Got');
                           pushKhataNotification({
                             type: 'entry_added',
+                            entryDirection: evt.transactionType,
                             title: `${dir}: ${amtText}`,
                             message: `${formatPartyName(evt.customerName, language)} · ${amtText}`,
                             amount: evt.amount,
                             customerName: evt.customerName,
+                            customerPhone: evt.customerPhone,
                           });
                         }
                       }}
