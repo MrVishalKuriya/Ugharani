@@ -68,14 +68,14 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
   return (
     <div
       onClick={onCardClick}
-      className={`bg-white rounded-lg border transition-all duration-200 p-3.5 sm:p-4 flex flex-col justify-between ${
+      className={`group relative bg-white rounded-xl border border-l-4 transition-all duration-200 p-4 flex flex-col justify-between ${
         onCardClick ? 'cursor-pointer' : ''
       } ${
         isPaid
-          ? 'border-slate-200 bg-slate-50/70 hover:border-slate-500 hover:bg-slate-100/80 hover:shadow-[0_6px_20px_-4px_rgba(15,23,42,0.14)]'
+          ? 'border-emerald-200 border-l-emerald-500 bg-emerald-50/25 hover:border-emerald-300 hover:shadow-md'
           : !isGive || isOverdue
-          ? 'border-rose-200 shadow-2xs hover:border-rose-400 hover:bg-rose-50/50 hover:shadow-[0_6px_20px_-4px_rgba(217,45,32,0.18)]'
-          : 'border-slate-200 shadow-2xs hover:border-emerald-400 hover:bg-emerald-50/50 hover:shadow-[0_6px_20px_-4px_rgba(21,128,61,0.18)]'
+          ? 'border-rose-200 border-l-rose-500 shadow-xs hover:border-rose-300 hover:bg-rose-50/30 hover:shadow-md'
+          : 'border-slate-200 border-l-emerald-500 shadow-xs hover:border-emerald-300 hover:bg-emerald-50/30 hover:shadow-md'
       }`}
     >
       <div>
@@ -111,15 +111,19 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
             </span>
 
             {isPaid && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-semibold text-emerald-700">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
-                {language === 'gu' ? 'ચુકવાઈ ગયું' : language === 'hi' ? 'पूर्ण' : 'Settled'}
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-100 text-[11px] font-bold text-emerald-800 border border-emerald-200">
+                <CheckCircle2 className="w-3 h-3 text-emerald-600" />
+                {language === 'gu'
+                  ? 'આપી દીધા (ચુકતે)'
+                  : language === 'hi'
+                  ? 'पूर्ण'
+                  : 'Settled'}
               </span>
             )}
 
             {isOverdue && !isPaid && (
-              <span className="inline-flex items-center gap-1 text-[11px] font-bold text-rose-600">
-                <AlertTriangle className="w-3.5 h-3.5 text-rose-600" />
+              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-100 text-[11px] font-bold text-rose-700 border border-rose-200">
+                <AlertTriangle className="w-3 h-3 text-rose-600" />
                 {language === 'gu' ? 'મુદત વીતી' : language === 'hi' ? 'अतिदेय' : 'Overdue'}
               </span>
             )}
@@ -196,7 +200,7 @@ export const DueItemCard: React.FC<DueItemCardProps> = ({
             <button
               type="button"
               onClick={handleMarkPaidClick}
-              className="min-h-[34px] inline-flex items-center gap-1 px-3 py-1 rounded-md text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-2xs active:scale-95 transition-all"
+              className="min-h-[34px] inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white shadow-sm hover:shadow active:scale-95 transition-all"
             >
               <CheckCircle2 className="w-3.5 h-3.5" />
               <span>

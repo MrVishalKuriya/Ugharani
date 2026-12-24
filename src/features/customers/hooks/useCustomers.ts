@@ -4,15 +4,72 @@ import { db } from '../../../shared/lib/db/indexedDb';
 import { generateUuid } from '../../../shared/lib/syncService';
 import { computePortfolioLedger } from '../../../shared/utils/ledgerCalculations';
 
+function normalizePhoneKey(phone?: string | null): string {
+  const digits = (phone || '').replace(/\D/g, '');
+  if (digits.length < 10) return '';
+  return digits.slice(-10);
+}
+
 export function useCustomers(userId: string, dues: DueEntity[]) {
-  const [customers, setCustomers] = useState<CustomerEntity[]>(() =>
+  const [rawCustomers, setRawCustomers] = useState<CustomerEntity[]>(() =>
     userId ? db.getCustomers(userId) : []
   );
 
+  // Deduplicate parties by normalized last-10-digit mobile number so the same
+  // party never appears twice on screen (e.g. local +91 9825882183 vs synced +91 98258 82183).
+  const { customers, canonicalDues } = useMemo(() => {
+    const rawBalById = computePortfolioLedger(rawCustomers, dues).customerBalances;
+    const byPhone = new Map<string, CustomerEntity>();
+    const idRedirect = new Map<string, string>();
+    const deduped: CustomerEntity[] = [];
+
+    for (const c of rawCustomers) {
+      const phoneKey = normalizePhoneKey(c.whatsappNumber);
+      if (!phoneKey) {
+        deduped.push(c);
+        continue;
+      }
+      const existing = byPhone.get(phoneKey);
+      if (!existing) {
+        byPhone.set(phoneKey, c);
+        deduped.push(c);
+      } else {
+        const existingHasBalance = Math.abs(rawBalById.get(existing.id) || 0) > 0;
+        const candidateHasBalance = Math.abs(rawBalById.get(c.id) || 0) > 0;
+        const candidateIsShared = c.id.startsWith('shared_cust_');
+        const existingIsShared = existing.id.startsWith('shared_cust_');
+
+        // Prefer keeping the party with active balance, or the local (non-shared_cust_) entry
+        const preferCandidate =
+          (!existingHasBalance && candidateHasBalance) ||
+          (existingHasBalance === candidateHasBalance && existingIsShared && !candidateIsShared);
+
+        if (preferCandidate) {
+          idRedirect.set(existing.id, c.id);
+          const idx = deduped.findIndex(item => item.id === existing.id);
+          if (idx !== -1) deduped[idx] = c;
+          byPhone.set(phoneKey, c);
+        } else {
+          idRedirect.set(c.id, existing.id);
+        }
+      }
+    }
+
+    const mappedDues =
+      idRedirect.size === 0
+        ? dues
+        : dues.map(d => {
+            const targetId = idRedirect.get(d.customerId);
+            return targetId ? { ...d, customerId: targetId } : d;
+          });
+
+    return { customers: deduped, canonicalDues: mappedDues };
+  }, [rawCustomers, dues]);
+
   // Unified double-entry portfolio ledger calculation
   const portfolio = useMemo(
-    () => computePortfolioLedger(customers, dues),
-    [customers, dues]
+    () => computePortfolioLedger(customers, canonicalDues),
+    [customers, canonicalDues]
   );
 
   const customerBalances = portfolio.customerBalances;
@@ -31,6 +88,13 @@ export function useCustomers(userId: string, dues: DueEntity[]) {
 
   const addCustomer = useCallback(
     (name: string, phone: string, notes: string = '', partyType: PartyType = 'CUSTOMER') => {
+      const phoneKey = normalizePhoneKey(phone);
+      if (phoneKey) {
+        const existing = rawCustomers.find(c => normalizePhoneKey(c.whatsappNumber) === phoneKey);
+        if (existing) {
+          return existing;
+        }
+      }
       const newCust: CustomerEntity = {
         id: generateUuid(),
         userId,
@@ -43,7 +107,7 @@ export function useCustomers(userId: string, dues: DueEntity[]) {
       db.saveCustomer(newCust);
       return newCust;
     },
-    [userId]
+    [userId, rawCustomers]
   );
 
   const deleteCustomer = useCallback((id: string) => {
@@ -56,10 +120,10 @@ export function useCustomers(userId: string, dues: DueEntity[]) {
 
   const refreshCustomers = useCallback(() => {
     if (!userId) {
-      setCustomers([]);
+      setRawCustomers([]);
       return;
     }
-    setCustomers(db.getCustomers(userId));
+    setRawCustomers(db.getCustomers(userId));
   }, [userId]);
 
   useEffect(() => {
