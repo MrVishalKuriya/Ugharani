@@ -1,127 +1,90 @@
-# ઉઘરાણી (Ugharani) — Digital Khata & Payment Tracker
+# ઉઘરાણી (Ugharani) — Smart Udhar, Digital Khata & Payment Recovery System
 
-[![Android Build](https://img.shields.io/badge/Platform-Android-3DDC84.svg?style=flat&logo=android)](https://www.android.com/)
-[![Kotlin](https://img.shields.io/badge/Kotlin-2.2.10-7F52FF.svg?style=flat&logo=kotlin)](https://kotlinlang.org/)
-[![Jetpack Compose](https://img.shields.io/badge/UI-Jetpack%20Compose%20Material%203-4285F4.svg?style=flat&logo=jetpackcompose)](https://developer.android.com/jetpack/compose)
-[![Firebase](https://img.shields.io/badge/Cloud-Firebase%20Firestore%20%26%20Auth-FFCA28.svg?style=flat&logo=firebase)](https://firebase.google.com/)
-[![License](https://img.shields.io/badge/License-Apache%202.0-blue.svg)](LICENSE)
+[![React](https://img.shields.io/badge/React-18.3-61DAFB.svg?style=flat&logo=react)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6.svg?style=flat&logo=typescript)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6.1-646CFF.svg?style=flat&logo=vite)](https://vite.dev/)
+[![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-3.4-06B6D4.svg?style=flat&logo=tailwindcss)](https://tailwindcss.com/)
+[![Supabase](https://img.shields.io/badge/Supabase-PostgreSQL%20%2B%20Realtime-3ECF8E.svg?style=flat&logo=supabase)](https://supabase.com/)
+[![Live](https://img.shields.io/badge/Live-ugharani.vercel.app-0F766E.svg)](https://ugharani.vercel.app)
 
-**ઉઘરાણી (Ugharani)** is a modern, high-performance Android application built with **Jetpack Compose (Material 3)**, designed for Indian retail merchants, wholesalers, and textile businesses (Khatabook / OkCredit style). It enables shopkeepers to track customer dues, send automated WhatsApp payment reminders, generate dynamic UPI QR codes, verify UTR payments, and back up data securely to Firebase Cloud Firestore.
+**ઉઘરાણી (Ugharani)** is a cloud-native, mobile-first FinTech web application built for Indian retail merchants, wholesalers, and textile businesses. It replaces paper *Bahi-Khata* notebooks with real-time double-entry ledgers, ERP GST invoicing, daily cashbook (*Aavak / Javak*), dynamic NPCI UPI QR payments, camera QR scanning, UTR verification, localized WhatsApp payment reminders, and live multi-device synchronization powered by **Supabase PostgreSQL**.
 
 ---
 
 ## ✨ Key Features
 
-### 1. 🔐 Multi-Tenant Isolated Ledgers & Google Sign-In
-- **Google Sign-In**: Integrated via Google Credential Manager and Firebase Authentication.
-- **Multi-Client Isolation**: Switch between multiple merchant profiles or branches seamlessly with 100% data isolation per user.
-- **Instant 1-Tap Access**: Preset verified accounts (Vishal Patel & Rajesh Shah) for testing and offline demo workflows.
-
-### 2. 📒 Khatabook-Style Digital Ledger
-- **You Will Get (લેવાના) vs. You Will Give (આપવાના)**: Real-time balance calculations with color-coded transactions.
-- **Customer Directory**: Add, search, edit, and organize party profiles with phone numbers, WhatsApp links, and credit history.
-- **Itemized Billing**: Attach invoice/bill numbers, payment due dates, and custom notes to every due.
-
-### 3. 💳 Dynamic UPI QR & Payment Verification
-- **Dynamic UPI QR Code**: Instantly generates NPCI-compliant UPI QR codes embedding merchant VPA, customer name, transaction reference, and exact amount.
-- **Direct UPI App Launch**: Deep-link launch into Google Pay, PhonePe, Paytm, BHIM, or any installed UPI app.
-- **UTR Lookup & Audit**: Search payments by 12-digit UTR/Bank Reference numbers and verify transaction statuses (`VERIFIED_RECEIVED`, `CLAIMED_UNCONFIRMED`, `FAILED_BOUNCED`).
-
-### 4. 📲 WhatsApp Reminders & Multilingual Statements
-- **Instant WhatsApp Reminders**: Pre-formatted polite Gujarati, Hindi, and English collection messages with customer name, amount, due date, and payment link.
-- **Email Statements**: Trigger account statement notifications directly to customer emails.
-
-### 5. ☁️ Firebase Cloud Sync & Offline-First Architecture
-- **Offline-First Room DB**: Fully functional offline; all data stored in local SQLite via Room 2.7.0.
-- **Firestore Auto-Sync**: Background bi-directional sync to Cloud Firestore under secured per-user document hierarchies (`users/{userId}/...`).
-- **Data Protection**: Security rules prevent cross-tenant data leakage.
-
-### 6. 🎨 Material 3 Design System & Localization
-- **Adaptive Dark / Light Mode**: Dynamic color schemes with smooth theme toggling.
-- **Multilingual Support**: Full UI strings in **ગુજરાતી (Gujarati)**, **हिंदी (Hindi)**, and **English**.
+- **🔐 Google Sign-In & Multi-Account Isolation**: Seamless authentication, isolated per-merchant ledgers, and automatic local-to-cloud data migration (`migrateUserData`) on first login.
+- **📒 Double-Entry Udhar / Jama Ledger (`/dues`)**: Track *તમારે લેવાના* (Receivable / GIVE) vs. *તમારે આપવાના* (Payable / GET) with real-time net balances, overdue filters, and reminders.
+- **👥 Customers / Parties Directory (`/customers`)**: Manage customers & suppliers with contact import, credit limits, payment terms, statements, and **bidirectional Gujarati / Hindi / English transliteration**.
+- **🧾 ERP GST Invoicing (`/invoices`)**: Create `SALE` and `PURCHASE` invoices with `JSONB` line items, tax calculations, partial/paid status tracking, custom branding (PRO), and print/PDF export.
+- **💰 Daily Cashbook (`/cashbook`)**: Track daily *AAVAK* (In) and *JAVAK* (Out) split cleanly between Cash-in-Hand and Online/Bank modes with CSV export.
+- **💳 Dynamic UPI QR, Scanner & UTR Hub (`/check-payment`)**: NPCI-compliant `upi://pay` QR codes, camera-based QR scanning (`@zxing/library`), payment receipt vouchers, and 12-digit UTR audit lookup.
+- **📲 Localized WhatsApp Recovery & Alerts**: One-click polite reminders in **ગુજરાતી**, **हिन्दी**, and **English**, plus real-time cross-user phone-matched notifications (`user_notifications`).
+- **☁️ Multi-Device Realtime Sync & Pro Plan**: 15-second background heartbeat, tab-focus wakeup, Supabase Realtime Postgres change subscriptions (`syncTick`), cloud backup snapshots (`backups`), daily analytics (`analytics_daily`), and activation codes (`UGHARANI_PRO`, `PRO2026`, `VIP2026`, `SURAT_TEXTILE`).
+- **🧰 Business Tools Suite (`/tools`)**: Stock Book, Staff Book, Bulk Collection Queue, and Recycle Bin.
 
 ---
 
-## 🏗️ Architecture
+## 🏗️ Tech Stack & Architecture
 
-The app follows Google's recommended **Modern Android Architecture (MVVM + Repository Pattern)**:
+- **Frontend:** React 18.3, TypeScript 5.7, Vite 6.1, Tailwind CSS 3.4, React Router 7, Lucide Icons
+- **Backend / API:** Express 5 (Node.js), Zod validation, `ioredis`
+- **Database & Cloud:** Supabase PostgreSQL (**9 tables**, 12+ indices, **Row Level Security**, Realtime replication)
+- **QR & Media:** `@zxing/library` camera scanner, dynamic HTML5 Canvas QR
+- **Deployment:** Vercel Global Edge CDN (`https://ugharani.vercel.app`)
 
-```mermaid
-graph TD
-    UI[Jetpack Compose UI & Screens] --> VM[UgharaniViewModel]
-    VM --> Repo[UgharaniRepository]
-    VM --> Auth[AuthManager - Google Credential Manager]
-    VM --> Theme[ThemeManager]
-    Repo --> Room[Local Room Database 2.7.0]
-    Repo --> Cloud[Firebase Firestore Manager]
-    Repo --> UPI[UpiManager & QR Generator]
-    Cloud --> Firebase[Cloud Firestore]
-    Auth --> FireAuth[Firebase Authentication]
-```
+### Feature Modules (`src/features/`)
+| Module | Responsibility |
+| :--- | :--- |
+| `auth` | Google Sign-In, account switcher, session & 15s auto-sync hook |
+| `customers` | Party CRUD, contact import, credit limits & statements |
+| `dues` | Udhar/Jama ledger, filters, overdue badges & rollups |
+| `invoices` | ERP GST Sale/Purchase invoices & printable views |
+| `cashbook` | Daily Aavak/Javak register (Cash vs. Online) |
+| `payments` | CheckPaymentHub, UTR verification & receipt vouchers |
+| `qr-scanner` | Camera UPI QR scanner & floating scan action button |
+| `billing` | Financial reports, CSV/Tally XML/PDF export & analytics |
+| `subscription` | Pro Plan activation modal & sync controls |
+| `settings` | Profile, UPI VPA, PIN lock, custom invoice branding & card |
+| `tools` | Bulk Reminders, StockBook, StaffBook & Recycle Bin |
+| `landing` | Public landing page, Privacy Policy & Terms of Service |
 
-### Module Structure
-```
-app/src/main/java/com/example/
-├── MainActivity.kt               # Navigation hub, top app bar, and bottom tabs
-├── auth/                         # Authentication & Google Credential Manager
-│   ├── AuthManager.kt
-│   ├── DemoAccounts.kt
-│   └── UserAccount.kt
-├── data/                         # Local database & repository
-│   ├── AppDatabase.kt            # Room Database
-│   ├── daos/                     # Data Access Objects (Customer, Due, Payment, Profile)
-│   ├── entities/                 # Room Entities
-│   ├── models/                   # Complex Ledger models
-│   └── repository/               # UgharaniRepository
-├── firebase/                     # Cloud Firestore integration
-│   └── FirestoreManager.kt
-├── notification/                 # WhatsApp & Email notification helpers
-│   └── NotificationHelper.kt
-├── ui/
-│   ├── components/               # Dialogs, Badges, UPI QR Modal, Notification Sheet
-│   ├── screens/                  # Customers, Dues, CheckPayment, BillingReport, Settings, Login
-│   ├── strings/                  # Gujarati / Hindi / English LocaleStrings
-│   └── theme/                    # Material 3 Color scheme, Typography, ThemeManager
-├── upi/                          # UPI URI Parser, Validator & QR code engine
-│   └── UpiManager.kt
-└── viewmodel/                    # UgharaniViewModel
-```
+### Supabase PostgreSQL Schema (`supabase/schema.sql` & `supabase/migrations/`)
+1. `profiles` — Merchant accounts, GSTIN, UPI VPA, Pro Plan tier & branding
+2. `customers` — Party directory scoped to `profiles(id)`
+3. `invoices` — GST billing with `JSONB line_items`
+4. `dues` — Core `GIVE`/`GET` ledger entries with `CHECK (amount_in_rupees >= 0)`
+5. `payments` — Payment vouchers & UTR audit references
+6. `cashbook` — Daily `AAVAK`/`JAVAK` cash & online entries
+7. `backups` — PRO cloud backup snapshot metadata
+8. `analytics_daily` — PRO daily KPI rollups
+9. `user_notifications` — Cross-user phone-matched real-time alerts
 
 ---
 
 ## 🚀 Getting Started
 
-### Prerequisites
-- **Android Studio** (Koala / Ladybug or newer)
-- **JDK 17 or JDK 21**
-- **Android SDK Platform 36** (Min SDK 24)
-
-### Clone & Build
 ```bash
-git clone https://github.com/MrVishalKuriya/Ugharani.git
-cd Ugharani
-```
+# Install dependencies
+npm install
 
-### Run Unit Tests
-```bash
-./gradlew testDebugUnitTest
-```
+# Run frontend dev server (http://localhost:3000)
+npm run dev
 
-### Build Debug APK
-```bash
-./gradlew assembleDebug
+# Run Express backend server
+npm run server
+
+# Type-check & build production bundle
+npm run lint
+npm run build
 ```
 
 ---
 
-## 🧪 Testing
-
-The project includes Robolectric and unit tests covering:
-- Khatabook summary calculations (Net Balance, You Will Get / Give totals).
-- UPI QR validation and tamper detection.
-- Database migrations and tenant data isolation.
-
----
+## 📄 Academic Deliverables
+- **Live Production App:** [https://ugharani.vercel.app](https://ugharani.vercel.app)
+- **Project Report:** `Ugharani_MScIT_Project_Report_Final.docx` (M.Sc. I.T. — Shree Swami Vivekanand College, Surendranagar)
+- **Presentation:** `Ugharani_MScIT_Presentation_Final.pptx` (20-Slide Emerald & Gold FinTech Deck)
 
 ## 📄 License
-This project is licensed under the Apache License 2.0.
+Apache License 2.0
